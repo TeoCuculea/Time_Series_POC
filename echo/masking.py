@@ -1,4 +1,4 @@
-"""H3 (mascarea anomaliei) și costul unei alarme false (--h3, --maskcost)."""
+"""H3 (masking the anomaly) and the cost of a false alarm (--h3, --maskcost)."""
 
 import numpy as np
 
@@ -6,15 +6,18 @@ from .data import inject, layout, make_series, proportional_configs, repair
 from .metrics import echo_ratio, split_q, width_change
 
 
+# Variant names are kept in Romanian because they are stored in results/h3.csv:
+# anomalie = untouched, masca = NaN mask, interp = linear interpolation,
+# sezonier = copy of the previous period, masca_centru50 = NaN on the central half
 H3_VARIANTS = ("anomalie", "masca", "interp", "sezonier", "masca_centru50")
 
 
 def h3_test(forecasters, periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=100,
             frac=0.5, kind="burst"):
-    """Ecoul după fiecare tip de reparație, pe rafala de P/2 (offset P/5).
+    """Echo after each kind of repair, on the P/2 burst (offset P/5).
 
-    Pentru fiecare serie compară prognoza seriei reparate cu prognoza
-    geamănului curat NEATINS (fără NaN), normalizat la anomalia injectată."""
+    For every series, compares the forecast of the repaired series with the
+    forecast of the UNTOUCHED clean twin (no NaN), normalized by the injected anomaly."""
     rows = []
     for P in periods:
         _, L, off = proportional_configs(P, [(kind, frac)])[0]
@@ -41,10 +44,10 @@ def h3_test(forecasters, periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=
 
 
 def h3_summary(df, n_boot=2000, seed=0):
-    """Ecoul mediu per variantă + reducerea față de 'anomalie', cu IC bootstrap.
+    """Mean echo per variant + reduction relative to 'anomalie', with bootstrap CI.
 
-    reducere = 1 − ecou_reparat / ecou_anomalie (pe medii). Bootstrap-ul
-    retrage aceleași serii pentru ambele variante (date pereche)."""
+    reducere (reduction) = 1 − repaired_echo / anomaly_echo (on means). The
+    bootstrap resamples the same series for both variants (paired data)."""
     import pandas as pd
     rng = np.random.default_rng(seed)
     out = []
@@ -63,16 +66,16 @@ def h3_summary(df, n_boot=2000, seed=0):
 
 def mask_cost_test(forecasters, periods=(24, 48), ks=(1, 2), n_series=100, frac=0.5,
                    fills=("masca", "interp", "sezonier")):
-    """Costul unei alarme false: „reparăm” un segment NORMAL de P/2.
+    """Cost of a false alarm: we "repair" a NORMAL segment of length P/2.
 
-    Pe geamănul curat, la aceeași poziție ca la H3 (offset P/5), comparăm
-    prognoza seriei întregi cu prognoza după fiecare umplere a golului
-    (vezi repair(): masca = NaN, interp = linie dreaptă, sezonier = y[t−P]),
-    față de viitorul real al seriei:
-      mae_full / mae_<umplere>     - eroarea medie absolută pe tot orizontul
-      width_full / width_<umplere> - lățimea medie a intervalului q0.1–q0.9
-    Viitorul real vine din aceeași serie generată mai lung (același seed
-    dă aceleași prime C valori, verificat)."""
+    On the clean twin, at the same position as in H3 (offset P/5), we compare
+    the forecast of the full series with the forecast after each way of filling
+    the gap (see repair(): masca = NaN, interp = straight line, sezonier = y[t−P]),
+    against the series' real future:
+      mae_full / mae_<fill>     - mean absolute error over the whole horizon
+      width_full / width_<fill> - mean width of the q0.1–q0.9 interval
+    The real future comes from the same series generated longer (the same seed
+    gives the same first C values, verified)."""
     rows = []
     for P in periods:
         _, L, off = proportional_configs(P, [("burst", frac)])[0]

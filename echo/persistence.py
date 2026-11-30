@@ -1,4 +1,4 @@
-"""Teste de control: persistență vs. copiere de fază, granițe de patch (--persist)."""
+"""Control tests: persistence vs. phase copying, patch boundaries (--persist)."""
 
 import numpy as np
 
@@ -8,17 +8,17 @@ from .metrics import split_q
 
 def horizon_profile(forecaster, period, kind, L, offset, k=1, amp=5, n_series=100,
                     n_periods_ctx=8):
-    """d(h) pe TOT orizontul, pentru fiecare serie, nu doar media pe fereastră.
+    """d(h) over the WHOLE horizon, for every series, not just the window mean.
 
-    Întoarce dict cu:
-      d    (n, h): (mediana_anom − mediana_curată) / abaterea injectată
-      dw   (n, h): (lățime_anom − lățime_curată) / abaterea injectată, sau None
-      level (n,):  valoarea medie a seriei CURATE sub anomalie
-                   (< 0 = anomalia cade pe „vale”, > 0 = pe „vârf”)
-      lo, hi:      fereastra de ecou (fază) în orizont"""
+    Returns a dict with:
+      d    (n, h): (anom_median − clean_median) / injected deviation
+      dw   (n, h): (anom_width − clean_width) / injected deviation, or None
+      level (n,):  mean value of the CLEAN series under the anomaly
+                   (< 0 = the anomaly falls on a "trough", > 0 = on a "peak")
+      lo, hi:      the echo (phase) window in the horizon"""
     C, h = n_periods_ctx * period, period
     start, lo, hi = layout(C, period, k, offset, L)
-    assert hi <= h and start + L <= C, "anomalia/fereastra ar fi tăiată"
+    assert hi <= h and start + L <= C, "anomaly/window would be cut off"
     clean = np.array([make_series(C, period, seed=s) for s in range(n_series)])
     anom = np.array([inject(y, start, L, kind, amp) for y in clean])
     inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
@@ -33,14 +33,14 @@ def horizon_profile(forecaster, period, kind, L, offset, k=1, amp=5, n_series=10
 
 
 def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100):
-    """Rafală de P/2 la k=1, mutată astfel încât între sfârșitul ei și origine
-    să rămână gap = 0, P/8, P/4, P/2 pași.
+    """Burst of P/2 at k=1, moved so that between its end and the origin
+    there remain gap = 0, P/8, P/4, P/2 steps.
 
-    - Copiere de fază: efectul se mută odată cu fereastra [offset, offset+L)
-      și are aceeași mărime la orice gap.
-    - Persistență (modelul continuă ultimele valori): efectul stă la începutul
-      orizontului și scade cu cât gap-ul crește.
-    Întoarce (rânduri per serie, curbe medii d(h))."""
+    - Phase copying: the effect moves together with the window [offset, offset+L)
+      and has the same size at any gap.
+    - Persistence (the model continues the last values): the effect stays at the
+      start of the horizon and shrinks as the gap grows.
+    Returns (per-series rows, mean d(h) curves)."""
     series_rows, curve_rows = [], []
     for P in periods:
         L = P // 2
@@ -54,9 +54,9 @@ def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100):
                     series_rows.append(dict(
                         test="distanta", model=name, period=P, L=L, offset=off, gap=gap,
                         series=i, level=r["level"][i],
-                        echo_phase=d[i, off:off + L].mean(),   # fereastra de fază
-                        echo_start=d[i, :L].mean(),            # primii L pași
-                        echo_early=d[i, :early].mean(),        # primii P/8 pași
+                        echo_phase=d[i, off:off + L].mean(),   # phase window
+                        echo_start=d[i, :L].mean(),            # first L steps
+                        echo_early=d[i, :early].mean(),        # first P/8 steps
                         dw_phase=np.nan if dw is None else dw[i, off:off + L].mean()))
                 se = d.std(axis=0, ddof=1) / np.sqrt(n_series)
                 for hh in range(P):
@@ -68,12 +68,12 @@ def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100):
 
 
 def patch_test(forecasters, periods=(24, 48), amp=5, n_series=100, shifts=range(-3, 4)):
-    """Rafală de P/2 la k=1, cu offset-ul de bază (P/5) deplasat cu −3..+3 pași.
+    """Burst of P/2 at k=1, with the base offset (P/5) shifted by −3..+3 steps.
 
-    Dacă ecoul ar ține de granițele dintre patch-uri (16 pași la Chronos),
-    ar trebui să sară brusc la anumite offset-uri. Atenție: granițele sunt
-    aceleași pentru toate seriile, deci nu pot explica diferențele dintre
-    serii; acelea vin din fază (vezi coloana level)."""
+    If the echo were tied to the boundaries between patches (16 steps for
+    Chronos), it should jump abruptly at certain offsets. Note: the boundaries
+    are the same for all series, so they cannot explain differences between
+    series; those come from the phase (see the level column)."""
     rows = []
     for P in periods:
         L, base = P // 2, round(0.2 * P)

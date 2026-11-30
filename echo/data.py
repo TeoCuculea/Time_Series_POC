@@ -1,14 +1,14 @@
-"""Generarea seriilor sintetice și a anomaliilor."""
+"""Synthetic series generation and anomaly injection."""
 
 import numpy as np
 
 
 def make_series(n, period, noise=0.1, seed=0, shift=0):
-    """Serie sezonieră: sinus + o armonică + zgomot gaussian. Amplitudine ~1.
+    """Seasonal series: sine + one harmonic + Gaussian noise. Amplitude ~1.
 
-    shift (implicit 0 = exact ca înainte): deplasează TOATĂ unda cu `shift`
-    pași, fără să-i schimbe forma și fără să schimbe zgomotul. Îl folosim ca
-    să punem anomalia pe vale / pantă / vârf fără să-i mutăm poziția în timp."""
+    shift (default 0 = same as before): shifts the WHOLE waveform by `shift`
+    steps, without changing its shape and without changing the noise. Used to
+    place the anomaly on a trough / slope / peak without moving it in time."""
     rng = np.random.default_rng(seed)
     t = np.arange(n) + shift
     phase = rng.uniform(0, 2 * np.pi)
@@ -17,23 +17,23 @@ def make_series(n, period, noise=0.1, seed=0, shift=0):
 
 
 def inject(y, start, length, kind, amp):
-    """Întoarce o COPIE a seriei cu anomalia injectată în [start, start+length).
+    """Return a COPY of the series with the anomaly injected in [start, start+length).
 
     kind:
-      'spike'   -> un singur punct ridicat (length ignorat, se folosește 1)
-      'burst'   -> un bloc ridicat de `length` puncte
-      'level'   -> nivel ridicat pe `length` puncte, apoi revine
-      'pattern' -> forma sezonieră e inversată pe `length` puncte
-                   (abaterea medie e ~0, deci raportul de ecou nu se aplică;
-                    pentru acest tip folosește corelația, mai târziu)
-    amp este în unități de deviație standard a seriei.
+      'spike'   -> a single raised point (length ignored, 1 is used)
+      'burst'   -> a raised block of `length` points
+      'level'   -> raised level over `length` points, then back to normal
+      'pattern' -> the seasonal shape is flipped over `length` points
+                   (mean deviation is ~0, so the echo ratio does not apply;
+                    use correlation for this kind, later)
+    amp is in units of the series' standard deviation.
     """
     y2 = y.copy()
     sd = y.std()
     if kind == "spike":
         y2[start] += amp * sd
     elif kind == "burst":
-        # formă de clopot, ca un eveniment real, nu un dreptunghi
+        # bell shape, like a real event, not a rectangle
         w = np.hanning(length + 2)[1:-1]
         y2[start:start + length] += amp * sd * w
     elif kind == "level":
@@ -47,25 +47,25 @@ def inject(y, start, length, kind, amp):
 
 
 def layout(context_len, period, k, offset, length):
-    """Poziția anomaliei în context și fereastra de ecou în orizont.
+    """Position of the anomaly in the context and of the echo window in the horizon.
 
-    Anomalia începe la offset pași după începutul perioadei care e la
-    k perioade înaintea originii. Ecoul așteptat cade în orizont la același
-    offset (pentru că k perioade mai târziu faza e aceeași).
+    The anomaly starts `offset` steps after the start of the period that lies
+    k periods before the forecast origin. The expected echo falls in the
+    horizon at the same offset (k periods later the phase is the same).
     """
     start = context_len - k * period + offset
-    echo_lo = offset            # index în orizont (0 = primul pas prognozat)
+    echo_lo = offset            # index in the horizon (0 = first forecast step)
     echo_hi = offset + length
-    assert start >= 0, "contextul e prea scurt pentru k perioade"
+    assert start >= 0, "context too short for k periods"
     return start, echo_lo, echo_hi
 
 
 def proportional_configs(period, kinds_fracs, offset_frac=0.2):
-    """Anomalii cu lungimea ca FRACȚIUNE din perioadă: (kind, frac) -> (kind, L, offset).
+    """Anomalies with length as a FRACTION of the period: (kind, frac) -> (kind, L, offset).
 
-    Offset-ul e tot proporțional (P/5), dar îl micșorăm dacă anomalia n-ar
-    mai încăpea în perioadă: la k=1 ar trece de originea prognozei și ar fi
-    tăiată fără nicio eroare. La L = P, offset-ul devine 0."""
+    The offset is proportional too (P/5), but we shrink it if the anomaly
+    would no longer fit in the period: at k=1 it would run past the forecast
+    origin and be cut off without any error. At L = P, the offset becomes 0."""
     out = []
     for kind, frac in kinds_fracs:
         L = max(1, round(frac * period))
@@ -75,17 +75,18 @@ def proportional_configs(period, kinds_fracs, offset_frac=0.2):
 
 
 def repair(y, start, L, how, period):
-    """Copie a seriei în care segmentul [start, start+L) e „reparat”.
+    """Copy of the series in which segment [start, start+L) is "repaired".
 
-    how:
-      'anomalie'    -> nimic (referința: ecoul fără intervenție)
-      'masca'       -> segmentul devine NaN; modelul îl tratează ca lipsă
-      'interp'      -> interpolare liniară între punctele vecine segmentului
-      'sezonier'    -> segmentul e copiat din perioada anterioară
-      'masca_centru50' -> NaN doar pe jumătatea centrală (detector imprecis:
-                       marginile anomaliei rămân în serie)
-    Atenție: la primele 4, anomalia dispare complet, deci seria reparată e
-    identică cu geamănul curat reparat la fel. Ecoul rămas = costul golului."""
+    how (values kept in Romanian because they are stored in results/h3.csv):
+      'anomalie'    -> nothing (reference: the echo without intervention)
+      'masca'       -> the segment becomes NaN; the model treats it as missing
+      'interp'      -> linear interpolation between the segment's neighbours
+      'sezonier'    -> the segment is copied from the previous period
+      'masca_centru50' -> NaN only on the central half (imprecise detector:
+                       the anomaly's edges stay in the series)
+    Note: for the first 4, the anomaly disappears completely, so the repaired
+    series is identical to the clean twin repaired the same way. The remaining
+    echo = the cost of the gap."""
     y2 = y.copy()
     if how == "anomalie":
         return y2

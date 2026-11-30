@@ -1,18 +1,19 @@
-"""echo — primul experiment pentru tema „ecoul anomaliilor în contextul TSFM”.
+"""echo — first experiment for the topic "the echo of anomalies in the TSFM context".
 
-Ideea, pe scurt:
-  1. Generăm o serie sezonieră curată (perioada P).
-  2. Facem o copie („geamănul”) în care injectăm o anomalie în CONTEXT,
-     cu k perioade înainte de originea prognozei.
-  3. Prognozăm ambele variante cu același model.
-  4. Diferența dintre cele două prognoze = efectul anomaliei.
-     Dacă modelul „copiază” anomalia, diferența apare exact la faza unde
-     anomalia ar cădea dacă s-ar repeta după k perioade. Asta e ECOUL.
+The idea, in short:
+  1. Generate a clean seasonal series (period P).
+  2. Make a copy (the "twin") with an anomaly injected in the CONTEXT,
+     k periods before the forecast origin.
+  3. Forecast both versions with the same model.
+  4. Difference between the two forecasts = the effect of the anomaly.
+     If the model "copies" the anomaly, the difference appears exactly at
+     the phase where the anomaly would fall if it repeated after k periods.
+     That is the ECHO.
 
-Raport de ecou = media (prognoză_anomalie - prognoză_curată) pe fereastra
-de ecou, împărțită la amplitudinea anomaliei.
-  ≈ 1  -> modelul repetă anomalia întreagă (ca seasonal naive)
-  ≈ 0  -> modelul o ignoră
+Echo ratio = mean of (anomaly_forecast - clean_forecast) over the echo
+window, divided by the anomaly's amplitude.
+  ≈ 1  -> the model repeats the whole anomaly (like seasonal naive)
+  ≈ 0  -> the model ignores it
 """
 
 from .data import *  # noqa: F401,F403

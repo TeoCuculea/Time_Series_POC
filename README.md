@@ -1,100 +1,110 @@
-# Ecoul anomaliilor în TSFM — POC
+# The echo of anomalies in TSFMs — POC
 
-**Întrebarea:** dacă în istoricul unei serii sezoniere a existat o anomalie,
-o repetă un Time Series Foundation Model în prognoză, la aceeași fază
-(„ecoul”)?
+**The question:** if a seasonal series had an anomaly in its history, does a
+Time Series Foundation Model repeat it in the forecast, at the same phase
+(the "echo")?
 
-**Metoda (serii gemene):** generăm o serie curată și o copie identică cu o
-anomalie injectată cu *k* perioade înainte de momentul prognozei. Prognozăm
-ambele cu același model. Diferența dintre prognoze, împărțită la mărimea
-anomaliei, e `d(h)`. **Ecoul** = media lui `d` în fereastra unde anomalia
-s-ar repeta (1 = copiere completă, ca seasonal naive; 0 = nicio urmă).
+**Method (twin series):** we generate a clean series and an identical copy with
+an anomaly injected *k* periods before the forecast origin. We forecast both
+with the same model. The difference between the forecasts, divided by the size
+of the anomaly, is `d(h)`. The **echo** = the mean of `d` over the window where
+the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 
-## Structura codului
+## Code structure
 
-| fișier | ce conține |
+| file | contents |
 |---|---|
-| `echo_poc.py` | punctul de intrare; toate comenzile de mai jos |
-| `echo/data.py` | `make_series` (serie sintetică), `inject` (anomalia), `layout` (unde cade anomalia și fereastra de ecou), `proportional_configs`, `repair` (NaN / interpolare / imputare sezonieră) |
-| `echo/metrics.py` | `echo_ratio` (ecou, ecou_abs, control), `width_change` (lățimea intervalului q0.1–q0.9), `exceedance`, `bootstrap_ci`, `split_q` |
+| `echo_poc.py` | entry point; all the commands below |
+| `echo/data.py` | `make_series` (synthetic series), `inject` (the anomaly), `layout` (where the anomaly and the echo window fall), `proportional_configs`, `repair` (NaN / interpolation / seasonal imputation) |
+| `echo/metrics.py` | `echo_ratio` (echo, echo_abs, control), `width_change` (width of the q0.1–q0.9 interval), `exceedance`, `bootstrap_ci`, `split_q` |
 | `echo/baselines.py` | seasonal naive / mean / median, context parroting |
-| `echo/models.py` | wrapper-ele TSFM; toate întorc `forecast(batch_ctx, h) -> (lot, orizont, 3)` |
-| `echo/grid.py` | `run` (grila de bază), `summarize`, `add_exceedance` |
-| `echo/persistence.py` | persistență vs. copiere de fază, granițe de patch |
-| `echo/masking.py` | H3 (mascarea anomaliei), costul unei alarme false |
-| `echo/plausibility.py` | anomalia în / peste intervalul seriei, doză–răspuns |
-| `echo/plots.py` | toate graficele |
-| `echo/cli.py` | opțiunile din linia de comandă |
-| `NOTES.md` | versiuni, licențe, setări de rulare care pot conta |
+| `echo/models.py` | the TSFM wrappers; all return `forecast(batch_ctx, h) -> (batch, horizon, 3)` |
+| `echo/grid.py` | `run` (the base grid), `summarize`, `add_exceedance` |
+| `echo/persistence.py` | persistence vs. phase copying, patch boundaries |
+| `echo/masking.py` | H3 (masking the anomaly), the cost of a false alarm |
+| `echo/plausibility.py` | anomaly within / beyond the series' range, dose–response |
+| `echo/plots.py` | all figures |
+| `echo/cli.py` | command-line options |
+| `NOTES.md` | versions, licences, run settings that may matter |
 
-Importurile vechi merg în continuare: `from echo_poc import make_series`.
+Old imports still work: `from echo_poc import make_series`.
 
-## Comenzi
+Some values stored in the CSVs are in Romanian and were kept as they are, so
+the existing results stay valid: the H3 variants (`anomalie`, `masca`,
+`interp`, `sezonier`, `masca_centru50`), the position labels (`vale` = trough,
+`pantă` = slope, `vârf` = peak), the persistence test name `distanta`
+(distance) and a few column names (`reducere` = reduction, `up_excluse` /
+`drop_excluse` = excluded, `r2_amp_poz` = R² amplitude + position).
 
-Modelele se aleg cu `--chronos` (cele 3 Chronos) sau `--tsfm` (cele 5 de bază:
-Bolt small, Bolt base, Chronos-2, TimesFM 2.5, TiRex). Comenzile fără model
-lucrează doar pe CSV-uri și nu au nevoie de GPU.
+## Commands
 
-| comandă | ce face | produce |
+Models are chosen with `--chronos` (the 3 Chronos models) or `--tsfm` (the 5
+base ones: Bolt small, Bolt base, Chronos-2, TimesFM 2.5, TiRex). Commands
+without a model work only on CSVs and need no GPU.
+
+| command | what it does | output |
 |---|---|---|
-| `--plot --chronos small --kind burst --len 0.5 --period 48` | o serie: prognoze, interval, `d(h)` | `figures/one_*.png` |
-| `--grid --chronos` | grila inițială: rafală 6 pași, P=24/48, 30 serii | `results/grid.csv` |
-| `--main` | grafic ecou cu IC bootstrap (din `grid.csv`) | `figures/main_*`, `results/summary_ci.csv` |
-| `--grid2 --tsfm --n 100` | anomalii proporționale cu P (P/4, P/2, P, level) + incertitudine | `results/grid2.csv` |
-| `--main2` | grafice pe lungimea anomaliei (din `grid2.csv`) | `figures/bylen_*`, `results/summary2_ci.csv` |
-| `--persist --tsfm` | persistență vs. fază; offset ±3 (patch) | `results/persist_*.csv`, `figures/persist_dh.png` |
-| `--h3 --tsfm` | H3: ecoul după mască / interpolare / imputare | `results/h3*.csv` |
-| `--maskcost --tsfm` | costul unei alarme false (3 umpleri ale golului) | `results/mask_cost.csv` |
-| `--exceed` | plauzibilitate A: depășirea intervalului (din `grid2.csv`) | `results/grid2_exceed.csv`, `figures/exceed_echo.png` |
-| `--plaus --tsfm` | plauzibilitate B: 8 poziții × în/peste interval × drop | `results/plausibility*.csv`, `figures/plaus_*` |
+| `--plot --chronos small --kind burst --len 0.5 --period 48` | one series: forecasts, interval, `d(h)` | `figures/one_*.png` |
+| `--grid --chronos` | initial grid: 6-step burst, P=24/48, 30 series | `results/grid.csv` |
+| `--main` | echo figure with bootstrap CIs (from `grid.csv`) | `figures/main_*`, `results/summary_ci.csv` |
+| `--grid2 --tsfm --n 100` | anomalies proportional to P (P/4, P/2, P, level) + uncertainty | `results/grid2.csv` |
+| `--main2` | figures by anomaly length (from `grid2.csv`) | `figures/bylen_*`, `results/summary2_ci.csv` |
+| `--persist --tsfm` | persistence vs. phase; offset ±3 (patch) | `results/persist_*.csv`, `figures/persist_dh.png` |
+| `--h3 --tsfm` | H3: echo after mask / interpolation / imputation | `results/h3*.csv` |
+| `--maskcost --tsfm` | cost of a false alarm (3 ways of filling the gap) | `results/mask_cost.csv` |
+| `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/exceed_echo.png` |
+| `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plaus_*` |
 
-## Jurnal — 22 noiembrie 2026
+## Log — 22 November 2026
 
-Fiecare pas: întrebarea → ce am rulat → ce a ieșit. Cifrele complete sunt în
-CSV-urile din `results/`; tag-urile marchează versiunea codului care le-a produs.
+Each step: the question → what was run → what came out. The full numbers are in
+the CSVs in `results/`; the tags mark the code version that produced them.
 
-1. **Mediul + baseline-uri** (`d9b458d`). Seasonal naive dă 1, media pe faze
-   0,125, mediana ≈ 0: metrica funcționează.
-2. **Chronos-Bolt small, base, Chronos-2** (`f6cb9de`, `6487bdf`). Rafală de
-   6 pași: ecou ~0,1 sau mai mic; la vârfuri (1 punct) și la k=2 ≈ 0.
-3. **Grila inițială + grafic cu IC** (`1dcfe7f`, `3229f8c`). Niciun model nu
-   atinge 0,3. Problemă de design: rafala de 6 pași e P/4 la P=24 dar P/8 la P=48.
-4. **Anomalii proporționale cu perioada** (`6206acb`, tag `grid2-2026-11-22`).
-   **Durata contează mai mult decât amplitudinea:** de la P/2 în sus, Bolt are
-   ecou 0,3–0,6; anomaliile scurte sunt filtrate. Intervalul q0.1–q0.9 se
-   lărgește mult după anomalie.
-5. **TimesFM 2.5 + TiRex, teste de control** (`77f455d`, tag
+1. **Environment + baselines** (`d9b458d`). Seasonal naive gives 1, the
+   per-phase mean 0.125, the median ≈ 0: the metric works.
+2. **Chronos-Bolt small, base, Chronos-2** (`f6cb9de`, `6487bdf`). 6-step
+   burst: echo ~0.1 or lower; for spikes (1 point) and at k=2 ≈ 0.
+3. **Initial grid + figure with CIs** (`1dcfe7f`, `3229f8c`). No model reaches
+   0.3. Design problem: the 6-step burst is P/4 at P=24 but P/8 at P=48.
+4. **Anomalies proportional to the period** (`6206acb`, tag `grid2-2026-11-22`).
+   **Duration matters more than amplitude:** from P/2 upwards, Bolt has an
+   echo of 0.3–0.6; short anomalies are filtered out. The q0.1–q0.9 interval
+   widens a lot after the anomaly.
+5. **TimesFM 2.5 + TiRex, control tests** (`77f455d`, tag
    `grid2-5models-2026-11-22`).
-   - Persistență: efectul apare în fereastra de fază, nu la începutul
-     orizontului → **copiere de fază**, cu greutate mai mare pentru anomaliile
-     recente (Bolt small: 1,00 → 0,92 → 0,59 → 0,31 cu distanța).
-   - Level de o perioadă: toate modelele urmăresc nivelul (ecou ≈ 1) — nu e memorie de fază.
-   - Modelele noi (Chronos-2 la P=48, TimesFM, TiRex) au ecou mic.
-   - Granițele de patch nu explică bimodalitatea Chronos-2.
-6. **H3 — mascarea anomaliei** (`63c65e5`). La modelele cu ecou (Bolt,
-   Chronos-2 la P=24) masca NaN reduce ecoul cu 97–99%, iar o mască parțială
-   (50% central) tot cu 63–88%. NaN e mai bun decât interpolarea liniară.
-7. **Plauzibilitate** (`8d7e9fe`, `0d2bbcc`, tag `plausibility-2026-11-22`).
-   Ipoteza: modelele copiază anomaliile care rămân în intervalul normal al
-   seriei. Regula de decizie e îndeplinită doar la TiRex, P=48, pe pantă.
-8. **Doză–răspuns pe amplitudine absolută + costul golului** (`e50b7a8`).
-   - Curbele pozițiilor se suprapun (ΔR² poziție 0,004–0,07): **ecoul depinde
-     de mărimea anomaliei, nu de faptul că iese din interval.**
-   - Alarmă falsă (mască pe un segment normal): Chronos și TiRex pierd puțin
-     (+1–11% MAE); TimesFM +127–131%, pentru că umple golul cu o linie dreaptă.
-     Umplut cu y[t−P], costul scade la ~1%.
-9. **Chronos T5 + Moirai 2.0 — în lucru** (`791f373`). Wrapper-e scrise, încă
-   nerulate pe grilă. Moirai rulează din `.venv-moirai` (vezi `NOTES.md`).
-   Chronos T5 cu 20 de eșantioane: ecoul mediu stabil între seed-uri
-   (0,242–0,244 la P=24, P/2, 5σ); testul cu 100 de eșantioane n-a terminat.
-10. **Refactorizare** — `echo_poc.py` (1.500 de linii) împărțit în pachetul
-    `echo/`. Verificat: grid, main, main2, exceed, H3, plauzibilitate,
-    persistență și `plot_one` dau exact aceleași cifre ca înainte.
+   - Persistence: the effect appears in the phase window, not at the start of
+     the horizon → **phase copying**, with more weight on recent anomalies
+     (Bolt small: 1.00 → 0.92 → 0.59 → 0.31 with distance).
+   - One-period level: all models follow the level (echo ≈ 1) — not phase memory.
+   - The newer models (Chronos-2 at P=48, TimesFM, TiRex) have a small echo.
+   - Patch boundaries do not explain Chronos-2's bimodality.
+6. **H3 — masking the anomaly** (`63c65e5`). For the models with an echo (Bolt,
+   Chronos-2 at P=24), the NaN mask reduces the echo by 97–99%, and a partial
+   mask (central 50%) still by 63–88%. NaN is better than linear interpolation.
+7. **Plausibility** (`8d7e9fe`, `0d2bbcc`, tag `plausibility-2026-11-22`).
+   Hypothesis: models copy anomalies that stay within the series' normal
+   range. The decision rule is met only for TiRex, P=48, on the slope.
+8. **Dose–response on absolute amplitude + cost of the gap** (`e50b7a8`).
+   - The position curves overlap (position ΔR² 0.004–0.07): **the echo depends
+     on the anomaly's size, not on whether it leaves the range.**
+   - False alarm (mask on a normal segment): Chronos and TiRex lose little
+     (+1–11% MAE); TimesFM +127–131%, because it fills the gap with a straight
+     line. Filled with y[t−P], the cost drops to ~1%.
+9. **Chronos T5 + Moirai 2.0 — in progress** (`791f373`). Wrappers written, not
+   yet run on the grid. Moirai runs from `.venv-moirai` (see `NOTES.md`).
+   Chronos T5 with 20 samples: mean echo stable across seeds
+   (0.242–0.244 at P=24, P/2, 5σ); the 100-sample test did not finish.
+10. **Refactoring** — `echo_poc.py` (1,500 lines) split into the `echo/`
+    package. Verified: grid, main, main2, exceed, H3, plausibility,
+    persistence and `plot_one` give exactly the same numbers as before.
+11. **Translation to English** — comments, docstrings, messages, figure labels,
+    README and NOTES. Verified: the code (AST without strings) is unchanged and
+    the CSVs regenerated without GPU are identical.
 
-## Ipotezele, unde suntem
+## The hypotheses, where we stand
 
-- **H1** (ecou ≥ 0,3 la ≥ 2 din 5 TSFM): îndeplinită de o singură familie
-  (Chronos-Bolt), la rafale de P/2 sau mai lungi.
-- **H2** (ecoul diferă pe familii): da, calitativ — Bolt copiază faza,
-  Chronos-2 / TimesFM / TiRex sunt mult mai robuste.
-- **H3** (mascarea reduce ecoul ≥ 50%): da, acolo unde există ecou.
+- **H1** (echo ≥ 0.3 in ≥ 2 of 5 TSFMs): met by a single family
+  (Chronos-Bolt), for bursts of P/2 or longer.
+- **H2** (the echo differs by family): yes, qualitatively — Bolt copies the
+  phase, Chronos-2 / TimesFM / TiRex are much more robust.
+- **H3** (masking reduces the echo by ≥ 50%): yes, where there is an echo.

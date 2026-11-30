@@ -1,4 +1,4 @@
-"""Ipoteza de plauzibilitate: anomalia în / peste intervalul seriei (--plaus)."""
+"""Plausibility hypothesis: anomaly within / beyond the series' range (--plaus)."""
 
 import numpy as np
 
@@ -7,12 +7,14 @@ from .metrics import echo_ratio, exceedance, split_q, width_change
 
 
 def position_shift(period, seed, center, j, n_pos=8):
-    """Deplasarea care pune centrul anomaliei în punctul j (din n_pos) al ciclului.
+    """The shift that puts the anomaly's center at point j (out of n_pos) of the cycle.
 
-    Punctul 0 = valea formei fără zgomot a seriei `seed`; punctele următoare
-    sunt la câte P/n_pos pași după vale. Întoarce (shift, level, eticheta):
-    level = valoarea formei în acel punct, scalată 0 (vale) .. 1 (vârf)."""
-    shape = make_series(period, period, noise=0.0, seed=seed)   # o perioadă, fără zgomot
+    Point 0 = the trough of the noise-free shape of series `seed`; the following
+    points are P/n_pos steps apart after the trough. Returns (shift, level, label):
+    level = value of the shape at that point, scaled 0 (trough) .. 1 (peak).
+    The labels stay in Romanian because they are stored in results/plausibility.csv:
+    vale = trough, pantă = slope, vârf = peak."""
+    shape = make_series(period, period, noise=0.0, seed=seed)   # one period, no noise
     v0 = int(np.argmin(shape))
     p = (v0 + j * period // n_pos) % period
     shift = (p - center) % period
@@ -22,11 +24,11 @@ def position_shift(period, seed, center, j, n_pos=8):
 
 
 def amp_to_reach(clean, start, L, target, direction=+1):
-    """Amplitudinea (în σ) la care rafala atinge EXACT nivelul `target`.
+    """The amplitude (in σ) at which the burst reaches EXACTLY the level `target`.
 
-    Rafala adaugă amp·σ·w[t] (w = clopot Hann). Punctul t atinge ținta când
-    amp = (target − clean[t]) / (σ·w[t]); primul punct care o atinge dă
-    minimul. direction=−1: aceeași logică pentru o rafală în jos (drop)."""
+    The burst adds amp·σ·w[t] (w = Hann bell). Point t reaches the target when
+    amp = (target − clean[t]) / (σ·w[t]); the first point to reach it gives the
+    minimum. direction=−1: same logic for a downward burst (drop)."""
     w = np.hanning(L + 2)[1:-1]
     sd = clean.std()
     seg = clean[start:start + L]
@@ -38,16 +40,16 @@ SWEEP_MULTS = (0.25, 0.5, 0.75, 0.95, 1.25, 1.5, 2.0, 3.0)
 
 def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
                       mults=SWEEP_MULTS, out_margin=2.0, drop_fixed=5.0, frac=0.5):
-    """Pasul B: aceeași rafală P/2 (offset P/5, k=1), mutată pe 8 puncte ale ciclului.
+    """Step B: the same P/2 burst (offset P/5, k=1), moved to 8 points of the cycle.
 
-    La fiecare punct și serie, variante (amplitudini calculate pe serie):
-      sweep × m   : m · a_in, unde a_in = amplitudinea care atinge maximul contextului
-      in_range    : a_in (atinge maximul, nu-l depășește)
-      out_range   : depășește maximul cu out_margin·σ
-      drop_in     : rafală în jos care atinge minimul contextului
-      drop_out    : rafală în jos sub minim cu out_margin·σ
-      drop_fixed  : rafală în jos de drop_fixed·σ („pană de curent”)
-    Toate variantele unui punct trec printr-un singur apel de model (lot mare)."""
+    At every point and series, variants (amplitudes computed per series):
+      sweep × m   : m · a_in, where a_in = the amplitude that reaches the context maximum
+      in_range    : a_in (reaches the maximum, does not exceed it)
+      out_range   : exceeds the maximum by out_margin·σ
+      drop_in     : downward burst that reaches the context minimum
+      drop_out    : downward burst below the minimum by out_margin·σ
+      drop_fixed  : downward burst of drop_fixed·σ ("power outage")
+    All variants of one point go through a single model call (one big batch)."""
     rows = []
     for P in periods:
         _, L, off = proportional_configs(P, [("burst", frac)])[0]
@@ -67,9 +69,9 @@ def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
                                  d_out=amp_to_reach(y, start, L, y.min() - out_margin * sd, -1)))
                 cleans.append(y)
             cleans = np.array(cleans)
-            # lista variantelor: (nume, multiplu, direcție, amplitudine per serie)
+            # list of variants: (name, multiplier, direction, per-series amplitude)
             variants = [("sweep", m, +1, [m * x["a_in"] for x in info]) for m in mults]
-            # 0.999: fără el, rotunjirile scot vârful anomaliei cu ~1e-16 peste maxim
+            # 0.999: without it, rounding puts the anomaly's peak ~1e-16 above the maximum
             variants += [("in_range", 1.0, +1, [0.999 * x["a_in"] for x in info]),
                          ("out_range", np.nan, +1, [x["a_out"] for x in info]),
                          ("drop_in", 1.0, -1, [0.999 * x["d_in"] for x in info]),
@@ -83,7 +85,7 @@ def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
             for name, f in forecasters.items():
                 med, q10, q90 = split_q(f(big, P))
                 for v, (vname, mult, sign, amps) in enumerate(variants):
-                    b = (v + 1) * n_series            # blocul variantei în lotul mare
+                    b = (v + 1) * n_series            # the variant's block in the big batch
                     for i in range(n_series):
                         anom = batches[v + 1][i]
                         inj = (anom[start:start + L] - cleans[i, start:start + L]).mean()
@@ -107,14 +109,14 @@ def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
 
 
 def plausibility_summary(df, min_amp=0.5, n_boot=2000, seed=0):
-    """Contrastele din regula de decizie, pe (model, P, eticheta poziției).
+    """The contrasts from the decision rule, per (model, P, position label).
 
-    Exclude seriile la care amplitudinea „în interval” e < min_amp σ
-    (a_in pentru rafala în sus, d_in pentru drop). Întoarce (contraste, excluse):
-      in_out    : echo(in_range) − echo(out_range), plus aceeași diferență pe shift_sigma
-      drop      : la fel pentru drop_in − drop_out
-      kink      : [echo(0.95) − echo(1.25)] − [echo(0.5) − echo(0.75)]  (cădere la prag)
-    Toate pe date pereche (aceeași serie), IC bootstrap 95%."""
+    Excludes series whose "in range" amplitude is < min_amp σ (a_in for the
+    upward burst, d_in for the drop). Returns (contrasts, excluded):
+      in_out    : echo(in_range) − echo(out_range), plus the same difference on shift_sigma
+      drop      : same for drop_in − drop_out
+      kink      : [echo(0.95) − echo(1.25)] − [echo(0.5) − echo(0.75)]  (drop at the threshold)
+    All on paired data (same series), 95% bootstrap CI."""
     import pandas as pd
     rng = np.random.default_rng(seed)
 
@@ -146,7 +148,8 @@ def plausibility_summary(df, min_amp=0.5, n_boot=2000, seed=0):
                 mean, lo, hi = ci(np.asarray(x, dtype=float))
                 out.append(dict(model=m, period=P, label=lab, contrast=cname, n=len(x),
                                 mean=mean, ci_lo=lo, ci_hi=hi))
-    # câte serii au fost excluse: nu depinde de model, deci luăm un singur model
+    # how many series were excluded: does not depend on the model, so we take a single model
+    # (column names up_excluse / drop_excluse = up / drop excluded, kept as in the CSV)
     one = df[df["model"] == df["model"].iloc[0]].drop_duplicates(["period", "pos", "series"])
     excl = (one.assign(up_excl=one["a_in"] < min_amp, dn_excl=one["d_in"] < min_amp)
                .groupby(["period", "pos"])
@@ -159,12 +162,13 @@ AMP_BINS = (0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 10.0)
 
 
 def position_r2(df, bins=AMP_BINS):
-    """Cât explică poziția (vale/pantă/vârf) DUPĂ ce știm deja amplitudinea?
+    """How much does position (trough/slope/peak) explain AFTER we already know the amplitude?
 
-    Două regresii liniare pe rânduri individuale (o serie la o amplitudine):
-      R² amplitudine          : echo ~ intervalul de amplitudine (variabile 0/1)
-      R² amplitudine + poziție: la fel, plus eticheta poziției
-    ΔR² mic = curbele se suprapun: ecoul depinde de mărime, nu de interval."""
+    Two linear regressions on individual rows (one series at one amplitude):
+      R² amplitude            : echo ~ amplitude bin (0/1 variables)
+      R² amplitude + position : same, plus the position label
+    Small ΔR² = the curves overlap: the echo depends on size, not on the range.
+    (r2_amp_poz = R² amplitude + position, name kept as in the CSV.)"""
     import pandas as pd
     out = []
     for (m, P), g in df.groupby(["model", "period"]):

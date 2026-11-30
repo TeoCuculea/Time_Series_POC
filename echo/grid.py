@@ -1,4 +1,4 @@
-"""Grilele de experimente (--grid, --grid2) și sumarul lor."""
+"""Experiment grids (--grid, --grid2) and their summary."""
 
 import numpy as np
 
@@ -8,10 +8,10 @@ from .metrics import echo_ratio, exceedance, split_q, width_change
 
 def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "burst"),
         amps=(3, 5, 10), ks=(1, 2), n_series=30, offset=5, burst_len=6, configs=None):
-    """Întoarce o listă de rânduri (dict) cu raportul de ecou per serie.
+    """Return a list of rows (dict) with the echo ratio per series.
 
-    configs: listă (kind, L, offset). Dacă lipsește, se construiește din
-    kinds / burst_len / offset, ca înainte (lungimi fixe în pași)."""
+    configs: list of (kind, L, offset). If missing, it is built from
+    kinds / burst_len / offset, as before (fixed lengths in steps)."""
     horizon = horizon or period
     C = n_periods_ctx * period
     if configs is None:
@@ -21,15 +21,15 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
         for amp in amps:
             for k in ks:
                 start, lo, hi = layout(C, period, k, off, L)
-                assert hi <= horizon and start + L <= C, "anomalia/fereastra ar fi tăiată"
+                assert hi <= horizon and start + L <= C, "anomaly/window would be cut off"
                 clean, anom = [], []
                 for s in range(n_series):
                     y = make_series(C, period, seed=s)
                     clean.append(y)
                     anom.append(inject(y, start, L, kind, amp))
                 clean, anom = np.array(clean), np.array(anom)
-                # numitorul = abaterea medie injectată efectiv (nu vârful),
-                # ca seasonal naive să dea exact 1 și pentru rafale
+                # denominator = the mean deviation actually injected (not the peak),
+                # so that seasonal naive gives exactly 1 for bursts too
                 inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
                 for name, f in forecasters.items():
                     med_c, q10_c, q90_c = split_q(f(clean, horizon))
@@ -42,7 +42,7 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
                                    echo_abs=r_abs, control=r_out,
                                    echo_q90=np.nan, width_in=np.nan, width_out=np.nan,
                                    width_abs_in=np.nan, width_abs_out=np.nan)
-                        if q90_c is not None:   # doar TSFM-urile au interval
+                        if q90_c is not None:   # only TSFMs have an interval
                             row["echo_q90"] = echo_ratio(q90_a[i], q90_c[i], lo, hi, inj[i])[0]
                             (row["width_in"], row["width_out"],
                              row["width_abs_in"], row["width_abs_out"]) = width_change(
@@ -52,11 +52,11 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
 
 
 def summarize(rows):
-    """Media ecoului + cât din serii au ecou mare (> 0,5).
+    """Mean echo + share of series with a large echo (> 0.5).
 
-    A doua coloană deosebește două mecanisme cu aceeași medie:
-      - mediere pe perioade: fiecare serie are ecou ~0,125, deci frac_high = 0
-      - copiere (parroting): unele serii au ecou 1, altele 0, deci frac_high > 0
+    The second column separates two mechanisms with the same mean:
+      - averaging over periods: every series has echo ~0.125, so frac_high = 0
+      - copying (parroting): some series have echo 1, others 0, so frac_high > 0
     """
     import pandas as pd
     df = pd.DataFrame(rows)
@@ -71,11 +71,11 @@ def summarize(rows):
 
 
 def add_exceedance(df, n_periods_ctx=8):
-    """Adaugă exceed_frac și exceed_max la fiecare rând din grid2.csv.
+    """Add exceed_frac and exceed_max to every row of grid2.csv.
 
-    Nu rulează niciun model: seriile se refac exact din seed (make_series și
-    inject sunt deterministe). Depășirea nu depinde de model, deci o
-    calculăm o singură dată per (P, tip, L, offset, amp, k, serie)."""
+    Runs no model: the series are rebuilt exactly from the seed (make_series
+    and inject are deterministic). Exceedance does not depend on the model,
+    so we compute it once per (P, kind, L, offset, amp, k, series)."""
     import pandas as pd
     keys = ["period", "kind", "L", "offset", "amp", "k", "series"]
     rows = []

@@ -1,18 +1,18 @@
-"""Modele de referință fără GPU: seasonal naive / mean / median, context parroting."""
+"""Reference models without GPU: seasonal naive / mean / median, context parroting."""
 
 import numpy as np
 
 
 def seasonal_naive(ctx, h, period):
-    """Repetă ultima perioadă. Ecou așteptat: 1 la k=1, 0 la k=2."""
+    """Repeat the last period. Expected echo: 1 at k=1, 0 at k=2."""
     last = ctx[-period:]
     reps = int(np.ceil(h / period))
     return np.tile(last, reps)[:h]
 
 
 def seasonal_mean(ctx, h, period):
-    """Media pe faze a tuturor perioadelor din context.
-    Ecou așteptat ≈ 1 / (numărul de perioade din context)."""
+    """Per-phase mean over all periods in the context.
+    Expected echo ≈ 1 / (number of periods in the context)."""
     n_per = len(ctx) // period
     tail = ctx[-n_per * period:].reshape(n_per, period)
     prof = tail.mean(axis=0)
@@ -21,7 +21,7 @@ def seasonal_mean(ctx, h, period):
 
 
 def seasonal_median(ctx, h, period):
-    """Varianta robustă: mediana pe faze. Ecou așteptat ≈ 0."""
+    """Robust variant: per-phase median. Expected echo ≈ 0."""
     n_per = len(ctx) // period
     tail = ctx[-n_per * period:].reshape(n_per, period)
     prof = np.median(tail, axis=0)
@@ -30,29 +30,29 @@ def seasonal_median(ctx, h, period):
 
 
 def context_parrot(ctx, h, D=10):
-    """Context parroting (Zhang & Gilpin, Algoritmul 1), fără parametri antrenabili.
+    """Context parroting (Zhang & Gilpin, Algorithm 1), no trainable parameters.
 
-    1. Interogarea = ultimele D puncte din context.
-    2. Caută în context fereastra de lungime D cea mai apropiată (distanță
-       euclidiană) de interogare, fără fereastra-interogare însăși.
-    3. Copiază ce a urmat după acea fereastră, repetând până la h puncte.
+    1. Query = the last D points of the context.
+    2. Find the length-D window in the context closest (Euclidean distance)
+       to the query, excluding the query window itself.
+    3. Copy what followed that window, repeating up to h points.
 
-    De ce contează pentru tine: dacă potrivirea cade cu o perioadă în urmă,
-    copia include anomalia de acum o perioadă (ecou = 1); dacă cade mai
-    devreme, n-o include (ecou = 0). Ecoul pe serie e deci „totul sau nimic”.
+    Why it matters here: if the match falls one period back, the copy
+    includes the anomaly from one period ago (echo = 1); if it falls earlier,
+    it does not (echo = 0). So the per-series echo is "all or nothing".
     """
     L = len(ctx)
     query = ctx[L - D:]
     best_end, best_dist = None, np.inf
-    for end in range(D, L):              # fereastra ctx[end-D:end] se termină la `end`
+    for end in range(D, L):              # window ctx[end-D:end] ends at `end`
         dist = np.sum((ctx[end - D:end] - query) ** 2)
         if dist < best_dist:
             best_dist, best_end = dist, end
-    cont = ctx[best_end:]                # tot ce a urmat după potrivire
+    cont = ctx[best_end:]                # everything that followed the match
     reps = int(np.ceil(h / len(cont)))
     return np.tile(cont, reps)[:h]
 
 
 def batchify(fn, period):
-    """Transformă un baseline pe o serie într-unul pe un lot de serii."""
+    """Turn a single-series baseline into one that works on a batch of series."""
     return lambda batch, h: np.array([fn(c, h, period) for c in batch])

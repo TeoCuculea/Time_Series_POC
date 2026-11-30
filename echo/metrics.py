@@ -1,40 +1,40 @@
-"""Metrici: ecou, lățimea intervalului, depășirea intervalului, bootstrap."""
+"""Metrics: echo, interval width, interval exceedance, bootstrap."""
 
 import numpy as np
 
 
 def echo_ratio(fc_anom, fc_clean, echo_lo, echo_hi, inj_mean):
-    """Raportul de ecou pe fereastra așteptată + același calcul în afara ei.
+    """Echo ratio over the expected window + the same computation outside it.
 
-    Întoarce trei numere:
-      in_win  - media CU SEMN în fereastră (pozitiv = modelul copiază anomalia)
-      in_abs  - media în VALOARE ABSOLUTĂ în fereastră. Dacă in_abs e mare dar
-                in_win ~0, modelul a fost afectat, dar abaterile în sus și în
-                jos s-au anulat în medie.
-      out_win - media în valoare absolută ÎN AFARA ferestrei (control), ~0 ideal.
-                Dacă e mare, anomalia a stricat toată prognoza, nu doar faza ei
-                („contaminare generală”, nu „ecou”).
+    Returns three numbers:
+      in_win  - SIGNED mean inside the window (positive = the model copies the anomaly)
+      in_abs  - mean of ABSOLUTE values inside the window. If in_abs is large but
+                in_win ~0, the model was affected, but the upward and downward
+                deviations cancelled out on average.
+      out_win - mean absolute value OUTSIDE the window (control), ideally ~0.
+                If large, the anomaly corrupted the whole forecast, not just its
+                phase ("general contamination", not "echo").
     """
     d = (fc_anom - fc_clean) / inj_mean
     in_win = d[echo_lo:echo_hi].mean()
     in_abs = np.abs(d[echo_lo:echo_hi]).mean()
     mask = np.ones_like(d, dtype=bool)
     mask[echo_lo:echo_hi] = False
-    # dacă fereastra acoperă tot orizontul (anomalie lungă cât perioada),
-    # nu rămâne nimic pentru control -> NaN, nu o medie pe zero puncte
+    # if the window covers the whole horizon (anomaly as long as the period),
+    # nothing is left for the control -> NaN, not a mean over zero points
     out_win = np.abs(d[mask]).mean() if mask.any() else np.nan
     return in_win, in_abs, out_win
 
 
 def width_change(lo_a, hi_a, lo_c, hi_c, echo_lo, echo_hi, inj_mean):
-    """Cât de lat e intervalul q0.1–q0.9 cu anomalie față de geamănul curat.
+    """How wide the q0.1–q0.9 interval is with the anomaly vs. the clean twin.
 
-    Întoarce 4 numere, fiecare în fereastra de ecou (in) și în afara ei (out):
-      ratio_in / ratio_out: lățime_cu_anomalie / lățime_curată. 1 = neschimbat,
-          1.3 = interval cu 30% mai lat. Depinde de cât de îngust era geamănul
-          curat: pe serii cu zgomot mic, raportul iese mare ușor.
-      abs_in / abs_out: (lățime_cu_anomalie − lățime_curată) / abaterea injectată.
-          Pe aceeași scară ca ecoul: 1 = intervalul s-a lărgit cu cât anomalia."""
+    Returns 4 numbers, each inside the echo window (in) and outside it (out):
+      ratio_in / ratio_out: width_with_anomaly / clean_width. 1 = unchanged,
+          1.3 = interval 30% wider. Depends on how narrow the clean twin was:
+          on low-noise series, the ratio easily comes out large.
+      abs_in / abs_out: (width_with_anomaly − clean_width) / injected deviation.
+          Same scale as the echo: 1 = the interval widened by the anomaly size."""
     w_a, w_c = hi_a - lo_a, hi_c - lo_c
     mask = np.zeros_like(w_a, dtype=bool)
     mask[echo_lo:echo_hi] = True
@@ -47,10 +47,10 @@ def width_change(lo_a, hi_a, lo_c, hi_c, echo_lo, echo_hi, inj_mean):
 
 
 def split_q(fc):
-    """Desparte ieșirea unui model în (mediană, q0.1, q0.9).
+    """Split a model's output into (median, q0.1, q0.9).
 
-    Baseline-urile dau o singură valoare per pas (array 2D), deci n-au
-    interval: atunci q0.1 și q0.9 sunt None. TSFM-urile dau 3D (..., 3)."""
+    Baselines give a single value per step (2D array), so they have no
+    interval: then q0.1 and q0.9 are None. TSFMs give 3D (..., 3)."""
     fc = np.asarray(fc)
     if fc.ndim == 3:
         return fc[..., 1], fc[..., 0], fc[..., 2]
@@ -58,10 +58,10 @@ def split_q(fc):
 
 
 def bootstrap_ci(x, n_boot=5000, level=0.95, seed=0):
-    """Interval de încredere percentilă pentru media lui x.
+    """Percentile confidence interval for the mean of x.
 
-    Retrage cu înlocuire n valori din x de n_boot ori, calculează media de
-    fiecare dată și ia cuantilele 2.5% / 97.5% ale acestor medii."""
+    Resamples n values from x with replacement n_boot times, computes the mean
+    each time and takes the 2.5% / 97.5% quantiles of these means."""
     x = np.asarray(x, dtype=float)
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(x), size=(n_boot, len(x)))
@@ -71,13 +71,13 @@ def bootstrap_ci(x, n_boot=5000, level=0.95, seed=0):
 
 
 def exceedance(clean_ctx, anom_ctx, start, L):
-    """Cât iese anomalia din intervalul [min, max] al contextului CURAT.
+    """How far the anomaly leaves the [min, max] range of the CLEAN context.
 
-    Întoarce (exceed_frac, exceed_max):
-      exceed_frac - fracțiunea din cele L puncte ale anomaliei aflate în afara
-                    intervalului (0 = toată anomalia arată „plauzibil”)
-      exceed_max  - cea mai mare depășire, în deviații standard ale seriei
-                    (0 dacă nu iese deloc)"""
+    Returns (exceed_frac, exceed_max):
+      exceed_frac - fraction of the anomaly's L points that lie outside the
+                    range (0 = the whole anomaly looks "plausible")
+      exceed_max  - the largest exceedance, in standard deviations of the
+                    series (0 if it does not leave the range at all)"""
     lo, hi, sd = clean_ctx.min(), clean_ctx.max(), clean_ctx.std()
     seg = anom_ctx[start:start + L]
     out = np.maximum(np.maximum(seg - hi, 0), np.maximum(lo - seg, 0))
