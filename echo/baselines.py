@@ -29,12 +29,13 @@ def seasonal_median(ctx, h, period):
     return np.tile(prof, reps)[:h]
 
 
-def context_parrot(ctx, h, D=10):
+def context_parrot(ctx, h, period, D=10):
     """Context parroting (Zhang & Gilpin, Algorithm 1), no trainable parameters.
 
     1. Query = the last D points of the context.
     2. Find the length-D window in the context closest (Euclidean distance)
-       to the query, excluding the query window itself.
+       to the query, among windows followed by at least one full period
+       (so the copy never has to be tiled from a short tail).
     3. Copy what followed that window, repeating up to h points.
 
     Why it matters here: if the match falls one period back, the copy
@@ -44,7 +45,7 @@ def context_parrot(ctx, h, D=10):
     L = len(ctx)
     query = ctx[L - D:]
     best_end, best_dist = None, np.inf
-    for end in range(D, L):              # window ctx[end-D:end] ends at `end`
+    for end in range(D, L - period + 1):  # window ctx[end-D:end]; at least `period` points follow
         dist = np.sum((ctx[end - D:end] - query) ** 2)
         if dist < best_dist:
             best_dist, best_end = dist, end

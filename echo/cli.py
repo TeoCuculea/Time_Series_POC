@@ -1,7 +1,5 @@
 """Command line: python echo_poc.py --grid2 --tsfm ... (see README.md)."""
 
-import numpy as np
-
 from .data import proportional_configs
 from .baselines import batchify, context_parrot, seasonal_mean, seasonal_median, seasonal_naive
 from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
@@ -84,7 +82,7 @@ def main():
             "seasonal_naive": batchify(seasonal_naive, P),
             "seasonal_mean": batchify(seasonal_mean, P),
             "seasonal_median": batchify(seasonal_median, P),
-            "context_parrot": lambda batch, h: np.array([context_parrot(c, h) for c in batch]),
+            "context_parrot": batchify(context_parrot, P),
         }
 
     # The Chronos models do not depend on the period: we load them only once

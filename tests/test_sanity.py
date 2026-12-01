@@ -6,7 +6,7 @@ Run from the repo root:  python -m pytest -q
 import numpy as np
 import pytest
 
-from echo.baselines import seasonal_mean, seasonal_median, seasonal_naive
+from echo.baselines import context_parrot, seasonal_mean, seasonal_median, seasonal_naive
 from echo.data import inject, layout, make_series
 from echo.metrics import echo_ratio
 
@@ -47,6 +47,17 @@ def test_seasonal_median_echo_is_about_0(k):
 def test_make_series_is_deterministic():
     np.testing.assert_array_equal(make_series(C, P, seed=3), make_series(C, P, seed=3))
     assert not np.array_equal(make_series(C, P, seed=3), make_series(C, P, seed=4))
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_context_parrot_copies_a_full_period_without_tiling(seed):
+    """The match must be followed by at least one period, so a forecast of h = P
+    is one contiguous slice of the context (never a short tail repeated).
+    Burst of one period right before the origin: the old code (any match) failed here."""
+    start, _, _ = layout(C, P, 1, 0, P)
+    ctx = inject(make_series(C, P, seed=seed), start, P, "burst", 5)
+    out = context_parrot(ctx, P, P)
+    assert any(np.array_equal(out, ctx[e:e + P]) for e in range(C - P + 1))
 
 
 def test_layout_example():
