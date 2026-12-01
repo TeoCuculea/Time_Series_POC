@@ -151,3 +151,15 @@ def test_baselines_follow_the_forecaster_interface():
     f = batchify(seasonal_naive, P)
     assert isinstance(f, Forecaster)
     assert f(np.zeros((3, C)), P).shape == (3, P)
+
+
+def test_cli_options_keep_their_old_meaning():
+    from echo.cli import parse_args
+    a = parse_args([])
+    assert a.chronos is None and a.tsfm is None and a.n == 100 and a.period == 24 and a.len is None
+    a = parse_args(["--chronos", "--grid2", "--n", "7"])        # --chronos alone = all models
+    assert a.chronos == "" and a.grid2 and a.n == 7
+    a = parse_args(["--tsfm", "small,c2", "--plot", "--amp", "3", "--len", "0.5"])
+    assert a.tsfm == "small,c2" and a.plot and a.amp == 3.0 and a.len == 0.5
+    with pytest.raises(SystemExit):
+        parse_args(["--mai"])        # no abbreviations: --mai is not --main

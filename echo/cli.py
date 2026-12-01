@@ -1,4 +1,7 @@
-"""Command line: python echo_poc.py --grid2 --tsfm ... (see README.md)."""
+"""Command line: python echo_poc.py --grid2 --tsfm ... (see README.md, or --help)."""
+
+import argparse
+import sys
 
 from .data import proportional_configs
 from .baselines import batchify, context_parrot, seasonal_mean, seasonal_median, seasonal_naive
@@ -9,37 +12,63 @@ from .masking import h3_summary, h3_test, mask_cost_test
 from .plausibility import plausibility_summary, plausibility_test
 from .plots import plot_by_length, plot_exceed, plot_main, plot_one, plot_persistence, plot_plausibility
 
+EXAMPLES = """examples:
+  python echo_poc.py                          baselines only
+  python echo_poc.py --chronos                + all Chronos models
+  python echo_poc.py --chronos small,c2       + only the chosen ones
+  python echo_poc.py --plot --chronos small --kind burst --amp 3 --seed 3
+  python echo_poc.py --grid --chronos         grid P=24 and 48 -> results/grid.csv
+  python echo_poc.py --main                   main figure from results/grid.csv
+  python echo_poc.py --grid2 --chronos --n 100  proportional anomalies + uncertainty
+  python echo_poc.py --grid2 --tsfm --n 100     same, with the 5 base TSFMs
+  python echo_poc.py --plot --chronos c2 --only chronos_2 --period 48 --kind burst --len 0.5
 
-def arg(name, default=None):
-    """The value after `name` on the command line (e.g. --seed 3), otherwise default.
-
-    If the option is present but has no value (e.g. `--chronos` alone), returns ""."""
-    import sys
-    if name not in sys.argv:
-        return default
-    i = sys.argv.index(name)
-    nxt = sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
-    return "" if nxt.startswith("--") else nxt
+If several commands are given, the first one in the list above runs."""
 
 
-def main():
-    # Examples:
-    #   python echo_poc.py                          baselines only
-    #   python echo_poc.py --chronos                + all Chronos models
-    #   python echo_poc.py --chronos small,c2       + only the chosen ones
-    #   python echo_poc.py --plot --chronos small --kind burst --amp 3 --seed 3
-    #   python echo_poc.py --grid --chronos         grid P=24 and 48 -> results/grid.csv
-    #   python echo_poc.py --main                   main figure from results/grid.csv
-    #   python echo_poc.py --grid2 --chronos --n 100  proportional anomalies + uncertainty
-    #   python echo_poc.py --grid2 --tsfm --n 100     same, with all 5 TSFMs
-    #   python echo_poc.py --plot --chronos c2 --only chronos_2 --period 48 --kind burst --len 0.5
-    import sys
+def parse_args(argv=None):
+    """Read the command line (argv=None: sys.argv). Same options as before argparse."""
+    p = argparse.ArgumentParser(prog="echo_poc.py", allow_abbrev=False,
+                                description="The echo of anomalies in TSFMs: experiments and figures.",
+                                epilog=EXAMPLES, formatter_class=argparse.RawDescriptionHelpFormatter)
+    cmd = p.add_argument_group("commands (from CSVs, no GPU)")
+    cmd.add_argument("--main", action="store_true", help="echo figure with CIs from results/grid.csv")
+    cmd.add_argument("--main2", action="store_true", help="figures by anomaly length from results/grid2.csv")
+    cmd.add_argument("--exceed", action="store_true", help="interval exceedance from results/grid2.csv")
+    run_ = p.add_argument_group("commands (run models)")
+    run_.add_argument("--grid", action="store_true", help="old grid: fixed lengths -> results/grid.csv")
+    run_.add_argument("--grid2", action="store_true", help="anomalies proportional to P -> results/grid2.csv")
+    run_.add_argument("--persist", action="store_true", help="persistence vs. phase, patch test (TSFMs)")
+    run_.add_argument("--h3", action="store_true", help="H3: masking / interpolation / imputation (TSFMs)")
+    run_.add_argument("--plaus", action="store_true", help="plausibility: position x range x direction (TSFMs)")
+    run_.add_argument("--maskcost", action="store_true", help="cost of a false alarm (TSFMs)")
+    run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
+    mod = p.add_argument_group("models")
+    mod.add_argument("--chronos", nargs="?", const="", metavar="KEYS",
+                     help=f"Chronos models, comma-separated ({','.join(CHRONOS_MODELS)}); alone = all")
+    mod.add_argument("--tsfm", nargs="?", const="", metavar="KEYS",
+                     help=f"TSFMs, comma-separated ({','.join(TSFM_MODELS)}); alone = the 5 base ones")
+    opt = p.add_argument_group("options")
+    opt.add_argument("--csv", help="input CSV for --main / --main2 / --exceed")
+    opt.add_argument("--out", help="output CSV for --grid / --grid2")
+    opt.add_argument("--n", type=int, default=100, help="series per combination (default 100)")
+    opt.add_argument("--period", type=int, default=24, help="period for --plot and the default run")
+    opt.add_argument("--seed", type=int, default=0, help="series seed for --plot")
+    opt.add_argument("--kind", default="spike", help="anomaly kind for --plot (spike / burst / level)")
+    opt.add_argument("--amp", type=float, default=5.0, help="anomaly amplitude for --plot, in std devs of the series")
+    opt.add_argument("--len", type=float, help="--plot: anomaly length as a fraction of P (e.g. 0.5)")
+    opt.add_argument("--only", help="--plot: only these model names, comma-separated")
+    return p.parse_args(argv)
 
-    if "--main" in sys.argv:
+
+def main(argv=None):
+    a = parse_args(argv)
+
+    if a.main:
         # needs no models: only reads the CSV produced by --grid
         import os
         import pandas as pd
-        csv = arg("--csv") or "results/grid.csv"
+        csv = a.csv or "results/grid.csv"
         tabs = []
         for k in (1, 2):
             path, tab = plot_main(csv, k=k)
@@ -51,11 +80,11 @@ def main():
         print("table with means and CIs: results/summary_ci.csv")
         sys.exit(0)
 
-    if "--main2" in sys.argv:
+    if a.main2:
         # figures for the proportional grid (results/grid2.csv), no GPU
         import os
         import pandas as pd
-        csv = arg("--csv") or "results/grid2.csv"
+        csv = a.csv or "results/grid2.csv"
         tabs = []
         for metric in ("echo", "echo_q90", "width_in", "width_abs_in"):
             for k in (1, 2):
@@ -67,10 +96,10 @@ def main():
         print("table with means and CIs: results/summary2_ci.csv")
         sys.exit(0)
 
-    if "--exceed" in sys.argv:
+    if a.exceed:
         # Plausibility step A: interval exceedance, no model runs
         import pandas as pd
-        df = add_exceedance(pd.read_csv(arg("--csv") or "results/grid2.csv"))
+        df = add_exceedance(pd.read_csv(a.csv or "results/grid2.csv"))
         df.to_csv("results/grid2_exceed.csv", index=False)
         print("saved: results/grid2_exceed.csv")
         print("saved:", plot_exceed(df))
@@ -87,23 +116,21 @@ def main():
 
     # The Chronos models do not depend on the period: we load them only once
     tsfm = {}
-    chosen = arg("--chronos")
-    if chosen is not None:
-        keys = chosen.split(",") if chosen else list(CHRONOS_MODELS)
+    if a.chronos is not None:
+        keys = a.chronos.split(",") if a.chronos else list(CHRONOS_MODELS)
         for key in keys:
             name, model_id = CHRONOS_MODELS[key]
             tsfm[name] = make_chronos(model_id)
     # --tsfm = the 5 base models; --tsfm t5 or --tsfm moirai = only the chosen ones
     # (moirai only with the interpreter from .venv-moirai)
-    chosen = arg("--tsfm")
-    if chosen is not None:
+    if a.tsfm is not None:
         default = ["small", "base", "c2", "timesfm", "tirex"]
-        for key in (chosen.split(",") if chosen else default):
+        for key in (a.tsfm.split(",") if a.tsfm else default):
             name, loader = TSFM_MODELS[key]
             if name not in tsfm:
                 tsfm[name] = loader()
 
-    if "--grid" in sys.argv:
+    if a.grid:
         import os
         import pandas as pd
         rows = []
@@ -111,38 +138,36 @@ def main():
             rows += run({**baselines(P), **tsfm}, period=P)
             print(f"P={P}: done")
         os.makedirs("results", exist_ok=True)
-        out = arg("--out") or "results/grid.csv"
+        out = a.out or "results/grid.csv"
         pd.DataFrame(rows).to_csv(out, index=False)   # one row per series
         print(f"{len(rows)} rows saved to {out}\n")
         print(summarize(rows).to_string())
         sys.exit(0)
 
-    if "--grid2" in sys.argv:
+    if a.grid2:
         # Anomalies proportional to the period: bursts of P/4, P/2, P and a level of P.
         # Also saves the echo on q0.9 + the interval width (TSFMs only).
         import os
         import pandas as pd
-        n = int(arg("--n", 100))
         kinds_fracs = [("burst", 0.25), ("burst", 0.5), ("burst", 1.0), ("level", 1.0)]
         rows = []
         for P in (24, 48):
             cfg = proportional_configs(P, kinds_fracs)
             print(f"P={P}: {cfg}")
-            rows += run({**baselines(P), **tsfm}, period=P, configs=cfg, n_series=n)
+            rows += run({**baselines(P), **tsfm}, period=P, configs=cfg, n_series=a.n)
         os.makedirs("results", exist_ok=True)
-        out = arg("--out") or "results/grid2.csv"
+        out = a.out or "results/grid2.csv"
         pd.DataFrame(rows).to_csv(out, index=False)
         print(f"{len(rows)} rows saved to {out}\n")
         print(summarize(rows).to_string())
         sys.exit(0)
 
-    if "--persist" in sys.argv:
+    if a.persist:
         # the control tests (persistence, patch boundaries), TSFMs only
         import os
         import pandas as pd
-        n = int(arg("--n", 100))
-        s_rows, curves = persistence_test(tsfm, n_series=n)
-        s_rows += patch_test(tsfm, n_series=n)
+        s_rows, curves = persistence_test(tsfm, n_series=a.n)
+        s_rows += patch_test(tsfm, n_series=a.n)
         os.makedirs("results", exist_ok=True)
         pd.DataFrame(s_rows).to_csv("results/persist_series.csv", index=False)
         pd.DataFrame(curves).to_csv("results/persist_curves.csv", index=False)
@@ -150,12 +175,11 @@ def main():
         print("saved:", plot_persistence(curves))
         sys.exit(0)
 
-    if "--h3" in sys.argv:
+    if a.h3:
         # H3: masking / interpolation / seasonal imputation of the anomaly (TSFMs only)
         import os
         import pandas as pd
-        n = int(arg("--n", 100))
-        df = pd.DataFrame(h3_test(tsfm, n_series=n))
+        df = pd.DataFrame(h3_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
         df.to_csv("results/h3.csv", index=False)
         summ = h3_summary(df)
@@ -163,11 +187,11 @@ def main():
         print("saved: results/h3.csv, results/h3_summary.csv")
         sys.exit(0)
 
-    if "--plaus" in sys.argv:
+    if a.plaus:
         # Plausibility step B: position in the cycle × within/beyond range × direction
         import os
         import pandas as pd
-        df = pd.DataFrame(plausibility_test(tsfm, n_series=int(arg("--n", 100))))
+        df = pd.DataFrame(plausibility_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
         df.to_csv("results/plausibility.csv", index=False)
         summ, excl = plausibility_summary(df)
@@ -177,37 +201,33 @@ def main():
         print("saved:", *plot_plausibility(df))
         sys.exit(0)
 
-    if "--maskcost" in sys.argv:
+    if a.maskcost:
         # cost of a false alarm: NaN mask on a normal segment
         import os
         import pandas as pd
-        df = pd.DataFrame(mask_cost_test(tsfm, n_series=int(arg("--n", 100))))
+        df = pd.DataFrame(mask_cost_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
         df.to_csv("results/mask_cost.csv", index=False)
         print("saved: results/mask_cost.csv")
         sys.exit(0)
 
-    P = int(arg("--period", 24))
+    P = a.period
     forecasters = {**baselines(P), **tsfm}
-    if "--plot" in sys.argv:
+    if a.plot:
         # one figure per model, at k=1 and k=2, then stop
-        seed = int(arg("--seed", 0))
-        kind = arg("--kind", "spike")
-        amp = float(arg("--amp", 5))
-        amp = int(amp) if amp.is_integer() else amp   # "amp3" in the file name, not "amp3.0"
+        amp = int(a.amp) if a.amp.is_integer() else a.amp   # "amp3" in the file name, not "amp3.0"
         # --len 0.5 = anomaly of P/2, with a proportional offset as in --grid2;
         # without --len, the old fixed values remain (6 steps, offset 5)
         L, off = 6, 5
-        if arg("--len"):
-            cfg = proportional_configs(P, [(kind, float(arg("--len")))])[0]
+        if a.len is not None:
+            cfg = proportional_configs(P, [(a.kind, a.len)])[0]
             L, off = cfg.L, cfg.offset
-        only = arg("--only")    # e.g. --only chronos_2: only the chosen models
         for name, f in forecasters.items():
-            if only and name not in only.split(","):
+            if a.only and name not in a.only.split(","):   # e.g. --only chronos_2
                 continue
             for k in (1, 2):
-                path, r_in, r_abs, r_out = plot_one(f, name, period=P, kind=kind,
-                                                    amp=amp, k=k, seed=seed,
+                path, r_in, r_abs, r_out = plot_one(f, name, period=P, kind=a.kind,
+                                                    amp=amp, k=k, seed=a.seed,
                                                     burst_len=L, offset=off)
                 print(f"{path}: echo={r_in:.3f}, echo_abs={r_abs:.3f}, control={r_out:.3f}")
         sys.exit(0)
