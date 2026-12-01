@@ -12,3 +12,6 @@ figures/
 # rezultate mari / modele descărcate
 *.ckpt
 *.safetensors
+
+# fisiere temporare Word (document deschis)
+~$*

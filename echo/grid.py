@@ -12,16 +12,21 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
 
     configs: list of (kind, L, offset). If missing, it is built from
     kinds / burst_len / offset, as before (fixed lengths in steps)."""
-    horizon = horizon or period
-    C = n_periods_ctx * period
+    horizon = horizon or period          # forecast length = one period P
+    C = n_periods_ctx * period           # context length: 8 periods
     if configs is None:
+        # no configs = old --grid: fixed lengths in steps, the same at every P
+        # (spike = 1 step, burst = 6 steps); --grid2 passes lengths proportional to P
+        # configs form - (type, length, offset)
         configs = [(kind, 1 if kind == "spike" else burst_len, offset) for kind in kinds]
     rows = []
-    for kind, L, off in configs:
-        for amp in amps:
-            for k in ks:
+    for kind, L, off in configs:         # 4 in --grid2: burst P/4, burst P/2, burst P, level P
+        for amp in amps:                 # 3 values: 3, 5, 10 (std devs of the series)
+            for k in ks:                 # 2 values: 1, 2 (periods before the forecast)
+                # start = anomaly start in the context; [lo, hi) = echo window in the horizon
                 start, lo, hi = layout(C, period, k, off, L)
                 assert hi <= horizon and start + L <= C, "anomaly/window would be cut off"
+                # n_series twins (100 in --grid2): clean series s and the same series + anomaly
                 clean, anom = [], []
                 for s in range(n_series):
                     y = make_series(C, period, seed=s)
@@ -29,13 +34,14 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
                     anom.append(inject(y, start, L, kind, amp))
                 clean, anom = np.array(clean), np.array(anom)
                 # denominator = the mean deviation actually injected (not the peak),
-                # so that seasonal naive gives exactly 1 for bursts too
+                # so that seasonal naive gives exactly 1 for bursts too; one value per series
                 inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
+                # each model forecasts all clean twins, then all anomalous twins (one batch each)
                 for name, f in forecasters.items():
                     med_c, q10_c, q90_c = split_q(f(clean, horizon))
                     med_a, q10_a, q90_a = split_q(f(anom, horizon))
-                    for i in range(n_series):
-                        r_in, r_abs, r_out = echo_ratio(med_a[i], med_c[i], lo, hi, inj[i])
+                    for i in range(n_series):    # one row per series
+                        r_in, r_abs, r_out = echo_ratio(med_a[i], med_c[i], lo, hi, inj[i]) # echo, echo_abs, control
                         row = dict(model=name, period=period, kind=kind, L=L,
                                    len_frac=round(L / period, 3), offset=off,
                                    amp=amp, k=k, series=i, echo=r_in,
@@ -60,8 +66,10 @@ def summarize(rows):
     """
     import pandas as pd
     df = pd.DataFrame(rows)
-    df["high"] = df["echo"] > 0.5
+    df["high"] = df["echo"] > 0.5        # True / False per series
+    # one group = one (model, P, kind, L, k, amp) = the 100 series of one combination
     keys = [c for c in ["model", "period", "kind", "L", "k", "amp"] if c in df]
+    # new column = (source column, function); the mean of True/False = share of True
     agg = dict(echo=("echo", "mean"), echo_abs=("echo_abs", "mean"),
                frac_high=("high", "mean"), control=("control", "mean"))
     for c in ("echo_q90", "width_in", "width_out", "width_abs_in", "width_abs_out"):
@@ -79,6 +87,7 @@ def add_exceedance(df, n_periods_ctx=8):
     import pandas as pd
     keys = ["period", "kind", "L", "offset", "amp", "k", "series"]
     rows = []
+    # every series appears once per model; drop_duplicates keeps each one only once
     for P, kind, L, off, amp, k, s in df[keys].drop_duplicates().itertuples(index=False):
         C = n_periods_ctx * P
         start, _, _ = layout(C, P, k, off, L)
@@ -87,4 +96,5 @@ def add_exceedance(df, n_periods_ctx=8):
         ef, em = exceedance(clean, anom, start, L)
         rows.append(dict(period=P, kind=kind, L=L, offset=off, amp=amp, k=k, series=s,
                          exceed_frac=ef, exceed_max=em))
+    # LEFT JOIN on the keys: every row of df (all models) gets the values of its series
     return df.merge(pd.DataFrame(rows), on=keys, how="left")

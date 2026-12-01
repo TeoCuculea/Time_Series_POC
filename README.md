@@ -26,6 +26,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `echo/plots.py` | all figures |
 | `echo/cli.py` | command-line options |
 | `NOTES.md` | versions, licences, run settings that may matter |
+| `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`) |
 
 Old imports still work: `from echo_poc import make_series`.
 
@@ -87,9 +88,10 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 8. **Dose–response on absolute amplitude + cost of the gap** (`e50b7a8`).
    - The position curves overlap (position ΔR² 0.004–0.07): **the echo depends
      on the anomaly's size, not on whether it leaves the range.**
-   - False alarm (mask on a normal segment): Chronos and TiRex lose little
+   - False alarm (mask on a normal segment, k=1): Chronos and TiRex lose little
      (+1–11% MAE); TimesFM +127–131%, because it fills the gap with a straight
-     line. Filled with y[t−P], the cost drops to ~1%.
+     line. Our own linear interpolation (`interp`) is costly for **all** models
+     (+65–270%). Filled with y[t−P], the cost drops to +0.4–2.2%.
 9. **Chronos T5 + Moirai 2.0 — in progress** (`791f373`). Wrappers written, not
    yet run on the grid. Moirai runs from `.venv-moirai` (see `NOTES.md`).
    Chronos T5 with 20 samples: mean echo stable across seeds
@@ -103,8 +105,11 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 
 ## The hypotheses, where we stand
 
-- **H1** (echo ≥ 0.3 in ≥ 2 of 5 TSFMs): met by a single family
-  (Chronos-Bolt), for bursts of P/2 or longer.
+- **H1** (echo ≥ 0.3 in ≥ 2 of 5 TSFMs): met only within the
+  Chronos family (mainly Chronos-Bolt), for bursts of P/2 or longer. At P/2, 5σ, k=1 the threshold
+  is cleared by Bolt base (0.52 / 0.42 at P=24 / 48), Bolt small at P=48 (0.54)
+  and Chronos-2 at P=24 (0.44); Bolt small at P=24 sits right at it
+  (0.30, CI 0.26–0.33).
 - **H2** (the echo differs by family): yes, qualitatively — Bolt copies the
   phase, Chronos-2 / TimesFM / TiRex are much more robust.
 - **H3** (masking reduces the echo by ≥ 50%): yes, where there is an echo.
