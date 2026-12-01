@@ -221,8 +221,11 @@ table(["Model", "Familie / arhitectură", "Licență", "Stadiu"],
        ["Moirai 2.0 small", "Salesforce", "CC BY-NC 4.0 (ponderi)", "în lucru"]],
       [4.0, 6.0, 3.6, 2.4], bold_first_col=True)
 para("Referințe (baseline-uri): seasonal naive (ecou 1 prin construcție), media pe fază (0,125), "
-     "mediana pe fază (≈ 0) și context parroting (Zhang & Gilpin): copiază continuarea celui mai asemănător "
-     "segment din context.")
+     "mediana pe fază (≈ 0) și context parroting, exact algoritmul original (Zhang & Gilpin, "
+     "Algorithm 1): caută în context fragmentul cel mai asemănător cu ultimele 10 puncte, fără "
+     "suprapunere cu ele, și copiază ce a urmat, repetat dacă e mai scurt decât orizontul. "
+     "Rulăm și o variantă proprie, parroting fullP, care acceptă doar potriviri urmate de cel "
+     "puțin o perioadă întreagă, deci copiază mereu un ciclu complet, nu un fragment repetat.")
 
 # ---------------------------------------------------------------- 4
 doc.add_heading("5. Rezultate până acum", level=1)
@@ -238,7 +241,8 @@ table(["Model", "P = 24", "P = 48"],
        ["Chronos-2", "0,44 [0,34; 0,54]", "0,01 [0,00; 0,03]"],
        ["TimesFM 2.5", "0,11 [0,10; 0,12]", "0,11 [0,11; 0,12]"],
        ["TiRex", "0,02 [0,01; 0,03]", "0,12 [0,08; 0,17]"],
-       ["context parroting", "0,20 [0,11; 0,29]", "0,17 [0,10; 0,25]"]],
+       ["context parroting", "0,20 [0,14; 0,27]", "0,17 [0,10; 0,25]"],
+       ["context parroting fullP", "0,15 [0,10; 0,20]", "0,14 [0,08; 0,21]"]],
       [5.5, 4.5, 4.5], bold_first_col=True)
 bullet("anomaliile de P/4 au ecou ≤ 0,21 la toate modelele; de la P/2 în sus, "
        "Chronos-Bolt are ecou 0,3–0,6, iar la burst P 0,6–1,1.",
