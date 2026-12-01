@@ -1,6 +1,15 @@
 """TSFM wrappers: all return forecast(batch_ctx, h) -> (batch, horizon, 3)."""
 
+import math
+
 import numpy as np
+
+
+def check_context(n_steps, limit, model_name):
+    """Stop if the context is longer than the model accepts: most wrappers would
+    otherwise keep only the last `limit` steps without any warning."""
+    assert n_steps <= limit, (f"{model_name}: context of {n_steps} steps is longer than "
+                              f"the model limit ({limit}) and would be cut silently")
 
 
 def make_chronos(model_id="amazon/chronos-bolt-small", device="cuda", dtype="float32"):
@@ -23,8 +32,10 @@ def make_chronos(model_id="amazon/chronos-bolt-small", device="cuda", dtype="flo
         model_id, device_map=device, dtype=getattr(torch, dtype)
     )
     q = [0.1, 0.5, 0.9]
+    limit = pipe.model_context_length       # Bolt: 2048 steps; Chronos-2: from its config
 
     def forecast_bolt(batch_ctx, h):
+        check_context(np.shape(batch_ctx)[-1], limit, model_id)
         # 2D tensor (batch, time); the pipeline moves it to the GPU itself
         ctx = torch.tensor(np.asarray(batch_ctx), dtype=torch.float32)
         quantiles, mean = pipe.predict_quantiles(
@@ -34,6 +45,7 @@ def make_chronos(model_id="amazon/chronos-bolt-small", device="cuda", dtype="flo
         return quantiles.numpy()
 
     def forecast_chronos2(batch_ctx, h):
+        check_context(np.shape(batch_ctx)[-1], limit, model_id)
         # Chronos-2 wants 3D: (batch, variables, time); we have a single variable
         ctx = torch.tensor(np.asarray(batch_ctx), dtype=torch.float32)[:, None, :]
         quantiles, mean = pipe.predict_quantiles(
@@ -58,8 +70,10 @@ def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_sampl
     import torch
     from chronos import BaseChronosPipeline
     pipe = BaseChronosPipeline.from_pretrained(model_id, device_map=device, dtype=torch.float32)
+    limit = pipe.model_context_length       # 512 steps for the T5 models
 
     def forecast(batch_ctx, h, seed=seed, num_samples=num_samples):
+        check_context(np.shape(batch_ctx)[-1], limit, model_id)
         # series × samples generated at once: T5 copies the encoded context
         # for every sample; 4000 no longer fit in 16 GB, 2000 do
         chunk = max(1, 1500 // num_samples)
@@ -93,6 +107,10 @@ def make_moirai(model_id="Salesforce/moirai-2.0-R-small", device="cuda", batch_s
 
     def forecast(batch_ctx, h):
         batch_ctx = np.asarray(batch_ctx, dtype=np.float32)
+        # no hard cut here (context_length is set to the input length), but the model
+        # was trained on at most max_seq_len patches: beyond that it extrapolates
+        n_patches = math.ceil(batch_ctx.shape[1] / module.patch_size)
+        check_context(n_patches, module.max_seq_len, f"{model_id} (in patches)")
         outs = []
         with model.hparams_context(prediction_length=h, context_length=batch_ctx.shape[1]):
             for i in range(0, len(batch_ctx), batch_size):
@@ -125,6 +143,8 @@ def make_timesfm(model_id="google/timesfm-2.5-200m-pytorch", max_context=512, ma
     ))
 
     def forecast(batch_ctx, h):
+        # the compiled max_context (may be rounded up to a whole patch); longer inputs are cut
+        check_context(np.shape(batch_ctx)[-1], model.forecast_config.max_context, model_id)
         _, q = model.forecast(horizon=h, inputs=[np.asarray(c, dtype=np.float32) for c in batch_ctx])
         return np.asarray(q)[:, :h][..., [1, 5, 9]]     # q0.1, median, q0.9
 
@@ -144,6 +164,7 @@ def make_tirex(model_id="NX-AI/TiRex", device="cuda"):
     idx = [levels.index(0.1), levels.index(0.5), levels.index(0.9)]
 
     def forecast(batch_ctx, h):
+        check_context(np.shape(batch_ctx)[-1], model.max_context_length, model_id)   # 2016 by default
         ctx = torch.tensor(np.asarray(batch_ctx), dtype=torch.float32)
         q, _ = model.forecast(context=ctx, prediction_length=h, output_type="numpy")
         return np.asarray(q)[..., idx]
