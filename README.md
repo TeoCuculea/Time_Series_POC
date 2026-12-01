@@ -15,16 +15,17 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | file | contents |
 |---|---|
 | `echo_poc.py` | entry point; all the commands below |
-| `echo/data.py` | `make_series` (synthetic series), `inject` (the anomaly), `layout` (where the anomaly and the echo window fall), `proportional_configs`, `repair` (NaN / interpolation / seasonal imputation) |
+| `echo/data.py` | `make_series` (synthetic series), `inject` (the anomaly; scale `std` or robust `mad`), `make_twins` → `TwinBatch` (twins of any clean series), `layout` (where the anomaly and the echo window fall), `AnomalyConfig` + `proportional_configs`, `repair` (NaN / interpolation / seasonal imputation) |
 | `echo/metrics.py` | `echo_ratio` (echo, echo_abs, control), `width_change` (width of the q0.1–q0.9 interval), `exceedance`, `bootstrap_ci`, `split_q` |
 | `echo/baselines.py` | seasonal naive / mean / median, context parroting |
-| `echo/models.py` | the TSFM wrappers; all return `forecast(batch_ctx, h) -> (batch, horizon, 3)` |
+| `echo/models.py` | the `Forecaster` interface and the TSFM wrappers; all return `forecast(batch_ctx, h) -> (batch, horizon, 3)` and stop if the context is longer than the model accepts |
 | `echo/grid.py` | `run` (the base grid), `summarize`, `add_exceedance` |
 | `echo/persistence.py` | persistence vs. phase copying, patch boundaries |
 | `echo/masking.py` | H3 (masking the anomaly), the cost of a false alarm |
 | `echo/plausibility.py` | anomaly within / beyond the series' range, dose–response |
 | `echo/plots.py` | all figures |
-| `echo/cli.py` | command-line options |
+| `echo/cli.py` | command-line options (`python echo_poc.py --help`) |
+| `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` |
 | `NOTES.md` | versions, licences, run settings that may matter |
 | `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`) |
 
@@ -32,7 +33,8 @@ Old imports still work: `from echo_poc import make_series`.
 
 Some values stored in the CSVs are in Romanian and were kept as they are, so
 the existing results stay valid: the H3 variants (`anomalie`, `masca`,
-`interp`, `sezonier`, `masca_centru50`), the position labels (`vale` = trough,
+`interp`, `sezonier`, `masca_centru50`; `sezonier_med3` exists in `repair` but is not
+in the H3 run yet), the position labels (`vale` = trough,
 `pantă` = slope, `vârf` = peak), the persistence test name `distanta`
 (distance) and a few column names (`reducere` = reduction, `up_excluse` /
 `drop_excluse` = excluded, `r2_amp_poz` = R² amplitude + position).
@@ -102,6 +104,24 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 11. **Translation to English** — comments, docstrings, messages, figure labels,
     README and NOTES. Verified: the code (AST without strings) is unchanged and
     the CSVs regenerated without GPU are identical.
+
+## Log — 1 December 2026 (branch `refactor`)
+
+12. **Refactoring + two fixes.** Each step: tests pass, and the experiments
+    rerun without GPU (baselines + a fake quantile model) and with Chronos-Bolt
+    small give identical CSVs.
+    - Sanity tests (`tests/`): seasonal naive 1 / 0, seasonal mean 1/8,
+      median ≈ 0, `layout`, `make_twins`, CLI options.
+    - **Fix, context parroting:** the match must be followed by a full period
+      (before, the copy could be tiled from a short tail). Only parroting rows
+      of `grid2.csv` changed (28% of them, all at k=1); level P now 0.06–0.10
+      instead of 0.91–0.98, burst P/2 at 5σ 0.15 / 0.14 instead of 0.20 / 0.17.
+    - **Fix, `h3_summary`:** reduction = NaN when the untreated echo is < 0.2
+      (column `valid`); 215 of 300 groups.
+    - Speed: the clean twins are forecast once per model and P in `run()`.
+    - For real data: `make_twins(clean, ...)`, `n_periods_ctx` everywhere,
+      `inject(sd_method="mad")`, `repair("sezonier_med3")`, context-length checks.
+    - `AnomalyConfig`, `Forecaster` Protocol, `argparse` (with `--help`).
 
 ## The hypotheses, where we stand
 
