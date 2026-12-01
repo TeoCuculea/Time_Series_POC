@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .data import inject, layout, make_series, proportional_configs
+from .data import layout, make_series, make_twins, proportional_configs
 from .metrics import echo_ratio, exceedance, split_q, width_change
 
 
@@ -77,18 +77,16 @@ def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
                          ("drop_in", 1.0, -1, [0.999 * x["d_in"] for x in info]),
                          ("drop_out", np.nan, -1, [x["d_out"] for x in info]),
                          ("drop_fixed", np.nan, -1, [drop_fixed] * n_series)]
-            batches = [cleans]
-            for _, _, sign, amps in variants:
-                batches.append(np.array([inject(y, start, L, "burst", sign * a)
-                                         for y, a in zip(cleans, amps)]))
-            big = np.concatenate(batches)
+            # one batch of twins per variant (per-series amplitudes, signed)
+            twins = [make_twins(cleans, start, L, "burst", [sign * a for a in amps], lo, hi)
+                     for _, _, sign, amps in variants]
+            big = np.concatenate([cleans] + [tw.anom for tw in twins])
             for name, f in forecasters.items():
                 med, q10, q90 = split_q(f(big, P))
                 for v, (vname, mult, sign, amps) in enumerate(variants):
                     b = (v + 1) * n_series            # the variant's block in the big batch
                     for i in range(n_series):
-                        anom = batches[v + 1][i]
-                        inj = (anom[start:start + L] - cleans[i, start:start + L]).mean()
+                        anom, inj = twins[v].anom[i], twins[v].inj[i]
                         with np.errstate(divide="ignore", invalid="ignore"):
                             e, e_abs, ctrl = echo_ratio(med[b + i], med[i], lo, hi, inj)
                             tail_a, tail_c = (q90, q90) if sign > 0 else (q10, q10)

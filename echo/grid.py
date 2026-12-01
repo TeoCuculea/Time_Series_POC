@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .data import inject, layout, make_series
+from .data import inject, layout, make_series, make_twins
 from .metrics import echo_ratio, exceedance, split_q, width_change
 
 
@@ -31,16 +31,14 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
                 start, lo, hi = layout(C, period, k, off, L)
                 assert hi <= horizon and start + L <= C, "anomaly/window would be cut off"
                 # twins: clean series s and the same series + anomaly
-                anom = np.array([inject(y, start, L, kind, amp) for y in clean])
-                # denominator = the mean deviation actually injected (not the peak),
-                # so that seasonal naive gives exactly 1 for bursts too; one value per series
-                inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
+                tw = make_twins(clean, start, L, kind, amp, lo, hi)
+                inj = tw.inj
                 # each model forecasts all anomalous twins in one batch
                 for name, f in forecasters.items():
                     if name not in clean_fc:
                         clean_fc[name] = split_q(f(clean, horizon))
                     med_c, q10_c, q90_c = clean_fc[name]
-                    med_a, q10_a, q90_a = split_q(f(anom, horizon))
+                    med_a, q10_a, q90_a = split_q(f(tw.anom, horizon))
                     for i in range(n_series):    # one row per series
                         r_in, r_abs, r_out = echo_ratio(med_a[i], med_c[i], lo, hi, inj[i]) # echo, echo_abs, control
                         row = dict(model=name, period=period, kind=kind, L=L,

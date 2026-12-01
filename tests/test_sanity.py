@@ -75,5 +75,19 @@ def test_h3_reduction_is_nan_when_base_echo_is_small():
     assert not out.loc["no_echo", "valid"] and np.isnan(out.loc["no_echo", "reducere"])
 
 
+def test_make_twins_uses_the_given_clean_series():
+    from echo.data import make_twins
+    rng = np.random.default_rng(0)
+    clean = rng.normal(size=(3, C))          # any series, not from make_series
+    start, lo, hi = layout(C, P, 1, OFF, L)
+    tw = make_twins(clean, start, L, "level", [1.0, 2.0, -1.0], lo, hi)
+    assert tw.anom.shape == clean.shape and (tw.start, tw.lo, tw.hi) == (start, lo, hi)
+    np.testing.assert_array_equal(tw.clean, clean)
+    outside = np.ones(C, dtype=bool)
+    outside[start:start + L] = False
+    np.testing.assert_array_equal(tw.anom[:, outside], clean[:, outside])
+    np.testing.assert_allclose(tw.inj, np.array([1.0, 2.0, -1.0]) * clean.std(axis=1))
+
+
 def test_layout_example():
     assert layout(192, 24, 1, 5, 12) == (173, 5, 17)

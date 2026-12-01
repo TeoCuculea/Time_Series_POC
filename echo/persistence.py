@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .data import inject, layout, make_series
+from .data import layout, make_series, make_twins
 from .metrics import split_q
 
 
@@ -20,14 +20,13 @@ def horizon_profile(forecaster, period, kind, L, offset, k=1, amp=5, n_series=10
     start, lo, hi = layout(C, period, k, offset, L)
     assert hi <= h and start + L <= C, "anomaly/window would be cut off"
     clean = np.array([make_series(C, period, seed=s) for s in range(n_series)])
-    anom = np.array([inject(y, start, L, kind, amp) for y in clean])
-    inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
+    tw = make_twins(clean, start, L, kind, amp, lo, hi)
     med_c, q10_c, q90_c = split_q(forecaster(clean, h))
-    med_a, q10_a, q90_a = split_q(forecaster(anom, h))
-    d = (med_a - med_c) / inj[:, None]
+    med_a, q10_a, q90_a = split_q(forecaster(tw.anom, h))
+    d = (med_a - med_c) / tw.inj[:, None]
     dw = None
     if q10_c is not None:
-        dw = ((q90_a - q10_a) - (q90_c - q10_c)) / inj[:, None]
+        dw = ((q90_a - q10_a) - (q90_c - q10_c)) / tw.inj[:, None]
     level = clean[:, start:start + L].mean(axis=1)
     return dict(d=d, dw=dw, level=level, lo=lo, hi=hi)
 

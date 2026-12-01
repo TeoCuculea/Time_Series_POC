@@ -1,5 +1,7 @@
 """Synthetic series generation and anomaly injection."""
 
+from dataclasses import dataclass
+
 import numpy as np
 
 
@@ -44,6 +46,35 @@ def inject(y, start, length, kind, amp):
     else:
         raise ValueError(kind)
     return y2
+
+
+@dataclass
+class TwinBatch:
+    """A batch of twins: each clean series and the same series with the anomaly.
+
+    clean, anom: (n_series, C); inj: (n_series,) = mean deviation actually injected
+    (the echo denominator); start: anomaly start in the context;
+    [lo, hi): echo window in the horizon."""
+    clean: np.ndarray
+    anom: np.ndarray
+    inj: np.ndarray
+    start: int
+    lo: int
+    hi: int
+
+
+def make_twins(clean, start, L, kind, amp, lo, hi):
+    """Build the anomalous twins of the GIVEN clean series (synthetic or real).
+
+    amp: one amplitude for all series, or one per series (list / array).
+    start, lo, hi usually come from layout()."""
+    clean = np.asarray(clean)
+    amps = [amp] * len(clean) if np.ndim(amp) == 0 else amp
+    anom = np.array([inject(y, start, L, kind, a) for y, a in zip(clean, amps)])
+    # denominator = the mean deviation actually injected (not the peak),
+    # so that seasonal naive gives exactly 1 for bursts too; one value per series
+    inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
+    return TwinBatch(clean, anom, inj, start, lo, hi)
 
 
 def layout(context_len, period, k, offset, length):

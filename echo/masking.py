@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .data import inject, layout, make_series, proportional_configs, repair
+from .data import layout, make_series, make_twins, proportional_configs, repair
 from .metrics import echo_ratio, split_q, width_change
 
 
@@ -26,12 +26,12 @@ def h3_test(forecasters, periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=
             for k in ks:
                 start, lo, hi = layout(C, P, k, off, L)
                 clean = np.array([make_series(C, P, seed=s) for s in range(n_series)])
-                anom = np.array([inject(y, start, L, kind, amp) for y in clean])
-                inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
+                tw = make_twins(clean, start, L, kind, amp, lo, hi)
+                inj = tw.inj
                 for name, f in forecasters.items():
                     med_c, q10_c, q90_c = split_q(f(clean, P))
                     for how in H3_VARIANTS:
-                        rep = np.array([repair(y, start, L, how, P) for y in anom])
+                        rep = np.array([repair(y, start, L, how, P) for y in tw.anom])
                         med_a, q10_a, q90_a = split_q(f(rep, P))
                         for i in range(n_series):
                             e, _, ctrl = echo_ratio(med_a[i], med_c[i], lo, hi, inj[i])
