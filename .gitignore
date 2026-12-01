@@ -9,9 +9,28 @@ __pycache__/
 # grafice generate (se refac cu: python echo_poc.py --plot)
 figures/
 
-# rezultate mari / modele descărcate
+# model weights and caches (never in the repo: licences, e.g. Moirai CC BY-NC)
 *.ckpt
 *.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.onnx
+.cache/
+hf_cache/
+huggingface/
+models/
+checkpoints/
+
+# real datasets (licences vary; keep them local)
+data/
+
+# PDFs (papers under review must not be published; force-add your own with git add -f)
+*.pdf
+
+# pytest
+.pytest_cache/
 
 # fisiere temporare Word (document deschis)
 ~$*
