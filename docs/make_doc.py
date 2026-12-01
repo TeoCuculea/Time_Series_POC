@@ -251,7 +251,9 @@ bullet("ecou 0,27–0,59 la P = 24, dar ≈ 0 la P = 48. La P = 24 ecoul e bimod
        "31% dintre serii au ecou > 0,5, restul aproape 0.", "Chronos-2: ")
 bullet("ecou ≤ 0,22 la burst P/2, indiferent de amplitudine.", "TimesFM și TiRex: ")
 bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel nou, "
-       "nu memorie de fază; folosit ca referință.", "Treapta de nivel de lungime P: ")
+       "nu memorie de fază; folosit ca referință. Confirmare: parroting-ul original dă și el ≈ 1 "
+       "aici, pentru că copiază din chiar anomalia; varianta fullP, care nu poate copia din ultima "
+       "perioadă, dă ≈ 0,08.", "Treapta de nivel de lungime P: ")
 figure(f"{ROOT}/figures/bylen_echo_k1.png",
        "Figura 1. Ecoul pe lungimi de anomalie, k = 1 (figures/bylen_echo_k1.png). "
        "Linia întreruptă = pragul H1 (0,3).", 15.5)
@@ -263,7 +265,11 @@ para("Test de control: același burst de P/2, mutat astfel încât între sfâr�
      "se mută odată cu fereastra.")
 para("Rezultat: la Chronos-Bolt efectul urmează fereastra de fază, deci este copiere de fază. "
      "Anomaliile recente cântăresc mai mult: la Bolt small, P = 48, ecoul scade "
-     "1,00 → 0,92 → 0,59 → 0,31 pe măsură ce anomalia se îndepărtează de origine.")
+     "1,00 → 0,92 → 0,59 → 0,31 pe măsură ce anomalia se îndepărtează de origine. "
+     "Testul e cel care justifică termenul de ecou: fără el, efectul ar putea fi simplă inerție. "
+     "Un test suplimentar a mutat anomalia cu ±3 pași, peste granițele dintre patch-uri "
+     "(16 pași la Chronos); ecoul nu sare la aceste granițe, deci nu e un artefact al "
+     "împărțirii seriei în patch-uri.")
 figure(f"{ROOT}/figures/persist_dh.png",
        "Figura 2. d(h) pe tot orizontul pentru patru distanțe față de origine "
        "(figures/persist_dh.png). Barele de sus marchează fereastra de fază a fiecărei distanțe.",
@@ -296,8 +302,9 @@ para("Costul unei alarme false (mascarea unui segment normal, eroarea MAE pe tot
 
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
 para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalul normal al seriei "
-     "și le ignoră pe cele care ies din el. Regula de decizie a fost îndeplinită într-un singur "
-     "caz (TiRex, P = 48, pe pantă). După ce se ține cont de amplitudine, poziția în ciclu "
+     "și le ignoră pe cele care ies din el. Regula de decizie, cu trei condiții, a fost fixată "
+     "înainte de rulare și a fost îndeplinită într-un singur caz (TiRex, P = 48, pe pantă). "
+     "După ce se ține cont de amplitudine, poziția în ciclu "
      "explică foarte puțin (ΔR² = 0,004–0,07): ecoul depinde de mărimea anomaliei, "
      "nu de faptul că iese din interval.")
 
