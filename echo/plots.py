@@ -4,6 +4,7 @@ import numpy as np
 
 from .data import inject, layout, make_series
 from .metrics import bootstrap_ci, echo_ratio, split_q
+from .models import Forecaster
 from .plausibility import AMP_BINS, position_r2
 
 
@@ -20,7 +21,7 @@ C_INK, C_MUTED, C_GRID = "#0b0b0b", "#52514e", "#e4e3df"
 POS_LABEL = {"vale": "trough", "pantă": "slope", "vârf": "peak"}
 
 
-def plot_one(forecaster, name, period=24, n_periods_ctx=8, kind="spike", amp=5,
+def plot_one(forecaster: Forecaster, name, period=24, n_periods_ctx=8, kind="spike", amp=5,
              k=1, offset=5, burst_len=6, seed=0, show_periods=3, out=None):
     """A clean series vs. its anomalous twin + the anomaly's effect on the forecast.
 

@@ -4,9 +4,10 @@ import numpy as np
 
 from .data import layout, make_series, make_twins
 from .metrics import split_q
+from .models import Forecaster
 
 
-def horizon_profile(forecaster, period, kind, L, offset, k=1, amp=5, n_series=100,
+def horizon_profile(forecaster: Forecaster, period, kind, L, offset, k=1, amp=5, n_series=100,
                     n_periods_ctx=8):
     """d(h) over the WHOLE horizon, for every series, not just the window mean.
 
@@ -31,7 +32,7 @@ def horizon_profile(forecaster, period, kind, L, offset, k=1, amp=5, n_series=10
     return dict(d=d, dw=dw, level=level, lo=lo, hi=hi)
 
 
-def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100, n_periods_ctx=8):
+def persistence_test(forecasters: dict[str, Forecaster], periods=(24, 48), amp=5, n_series=100, n_periods_ctx=8):
     """Burst of P/2 at k=1, moved so that between its end and the origin
     there remain gap = 0, P/8, P/4, P/2 steps.
 
@@ -67,7 +68,7 @@ def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100, n_perio
     return series_rows, curve_rows
 
 
-def patch_test(forecasters, periods=(24, 48), amp=5, n_series=100, shifts=range(-3, 4),
+def patch_test(forecasters: dict[str, Forecaster], periods=(24, 48), amp=5, n_series=100, shifts=range(-3, 4),
                n_periods_ctx=8):
     """Burst of P/2 at k=1, with the base offset (P/5) shifted by −3..+3 steps.
 

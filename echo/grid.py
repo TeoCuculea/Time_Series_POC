@@ -4,10 +4,12 @@ import numpy as np
 
 from .data import AnomalyConfig, inject, layout, make_series, make_twins
 from .metrics import echo_ratio, exceedance, split_q, width_change
+from .models import Forecaster
 
 
-def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "burst"),
-        amps=(3, 5, 10), ks=(1, 2), n_series=30, offset=5, burst_len=6, configs=None):
+def run(forecasters: dict[str, Forecaster], period=24, n_periods_ctx=8, horizon=None,
+        kinds=("spike", "burst"), amps=(3, 5, 10), ks=(1, 2), n_series=30, offset=5,
+        burst_len=6, configs=None):
     """Return a list of rows (dict) with the echo ratio per series.
 
     configs: list of AnomalyConfig(kind, L, offset). If missing, it is built from

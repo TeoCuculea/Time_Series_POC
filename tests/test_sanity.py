@@ -143,3 +143,11 @@ def test_proportional_configs():
 
 def test_layout_example():
     assert layout(192, 24, 1, 5, 12) == (173, 5, 17)
+
+
+def test_baselines_follow_the_forecaster_interface():
+    from echo.baselines import batchify
+    from echo.models import Forecaster
+    f = batchify(seasonal_naive, P)
+    assert isinstance(f, Forecaster)
+    assert f(np.zeros((3, C)), P).shape == (3, P)

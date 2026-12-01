@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from .models import Forecaster
+
 
 def seasonal_naive(ctx, h, period):
     """Repeat the last period. Expected echo: 1 at k=1, 0 at k=2."""
@@ -54,6 +56,6 @@ def context_parrot(ctx, h, period, D=10):
     return np.tile(cont, reps)[:h]
 
 
-def batchify(fn, period):
+def batchify(fn, period) -> Forecaster:
     """Turn a single-series baseline into one that works on a batch of series."""
     return lambda batch, h: np.array([fn(c, h, period) for c in batch])

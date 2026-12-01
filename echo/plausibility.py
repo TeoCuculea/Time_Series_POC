@@ -4,6 +4,7 @@ import numpy as np
 
 from .data import layout, make_series, make_twins, proportional_configs
 from .metrics import echo_ratio, exceedance, split_q, width_change
+from .models import Forecaster
 
 
 def position_shift(period, seed, center, j, n_pos=8):
@@ -38,7 +39,7 @@ def amp_to_reach(clean, start, L, target, direction=+1):
 SWEEP_MULTS = (0.25, 0.5, 0.75, 0.95, 1.25, 1.5, 2.0, 3.0)
 
 
-def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
+def plausibility_test(forecasters: dict[str, Forecaster], periods=(24, 48), n_pos=8, n_series=100,
                       mults=SWEEP_MULTS, out_margin=2.0, drop_fixed=5.0, frac=0.5,
                       n_periods_ctx=8):
     """Step B: the same P/2 burst (offset P/5, k=1), moved to 8 points of the cycle.

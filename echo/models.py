@@ -1,8 +1,22 @@
 """TSFM wrappers: all return forecast(batch_ctx, h) -> (batch, horizon, 3)."""
 
 import math
+from typing import Protocol, runtime_checkable
 
 import numpy as np
+
+
+@runtime_checkable
+class Forecaster(Protocol):
+    """The interface every model follows (TSFM wrappers and baselines).
+
+    batch_ctx: (n_series, context_len) contexts; h: forecast horizon.
+    Returns (n_series, h, 3) = quantiles [q0.1, median, q0.9] for TSFMs, or
+    (n_series, h) for baselines without an interval (split_q handles both).
+    Like an abstract class in C++, but any function with this signature fits:
+    no inheritance needed."""
+
+    def __call__(self, batch_ctx: np.ndarray, h: int) -> np.ndarray: ...
 
 
 def check_context(n_steps, limit, model_name):
@@ -12,7 +26,7 @@ def check_context(n_steps, limit, model_name):
                               f"the model limit ({limit}) and would be cut silently")
 
 
-def make_chronos(model_id="amazon/chronos-bolt-small", device="cuda", dtype="float32"):
+def make_chronos(model_id="amazon/chronos-bolt-small", device="cuda", dtype="float32") -> Forecaster:
     """Return a function forecast(batch_ctx, h) -> quantiles (batch, horizon, 3).
 
     Last axis = quantiles [0.1, 0.5, 0.9]; split_q() separates them.
@@ -58,7 +72,8 @@ def make_chronos(model_id="amazon/chronos-bolt-small", device="cuda", dtype="flo
     return forecast_chronos2 if isinstance(pipe, Chronos2Pipeline) else forecast_bolt
 
 
-def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_samples=20, seed=0):
+def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_samples=20,
+                    seed=0) -> Forecaster:
     """Original Chronos (T5): values quantized into tokens, forecast by SAMPLING.
 
     Unlike Bolt, each call draws num_samples random trajectories; the median
@@ -90,7 +105,8 @@ def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_sampl
     return forecast
 
 
-def make_moirai(model_id="Salesforce/moirai-2.0-R-small", device="cuda", batch_size=256):
+def make_moirai(model_id="Salesforce/moirai-2.0-R-small", device="cuda",
+                batch_size=256) -> Forecaster:
     """Moirai 2.0 (Salesforce), output (batch, horizon, 3) like the other models.
 
     WARNING: runs only in .venv-moirai (uni2ts requires numpy 1.26 / torch<2.5,
@@ -122,7 +138,8 @@ def make_moirai(model_id="Salesforce/moirai-2.0-R-small", device="cuda", batch_s
     return forecast
 
 
-def make_timesfm(model_id="google/timesfm-2.5-200m-pytorch", max_context=512, max_horizon=128):
+def make_timesfm(model_id="google/timesfm-2.5-200m-pytorch", max_context=512,
+                 max_horizon=128) -> Forecaster:
     """TimesFM 2.5 (Google), with the same output as make_chronos: (batch, horizon, 3).
 
     Tested with timesfm 3.0.2. The compile() settings are the ones recommended
@@ -151,7 +168,7 @@ def make_timesfm(model_id="google/timesfm-2.5-200m-pytorch", max_context=512, ma
     return forecast
 
 
-def make_tirex(model_id="NX-AI/TiRex", device="cuda"):
+def make_tirex(model_id="NX-AI/TiRex", device="cuda") -> Forecaster:
     """TiRex (NX-AI, xLSTM architecture, not a transformer), output (batch, horizon, 3).
 
     Tested with tirex-ts 1.4.2. backend="torch": the dedicated CUDA kernels
