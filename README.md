@@ -17,7 +17,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `echo_poc.py` | entry point; all the commands below |
 | `echo/data.py` | `make_series` (synthetic series), `inject` (the anomaly; scale `std` or robust `mad`), `make_twins` → `TwinBatch` (twins of any clean series), `layout` (where the anomaly and the echo window fall), `AnomalyConfig` + `proportional_configs`, `repair` (NaN / interpolation / seasonal imputation) |
 | `echo/metrics.py` | `echo_ratio` (echo, echo_abs, control), `width_change` (width of the q0.1–q0.9 interval), `exceedance`, `bootstrap_ci`, `split_q` |
-| `echo/baselines.py` | seasonal naive / mean / median, context parroting |
+| `echo/baselines.py` | seasonal naive / mean / median, context parroting (`context_parrot` = the published algorithm, `context_parrot_fullP` = our variant, see below) |
 | `echo/models.py` | the `Forecaster` interface and the TSFM wrappers; all return `forecast(batch_ctx, h) -> (batch, horizon, 3)` and stop if the context is longer than the model accepts |
 | `echo/grid.py` | `run` (the base grid), `summarize`, `add_exceedance` |
 | `echo/persistence.py` | persistence vs. phase copying, patch boundaries |
@@ -38,6 +38,20 @@ in the H3 run yet), the position labels (`vale` = trough,
 `pantă` = slope, `vârf` = peak), the persistence test name `distanta`
 (distance) and a few column names (`reducere` = reduction, `up_excluse` /
 `drop_excluse` = excluded, `r2_amp_poz` = R² amplitude + position).
+
+## Two parroting baselines
+
+- `context_parrot` (CSV name `context_parrot`): Zhang & Gilpin, Algorithm 1,
+  exactly as published. The best match ends at L − D at the latest (no overlap
+  with the last D points used as query); if what follows it is shorter than
+  the horizon, it is repeated (tiled).
+- `context_parrot_fullP` (CSV name `parrot_fullP`): our variant, only matches
+  followed by at least one full period. Why it exists: when the original
+  matches close to the forecast origin, it tiles a fragment shorter than a
+  period, so its "echo" mixes two things — copying the last cycle and
+  repeating a short tail. fullP always copies a whole cycle, so it is a clean
+  reference for "copy the most similar past cycle" (e.g. level P: 0.06–0.10
+  for fullP vs. 0.70–1.0 for the original, which tiles the raised level).
 
 ## Commands
 
@@ -107,15 +121,20 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 
 ## Log — 1 December 2026 (branch `refactor`)
 
-12. **Refactoring + two fixes.** Each step: tests pass, and the experiments
+12. **Refactoring + fixes.** Each step: tests pass, and the experiments
     rerun without GPU (baselines + a fake quantile model) and with Chronos-Bolt
     small give identical CSVs.
     - Sanity tests (`tests/`): seasonal naive 1 / 0, seasonal mean 1/8,
       median ≈ 0, `layout`, `make_twins`, CLI options.
-    - **Fix, context parroting:** the match must be followed by a full period
-      (before, the copy could be tiled from a short tail). Only parroting rows
-      of `grid2.csv` changed (28% of them, all at k=1); level P now 0.06–0.10
-      instead of 0.91–0.98, burst P/2 at 5σ 0.15 / 0.14 instead of 0.20 / 0.17.
+    - **Fix, context parroting:** the old code allowed matches ending up to
+      L − 1 (overlapping the query). `context_parrot` is now exactly the
+      published algorithm (matches end at L − D at the latest); the fullP
+      variant is kept separately (see "Two parroting baselines"). Baseline rows
+      of `grid2.csv` / `grid.csv` rerun, `parrot_fullP` rows added; seasonal
+      and TSFM rows unchanged. `context_parrot` changed in 26% of the grid2
+      rows (all at k=1): burst P/2 at 5σ 0.20 / 0.17 (same means), burst P
+      0.12–0.27 instead of −0.13–0.25, level P 0.70–1.0 instead of 0.91–0.98.
+      In `grid.csv` no row changed.
     - **Fix, `h3_summary`:** reduction = NaN when the untreated echo is < 0.2
       (column `valid`); 215 of 300 groups.
     - Speed: the clean twins are forecast once per model and P in `run()`.
