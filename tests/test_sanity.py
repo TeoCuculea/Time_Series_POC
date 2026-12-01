@@ -179,6 +179,7 @@ def test_cli_options_keep_their_old_meaning():
     from echo.cli import parse_args
     a = parse_args([])
     assert a.chronos is None and a.tsfm is None and a.n == 100 and a.period == 24 and a.len is None
+    assert a.suffix == ""        # default: the usual output file names
     a = parse_args(["--chronos", "--grid2", "--n", "7"])        # --chronos alone = all models
     assert a.chronos == "" and a.grid2 and a.n == 7
     a = parse_args(["--tsfm", "small,c2", "--plot", "--amp", "3", "--len", "0.5"])

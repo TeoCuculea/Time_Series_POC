@@ -73,7 +73,7 @@ def make_chronos(model_id="amazon/chronos-bolt-small", device="cuda", dtype="flo
 
 
 def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_samples=20,
-                    seed=0) -> Forecaster:
+                    seed=0, max_seqs=600) -> Forecaster:
     """Original Chronos (T5): values quantized into tokens, forecast by SAMPLING.
 
     Unlike Bolt, each call draws num_samples random trajectories; the median
@@ -81,7 +81,8 @@ def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_sampl
     we reset the seed on EVERY call: the clean and the anomalous twin thus get
     the same random sequence, and part of the sampling noise cancels out in
     the difference.
-    Output: (batch, horizon, 3) = q0.1, median, q0.9, as in make_chronos."""
+    Output: (batch, horizon, 3) = q0.1, median, q0.9, as in make_chronos.
+    max_seqs = series × samples generated at once (see below)."""
     import torch
     from chronos import BaseChronosPipeline
     pipe = BaseChronosPipeline.from_pretrained(model_id, device_map=device, dtype=torch.float32)
@@ -89,9 +90,12 @@ def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_sampl
 
     def forecast(batch_ctx, h, seed=seed, num_samples=num_samples):
         check_context(np.shape(batch_ctx)[-1], limit, model_id)
-        # series × samples generated at once: T5 copies the encoded context
-        # for every sample; 4000 no longer fit in 16 GB, 2000 do
-        chunk = max(1, 1500 // num_samples)
+        # series × samples generated at once: T5 copies the encoded context for
+        # every sample. 1500 filled the 16 GB GPU on 100-series batches and Windows
+        # spilled into system RAM (a 5-minute grid ran > 55 min); 600 stays in VRAM.
+        # The seed is reset once per call, so clean and anomalous batches of the same
+        # size still get the same random draws series by series.
+        chunk = max(1, max_seqs // num_samples)
         torch.manual_seed(seed)
         ctx = torch.tensor(np.asarray(batch_ctx), dtype=torch.float32)
         outs = []

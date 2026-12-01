@@ -59,6 +59,9 @@ def parse_args(argv=None):
     opt.add_argument("--amp", type=float, default=5.0, help="anomaly amplitude for --plot, in std devs of the series")
     opt.add_argument("--len", type=float, help="--plot: anomaly length as a fraction of P (e.g. 0.5)")
     opt.add_argument("--only", help="--plot: only these model names, comma-separated")
+    opt.add_argument("--suffix", default="",
+                     help="--persist / --h3 / --plaus / --maskcost: add to the output file names "
+                          "(e.g. _moirai -> results/h3_moirai.csv), so earlier results are kept")
     return p.parse_args(argv)
 
 
@@ -171,10 +174,10 @@ def main(argv=None):
         s_rows, curves = persistence_test(tsfm, n_series=a.n)
         s_rows += patch_test(tsfm, n_series=a.n)
         os.makedirs("results", exist_ok=True)
-        pd.DataFrame(s_rows).to_csv("results/persist_series.csv", index=False)
-        pd.DataFrame(curves).to_csv("results/persist_curves.csv", index=False)
-        print("saved: results/persist_series.csv, results/persist_curves.csv")
-        print("saved:", plot_persistence(curves))
+        pd.DataFrame(s_rows).to_csv(f"results/persist_series{a.suffix}.csv", index=False)
+        pd.DataFrame(curves).to_csv(f"results/persist_curves{a.suffix}.csv", index=False)
+        print(f"saved: results/persist_series{a.suffix}.csv, results/persist_curves{a.suffix}.csv")
+        print("saved:", plot_persistence(curves, out=f"figures/persist_dh{a.suffix}.png"))
         sys.exit(0)
 
     if a.h3:
@@ -183,10 +186,10 @@ def main(argv=None):
         import pandas as pd
         df = pd.DataFrame(h3_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
-        df.to_csv("results/h3.csv", index=False)
+        df.to_csv(f"results/h3{a.suffix}.csv", index=False)
         summ = h3_summary(df)
-        summ.to_csv("results/h3_summary.csv", index=False)
-        print("saved: results/h3.csv, results/h3_summary.csv")
+        summ.to_csv(f"results/h3_summary{a.suffix}.csv", index=False)
+        print(f"saved: results/h3{a.suffix}.csv, results/h3_summary{a.suffix}.csv")
         sys.exit(0)
 
     if a.plaus:
@@ -195,12 +198,13 @@ def main(argv=None):
         import pandas as pd
         df = pd.DataFrame(plausibility_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
-        df.to_csv("results/plausibility.csv", index=False)
+        df.to_csv(f"results/plausibility{a.suffix}.csv", index=False)
         summ, excl = plausibility_summary(df)
-        summ.to_csv("results/plausibility_summary.csv", index=False)
-        excl.to_csv("results/plausibility_excluded.csv", index=False)
-        print("saved: results/plausibility*.csv")
-        print("saved:", *plot_plausibility(df))
+        summ.to_csv(f"results/plausibility_summary{a.suffix}.csv", index=False)
+        excl.to_csv(f"results/plausibility_excluded{a.suffix}.csv", index=False)
+        print(f"saved: results/plausibility*{a.suffix}.csv")
+        print("saved:", *plot_plausibility(df, out_pos=f"figures/plaus_positions{a.suffix}.png",
+                                           out_dose=f"figures/plaus_dose{a.suffix}.png"))
         sys.exit(0)
 
     if a.maskcost:
@@ -209,8 +213,8 @@ def main(argv=None):
         import pandas as pd
         df = pd.DataFrame(mask_cost_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
-        df.to_csv("results/mask_cost.csv", index=False)
-        print("saved: results/mask_cost.csv")
+        df.to_csv(f"results/mask_cost{a.suffix}.csv", index=False)
+        print(f"saved: results/mask_cost{a.suffix}.csv")
         sys.exit(0)
 
     P = a.period
