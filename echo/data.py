@@ -132,6 +132,9 @@ def repair(y, start, L, how, period):
       'masca'       -> the segment becomes NaN; the model treats it as missing
       'interp'      -> linear interpolation between the segment's neighbours
       'sezonier'    -> the segment is copied from the previous period
+      'sezonier_med3' -> per point, the median of the same phase over the last
+                       3 periods (robust if one of them has its own anomaly;
+                       needs start >= 3 * period)
       'masca_centru50' -> NaN only on the central half (imprecise detector:
                        the anomaly's edges stay in the series)
     Note: for the first 4, the anomaly disappears completely, so the repaired
@@ -147,6 +150,10 @@ def repair(y, start, L, how, period):
         y2[start:start + L] = np.linspace(a, b, L + 2)[1:-1]
     elif how == "sezonier":
         y2[start:start + L] = y2[start - period:start - period + L]
+    elif how == "sezonier_med3":
+        assert start >= 3 * period, "sezonier_med3 needs 3 periods before the segment"
+        prev = np.stack([y[start - j * period:start - j * period + L] for j in (1, 2, 3)])
+        y2[start:start + L] = np.median(prev, axis=0)
     elif how == "masca_centru50":
         q = L // 4
         y2[start + q:start + L - q] = np.nan

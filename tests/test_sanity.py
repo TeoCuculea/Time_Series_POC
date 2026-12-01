@@ -121,5 +121,18 @@ def test_inject_default_scale_is_std():
     assert (inject(y, 10, 5, "level", 2) - y)[10] == pytest.approx(2 * y.std())
 
 
+def test_repair_sezonier_med3_ignores_one_bad_period():
+    """A spike one period before the segment: 'sezonier' copies it, the median of 3 does not."""
+    from echo.data import repair
+    y = make_series(C, P, noise=0.0, seed=2)        # exactly periodic
+    start = C - P + OFF
+    bad = y.copy()
+    bad[start - P + 3] += 10                         # same phase, one period earlier
+    fixed = repair(bad, start, L, "sezonier_med3", P)
+    np.testing.assert_allclose(fixed[start:start + L], y[start:start + L])
+    assert repair(bad, start, L, "sezonier", P)[start + 3] == pytest.approx(y[start + 3] + 10)
+    np.testing.assert_array_equal(fixed[:start], bad[:start])   # nothing else touched
+
+
 def test_layout_example():
     assert layout(192, 24, 1, 5, 12) == (173, 5, 17)
