@@ -39,7 +39,8 @@ SWEEP_MULTS = (0.25, 0.5, 0.75, 0.95, 1.25, 1.5, 2.0, 3.0)
 
 
 def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
-                      mults=SWEEP_MULTS, out_margin=2.0, drop_fixed=5.0, frac=0.5):
+                      mults=SWEEP_MULTS, out_margin=2.0, drop_fixed=5.0, frac=0.5,
+                      n_periods_ctx=8):
     """Step B: the same P/2 burst (offset P/5, k=1), moved to 8 points of the cycle.
 
     At every point and series, variants (amplitudes computed per series):
@@ -53,7 +54,7 @@ def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
     rows = []
     for P in periods:
         _, L, off = proportional_configs(P, [("burst", frac)])[0]
-        C = 8 * P
+        C = n_periods_ctx * P
         start, lo, hi = layout(C, P, 1, off, L)
         center = start + L // 2
         for j in range(n_pos):

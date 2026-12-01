@@ -31,7 +31,7 @@ def horizon_profile(forecaster, period, kind, L, offset, k=1, amp=5, n_series=10
     return dict(d=d, dw=dw, level=level, lo=lo, hi=hi)
 
 
-def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100):
+def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100, n_periods_ctx=8):
     """Burst of P/2 at k=1, moved so that between its end and the origin
     there remain gap = 0, P/8, P/4, P/2 steps.
 
@@ -46,7 +46,8 @@ def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100):
         for gap in (0, P // 8, P // 4, P // 2):
             off = P - L - gap
             for name, f in forecasters.items():
-                r = horizon_profile(f, P, "burst", L, off, k=1, amp=amp, n_series=n_series)
+                r = horizon_profile(f, P, "burst", L, off, k=1, amp=amp, n_series=n_series,
+                                    n_periods_ctx=n_periods_ctx)
                 d, dw = r["d"], r["dw"]
                 early = max(1, P // 8)
                 for i in range(n_series):
@@ -66,7 +67,8 @@ def persistence_test(forecasters, periods=(24, 48), amp=5, n_series=100):
     return series_rows, curve_rows
 
 
-def patch_test(forecasters, periods=(24, 48), amp=5, n_series=100, shifts=range(-3, 4)):
+def patch_test(forecasters, periods=(24, 48), amp=5, n_series=100, shifts=range(-3, 4),
+               n_periods_ctx=8):
     """Burst of P/2 at k=1, with the base offset (P/5) shifted by −3..+3 steps.
 
     If the echo were tied to the boundaries between patches (16 steps for
@@ -78,10 +80,11 @@ def patch_test(forecasters, periods=(24, 48), amp=5, n_series=100, shifts=range(
         L, base = P // 2, round(0.2 * P)
         for sh in shifts:
             off = base + sh
-            C = 8 * P
+            C = n_periods_ctx * P
             start = C - P + off
             for name, f in forecasters.items():
-                r = horizon_profile(f, P, "burst", L, off, k=1, amp=amp, n_series=n_series)
+                r = horizon_profile(f, P, "burst", L, off, k=1, amp=amp, n_series=n_series,
+                                    n_periods_ctx=n_periods_ctx)
                 for i in range(n_series):
                     rows.append(dict(
                         test="patch", model=name, period=P, L=L, offset=off, shift=sh,

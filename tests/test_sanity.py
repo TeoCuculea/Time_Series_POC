@@ -89,5 +89,15 @@ def test_make_twins_uses_the_given_clean_series():
     np.testing.assert_allclose(tw.inj, np.array([1.0, 2.0, -1.0]) * clean.std(axis=1))
 
 
+@pytest.mark.parametrize("n_ctx", [4, 8])
+def test_context_length_reaches_the_experiments(n_ctx):
+    """seasonal mean over n_ctx periods -> echo = 1 / n_ctx, if n_periods_ctx is passed through."""
+    from echo.baselines import batchify
+    from echo.persistence import persistence_test
+    rows, _ = persistence_test({"mean": batchify(seasonal_mean, P)}, periods=(P,), n_series=5,
+                               n_periods_ctx=n_ctx)
+    assert np.mean([r["echo_phase"] for r in rows]) == pytest.approx(1 / n_ctx)
+
+
 def test_layout_example():
     assert layout(192, 24, 1, 5, 12) == (173, 5, 17)

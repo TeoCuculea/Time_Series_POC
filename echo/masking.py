@@ -13,7 +13,7 @@ H3_VARIANTS = ("anomalie", "masca", "interp", "sezonier", "masca_centru50")
 
 
 def h3_test(forecasters, periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=100,
-            frac=0.5, kind="burst"):
+            frac=0.5, kind="burst", n_periods_ctx=8):
     """Echo after each kind of repair, on the P/2 burst (offset P/5).
 
     For every series, compares the forecast of the repaired series with the
@@ -21,7 +21,7 @@ def h3_test(forecasters, periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=
     rows = []
     for P in periods:
         _, L, off = proportional_configs(P, [(kind, frac)])[0]
-        C = 8 * P
+        C = n_periods_ctx * P
         for amp in amps:
             for k in ks:
                 start, lo, hi = layout(C, P, k, off, L)
@@ -72,7 +72,7 @@ def h3_summary(df, n_boot=2000, seed=0, min_base=0.2):
 
 
 def mask_cost_test(forecasters, periods=(24, 48), ks=(1, 2), n_series=100, frac=0.5,
-                   fills=("masca", "interp", "sezonier")):
+                   fills=("masca", "interp", "sezonier"), n_periods_ctx=8):
     """Cost of a false alarm: we "repair" a NORMAL segment of length P/2.
 
     On the clean twin, at the same position as in H3 (offset P/5), we compare
@@ -86,7 +86,7 @@ def mask_cost_test(forecasters, periods=(24, 48), ks=(1, 2), n_series=100, frac=
     rows = []
     for P in periods:
         _, L, off = proportional_configs(P, [("burst", frac)])[0]
-        C = 8 * P
+        C = n_periods_ctx * P
         full = np.array([make_series(C + P, P, seed=s) for s in range(n_series)])
         ctx, truth = full[:, :C], full[:, C:]
         for k in ks:
