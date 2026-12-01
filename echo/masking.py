@@ -20,7 +20,8 @@ def h3_test(forecasters, periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=
     forecast of the UNTOUCHED clean twin (no NaN), normalized by the injected anomaly."""
     rows = []
     for P in periods:
-        _, L, off = proportional_configs(P, [(kind, frac)])[0]
+        cfg = proportional_configs(P, [(kind, frac)])[0]
+        L, off = cfg.L, cfg.offset
         C = n_periods_ctx * P
         for amp in amps:
             for k in ks:
@@ -85,7 +86,8 @@ def mask_cost_test(forecasters, periods=(24, 48), ks=(1, 2), n_series=100, frac=
     gives the same first C values, verified)."""
     rows = []
     for P in periods:
-        _, L, off = proportional_configs(P, [("burst", frac)])[0]
+        cfg = proportional_configs(P, [("burst", frac)])[0]
+        L, off = cfg.L, cfg.offset
         C = n_periods_ctx * P
         full = np.array([make_series(C + P, P, seed=s) for s in range(n_series)])
         ctx, truth = full[:, :C], full[:, C:]

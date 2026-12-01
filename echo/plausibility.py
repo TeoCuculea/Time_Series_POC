@@ -53,7 +53,8 @@ def plausibility_test(forecasters, periods=(24, 48), n_pos=8, n_series=100,
     All variants of one point go through a single model call (one big batch)."""
     rows = []
     for P in periods:
-        _, L, off = proportional_configs(P, [("burst", frac)])[0]
+        cfg = proportional_configs(P, [("burst", frac)])[0]
+        L, off = cfg.L, cfg.offset
         C = n_periods_ctx * P
         start, lo, hi = layout(C, P, 1, off, L)
         center = start + L // 2

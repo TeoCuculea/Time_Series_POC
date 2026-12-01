@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .data import inject, layout, make_series, make_twins
+from .data import AnomalyConfig, inject, layout, make_series, make_twins
 from .metrics import echo_ratio, exceedance, split_q, width_change
 
 
@@ -10,21 +10,22 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
         amps=(3, 5, 10), ks=(1, 2), n_series=30, offset=5, burst_len=6, configs=None):
     """Return a list of rows (dict) with the echo ratio per series.
 
-    configs: list of (kind, L, offset). If missing, it is built from
+    configs: list of AnomalyConfig(kind, L, offset). If missing, it is built from
     kinds / burst_len / offset, as before (fixed lengths in steps)."""
     horizon = horizon or period          # forecast length = one period P
     C = n_periods_ctx * period           # context length: 8 periods
     if configs is None:
         # no configs = old --grid: fixed lengths in steps, the same at every P
         # (spike = 1 step, burst = 6 steps); --grid2 passes lengths proportional to P
-        # configs form - (type, length, offset)
-        configs = [(kind, 1 if kind == "spike" else burst_len, offset) for kind in kinds]
+        # configs form - AnomalyConfig(type, length, offset)
+        configs = [AnomalyConfig(kind, 1 if kind == "spike" else burst_len, offset) for kind in kinds]
     rows = []
     # the clean series (n_series: 100 in --grid2) do not depend on the anomaly, so they
     # are built once, and each model forecasts them only once (on first use)
     clean = np.array([make_series(C, period, seed=s) for s in range(n_series)])
     clean_fc = {}                        # model name -> (median, q10, q90) of the clean series
-    for kind, L, off in configs:         # 4 in --grid2: burst P/4, burst P/2, burst P, level P
+    for cfg in configs:                  # 4 in --grid2: burst P/4, burst P/2, burst P, level P
+        kind, L, off = cfg.kind, cfg.L, cfg.offset
         for amp in amps:                 # 3 values: 3, 5, 10 (std devs of the series)
             for k in ks:                 # 2 values: 1, 2 (periods before the forecast)
                 # start = anomaly start in the context; [lo, hi) = echo window in the horizon

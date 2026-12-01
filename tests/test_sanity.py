@@ -134,5 +134,12 @@ def test_repair_sezonier_med3_ignores_one_bad_period():
     np.testing.assert_array_equal(fixed[:start], bad[:start])   # nothing else touched
 
 
+def test_proportional_configs():
+    from echo.data import AnomalyConfig, proportional_configs
+    assert proportional_configs(24, [("burst", 0.25), ("burst", 0.5), ("level", 1.0)]) == [
+        AnomalyConfig("burst", 6, 5), AnomalyConfig("burst", 12, 5), AnomalyConfig("level", 24, 0)]
+    assert proportional_configs(48, [("burst", 0.5)])[0].offset == 10
+
+
 def test_layout_example():
     assert layout(192, 24, 1, 5, 12) == (173, 5, 17)

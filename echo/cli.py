@@ -127,7 +127,7 @@ def main():
         rows = []
         for P in (24, 48):
             cfg = proportional_configs(P, kinds_fracs)
-            print(f"P={P}: (kind, L, offset) = {cfg}")
+            print(f"P={P}: {cfg}")
             rows += run({**baselines(P), **tsfm}, period=P, configs=cfg, n_series=n)
         os.makedirs("results", exist_ok=True)
         out = arg("--out") or "results/grid2.csv"
@@ -199,7 +199,8 @@ def main():
         # without --len, the old fixed values remain (6 steps, offset 5)
         L, off = 6, 5
         if arg("--len"):
-            _, L, off = proportional_configs(P, [(kind, float(arg("--len")))])[0]
+            cfg = proportional_configs(P, [(kind, float(arg("--len")))])[0]
+            L, off = cfg.L, cfg.offset
         only = arg("--only")    # e.g. --only chronos_2: only the chosen models
         for name, f in forecasters.items():
             if only and name not in only.split(","):

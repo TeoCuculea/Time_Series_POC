@@ -110,8 +110,17 @@ def layout(context_len, period, k, offset, length):
     return start, echo_lo, echo_hi
 
 
+@dataclass(frozen=True)
+class AnomalyConfig:
+    """One anomaly shape: kind ("spike" / "burst" / "level"), length L in steps,
+    offset = steps after the start of its period (also where the echo window starts)."""
+    kind: str
+    L: int
+    offset: int
+
+
 def proportional_configs(period, kinds_fracs, offset_frac=0.2):
-    """Anomalies with length as a FRACTION of the period: (kind, frac) -> (kind, L, offset).
+    """Anomalies with length as a FRACTION of the period: (kind, frac) -> AnomalyConfig.
 
     The offset is proportional too (P/5), but we shrink it if the anomaly
     would no longer fit in the period: at k=1 it would run past the forecast
@@ -120,7 +129,7 @@ def proportional_configs(period, kinds_fracs, offset_frac=0.2):
     for kind, frac in kinds_fracs:
         L = max(1, round(frac * period))
         off = min(round(offset_frac * period), period - L)
-        out.append((kind, L, off))
+        out.append(AnomalyConfig(kind, L, off))
     return out
 
 
