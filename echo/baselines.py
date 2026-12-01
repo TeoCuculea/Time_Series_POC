@@ -31,23 +31,13 @@ def seasonal_median(ctx, h, period):
     return np.tile(prof, reps)[:h]
 
 
-def context_parrot(ctx, h, period, D=10):
-    """Context parroting (Zhang & Gilpin, Algorithm 1), no trainable parameters.
-
-    1. Query = the last D points of the context.
-    2. Find the length-D window in the context closest (Euclidean distance)
-       to the query, among windows followed by at least one full period
-       (so the copy never has to be tiled from a short tail).
-    3. Copy what followed that window, repeating up to h points.
-
-    Why it matters here: if the match falls one period back, the copy
-    includes the anomaly from one period ago (echo = 1); if it falls earlier,
-    it does not (echo = 0). So the per-series echo is "all or nothing".
-    """
+def _parrot(ctx, h, last_end, D):
+    """Shared core: best match among windows ctx[end-D:end] with D <= end <= last_end,
+    then copy what followed it, tiled up to h points if it is shorter."""
     L = len(ctx)
     query = ctx[L - D:]
     best_end, best_dist = None, np.inf
-    for end in range(D, L - period + 1):  # window ctx[end-D:end]; at least `period` points follow
+    for end in range(D, last_end + 1):
         dist = np.sum((ctx[end - D:end] - query) ** 2)
         if dist < best_dist:
             best_dist, best_end = dist, end
@@ -56,6 +46,35 @@ def context_parrot(ctx, h, period, D=10):
     return np.tile(cont, reps)[:h]
 
 
-def batchify(fn, period) -> Forecaster:
-    """Turn a single-series baseline into one that works on a batch of series."""
+def context_parrot(ctx, h, D=10):
+    """Context parroting, exactly as Zhang & Gilpin, Algorithm 1 (no trainable parameters).
+
+    1. Query = the last D points of the context.
+    2. Find the length-D window closest (Euclidean distance) to the query, among
+       windows that end at L − D at the latest (no overlap with the query).
+    3. Copy what followed that window; if it is shorter than h, repeat it (tile).
+
+    Why it matters here: if the match falls one period back, the copy
+    includes the anomaly from one period ago (echo = 1); if it falls earlier,
+    it does not (echo = 0). So the per-series echo is "all or nothing".
+    """
+    return _parrot(ctx, h, len(ctx) - D, D)
+
+
+def context_parrot_fullP(ctx, h, period, D=10):
+    """Variant (not in the paper): only windows followed by at least one full period.
+
+    The original may match a window close to the origin and then tile a tail
+    shorter than a period, which repeats a fragment of the cycle instead of the
+    cycle. This variant always copies a whole period, so its echo isolates
+    "copying the last matching cycle". Stored as "parrot_fullP" in the CSVs."""
+    return _parrot(ctx, h, len(ctx) - period, D)
+
+
+def batchify(fn, period=None) -> Forecaster:
+    """Turn a single-series baseline into one that works on a batch of series.
+
+    period=None for baselines that do not take a period (context_parrot)."""
+    if period is None:
+        return lambda batch, h: np.array([fn(c, h) for c in batch])
     return lambda batch, h: np.array([fn(c, h, period) for c in batch])

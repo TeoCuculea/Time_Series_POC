@@ -50,14 +50,36 @@ def test_make_series_is_deterministic():
 
 
 @pytest.mark.parametrize("seed", range(10))
-def test_context_parrot_copies_a_full_period_without_tiling(seed):
-    """The match must be followed by at least one period, so a forecast of h = P
+def test_parrot_fullP_copies_a_full_period_without_tiling(seed):
+    """fullP: the match is followed by at least one period, so a forecast of h = P
     is one contiguous slice of the context (never a short tail repeated).
-    Burst of one period right before the origin: the old code (any match) failed here."""
+    Burst of one period right before the origin: here the original tiles a short tail."""
+    from echo.baselines import context_parrot_fullP
     start, _, _ = layout(C, P, 1, 0, P)
     ctx = inject(make_series(C, P, seed=seed), start, P, "burst", 5)
-    out = context_parrot(ctx, P, P)
+    out = context_parrot_fullP(ctx, P, P)
     assert any(np.array_equal(out, ctx[e:e + P]) for e in range(C - P + 1))
+
+
+def test_context_parrot_match_may_end_at_L_minus_D():
+    """Original algorithm: a window ending at L − D (just before the query) is allowed.
+    Make it an exact copy of the query: the forecast is what follows it (the query
+    itself, D points), tiled up to h."""
+    D = 10
+    ctx = np.random.default_rng(0).normal(size=C)
+    ctx[C - 2 * D:C - D] = ctx[C - D:]
+    np.testing.assert_array_equal(context_parrot(ctx, P, D=D), np.tile(ctx[C - D:], 3)[:P])
+
+
+def test_context_parrot_match_may_not_end_at_L_minus_1():
+    """A window ending at L − 1 overlaps the query: not allowed, even if it fits exactly.
+    Constant last D + 1 points: the window ending at L − 1 equals the query; if it
+    were chosen, the forecast would be the last value repeated."""
+    D = 10
+    ctx = np.random.default_rng(1).normal(size=C)
+    ctx[C - D - 1:] = 7.0
+    out = context_parrot(ctx, P, D=D)
+    assert not np.all(out == 7.0)
 
 
 def test_h3_reduction_is_nan_when_base_echo_is_small():

@@ -4,7 +4,8 @@ import argparse
 import sys
 
 from .data import proportional_configs
-from .baselines import batchify, context_parrot, seasonal_mean, seasonal_median, seasonal_naive
+from .baselines import (batchify, context_parrot, context_parrot_fullP, seasonal_mean,
+                        seasonal_median, seasonal_naive)
 from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
 from .grid import add_exceedance, run, summarize
 from .persistence import patch_test, persistence_test
@@ -111,7 +112,8 @@ def main(argv=None):
             "seasonal_naive": batchify(seasonal_naive, P),
             "seasonal_mean": batchify(seasonal_mean, P),
             "seasonal_median": batchify(seasonal_median, P),
-            "context_parrot": batchify(context_parrot, P),
+            "context_parrot": batchify(context_parrot),             # Zhang & Gilpin, as published
+            "parrot_fullP": batchify(context_parrot_fullP, P),      # variant: copies a full period
         }
 
     # The Chronos models do not depend on the period: we load them only once
