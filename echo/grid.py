@@ -20,25 +20,26 @@ def run(forecasters, period=24, n_periods_ctx=8, horizon=None, kinds=("spike", "
         # configs form - (type, length, offset)
         configs = [(kind, 1 if kind == "spike" else burst_len, offset) for kind in kinds]
     rows = []
+    # the clean series (n_series: 100 in --grid2) do not depend on the anomaly, so they
+    # are built once, and each model forecasts them only once (on first use)
+    clean = np.array([make_series(C, period, seed=s) for s in range(n_series)])
+    clean_fc = {}                        # model name -> (median, q10, q90) of the clean series
     for kind, L, off in configs:         # 4 in --grid2: burst P/4, burst P/2, burst P, level P
         for amp in amps:                 # 3 values: 3, 5, 10 (std devs of the series)
             for k in ks:                 # 2 values: 1, 2 (periods before the forecast)
                 # start = anomaly start in the context; [lo, hi) = echo window in the horizon
                 start, lo, hi = layout(C, period, k, off, L)
                 assert hi <= horizon and start + L <= C, "anomaly/window would be cut off"
-                # n_series twins (100 in --grid2): clean series s and the same series + anomaly
-                clean, anom = [], []
-                for s in range(n_series):
-                    y = make_series(C, period, seed=s)
-                    clean.append(y)
-                    anom.append(inject(y, start, L, kind, amp))
-                clean, anom = np.array(clean), np.array(anom)
+                # twins: clean series s and the same series + anomaly
+                anom = np.array([inject(y, start, L, kind, amp) for y in clean])
                 # denominator = the mean deviation actually injected (not the peak),
                 # so that seasonal naive gives exactly 1 for bursts too; one value per series
                 inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
-                # each model forecasts all clean twins, then all anomalous twins (one batch each)
+                # each model forecasts all anomalous twins in one batch
                 for name, f in forecasters.items():
-                    med_c, q10_c, q90_c = split_q(f(clean, horizon))
+                    if name not in clean_fc:
+                        clean_fc[name] = split_q(f(clean, horizon))
+                    med_c, q10_c, q90_c = clean_fc[name]
                     med_a, q10_a, q90_a = split_q(f(anom, horizon))
                     for i in range(n_series):    # one row per series
                         r_in, r_abs, r_out = echo_ratio(med_a[i], med_c[i], lo, hi, inj[i]) # echo, echo_abs, control
