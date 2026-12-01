@@ -43,11 +43,13 @@ def h3_test(forecasters, periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=
     return rows
 
 
-def h3_summary(df, n_boot=2000, seed=0):
+def h3_summary(df, n_boot=2000, seed=0, min_base=0.2):
     """Mean echo per variant + reduction relative to 'anomalie', with bootstrap CI.
 
     reducere (reduction) = 1 − repaired_echo / anomaly_echo (on means). The
-    bootstrap resamples the same series for both variants (paired data)."""
+    bootstrap resamples the same series for both variants (paired data).
+    valid = the untreated echo is at least min_base; otherwise the ratio has a
+    denominator near 0 and means nothing, so reducere / red_lo / red_hi are NaN."""
     import pandas as pd
     rng = np.random.default_rng(seed)
     out = []
@@ -58,9 +60,14 @@ def h3_summary(df, n_boot=2000, seed=0):
             red = 1 - v.mean() / base.mean()
             idx = rng.integers(0, len(v), size=(n_boot, len(v)))
             reds = 1 - v[idx].mean(axis=1) / base[idx].mean(axis=1)
+            # the bootstrap always runs, so the random stream (and the CIs of the
+            # valid groups) does not depend on which groups are invalid
+            valid = bool(base.mean() >= min_base)
+            nan_if = (lambda x: x) if valid else (lambda x: np.nan)
             out.append(dict(model=m, period=P, amp=amp, k=k, variant=how,
-                            echo=v.mean(), reducere=red,
-                            red_lo=np.quantile(reds, 0.025), red_hi=np.quantile(reds, 0.975)))
+                            echo=v.mean(), reducere=nan_if(red),
+                            red_lo=nan_if(np.quantile(reds, 0.025)),
+                            red_hi=nan_if(np.quantile(reds, 0.975)), valid=valid))
     return pd.DataFrame(out)
 
 

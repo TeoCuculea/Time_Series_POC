@@ -60,5 +60,20 @@ def test_context_parrot_copies_a_full_period_without_tiling(seed):
     assert any(np.array_equal(out, ctx[e:e + P]) for e in range(C - P + 1))
 
 
+def test_h3_reduction_is_nan_when_base_echo_is_small():
+    import pandas as pd
+    from echo.masking import H3_VARIANTS, h3_summary
+    rows = []
+    for base, model in ((0.6, "with_echo"), (0.1, "no_echo")):
+        for i in range(10):
+            for variant in H3_VARIANTS:     # untreated echo = base, every repair = 0
+                rows.append(dict(model=model, period=24, amp=5, k=1, variant=variant,
+                                 series=i, echo=base if variant == "anomalie" else 0.0))
+    out = h3_summary(pd.DataFrame(rows), n_boot=50)
+    out = out[out.variant == "masca"].set_index("model")
+    assert out.loc["with_echo", "valid"] and out.loc["with_echo", "reducere"] == pytest.approx(1.0)
+    assert not out.loc["no_echo", "valid"] and np.isnan(out.loc["no_echo", "reducere"])
+
+
 def test_layout_example():
     assert layout(192, 24, 1, 5, 12) == (173, 5, 17)
