@@ -2,7 +2,7 @@
 
 The numbers in the text are written by hand (taken from results/*.csv on
 1 Dec 2026); after new runs, update them here, then regenerate.
-Needs python-docx (pip install python-docx). Run from the repo root:
+Needs python-docx (in requirements-lock.txt). Run from the repo root:
     python docs/make_doc.py
 """
 import os
