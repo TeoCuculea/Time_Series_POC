@@ -99,5 +99,27 @@ def test_context_length_reaches_the_experiments(n_ctx):
     assert np.mean([r["echo_phase"] for r in rows]) == pytest.approx(1 / n_ctx)
 
 
+def test_mad_scale_matches_noise_and_ignores_anomalies():
+    """Seasonal differences of Gaussian noise σ have std σ·√2; MAD recovers it.
+    A 10σ level over P/2 (it touches ~14% of the seasonal differences) moves the
+    MAD by < 35%, while the std more than doubles."""
+    from echo.data import series_scale
+    y = make_series(C, P, noise=0.1, seed=0)
+    assert series_scale(y, "mad", P) == pytest.approx(0.1 * np.sqrt(2), rel=0.15)
+    start, _, _ = layout(C, P, 1, OFF, L)
+    y_anom = inject(y, start, L, "level", 10)
+    assert series_scale(y_anom, "mad", P) < 1.35 * series_scale(y, "mad", P)
+    assert series_scale(y_anom, "std") > 2 * series_scale(y, "std")
+    with pytest.raises(ValueError):
+        series_scale(y, "mad")
+
+
+def test_inject_default_scale_is_std():
+    y = make_series(C, P, seed=1)
+    np.testing.assert_array_equal(inject(y, 10, 5, "level", 2),
+                                  inject(y, 10, 5, "level", 2, sd_method="std"))
+    assert (inject(y, 10, 5, "level", 2) - y)[10] == pytest.approx(2 * y.std())
+
+
 def test_layout_example():
     assert layout(192, 24, 1, 5, 12) == (173, 5, 17)

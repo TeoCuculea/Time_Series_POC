@@ -18,7 +18,24 @@ def make_series(n, period, noise=0.1, seed=0, shift=0):
     return y + noise * rng.standard_normal(n)
 
 
-def inject(y, start, length, kind, amp):
+def series_scale(y, sd_method="std", period=None):
+    """The series' scale σ, the unit of the anomaly amplitude.
+
+    "std": standard deviation of the whole series (synthetic data, default).
+    "mad": 1.4826 · MAD(y[t] − y[t−P]), robust: the seasonal differences remove
+           the cycle, and the median ignores anomalies already in a real series
+           (1.4826 makes it equal to the std for Gaussian noise)."""
+    if sd_method == "std":
+        return y.std()
+    if sd_method == "mad":
+        if period is None:
+            raise ValueError('sd_method="mad" needs the period')
+        x = y[period:] - y[:-period]
+        return 1.4826 * np.median(np.abs(x - np.median(x)))
+    raise ValueError(sd_method)
+
+
+def inject(y, start, length, kind, amp, sd_method="std", period=None):
     """Return a COPY of the series with the anomaly injected in [start, start+length).
 
     kind:
@@ -28,10 +45,11 @@ def inject(y, start, length, kind, amp):
       'pattern' -> the seasonal shape is flipped over `length` points
                    (mean deviation is ~0, so the echo ratio does not apply;
                     use correlation for this kind, later)
-    amp is in units of the series' standard deviation.
+    amp is in units of the series' scale σ (see series_scale; period is needed
+    only for sd_method="mad").
     """
     y2 = y.copy()
-    sd = y.std()
+    sd = series_scale(y, sd_method, period)
     if kind == "spike":
         y2[start] += amp * sd
     elif kind == "burst":
@@ -63,14 +81,15 @@ class TwinBatch:
     hi: int
 
 
-def make_twins(clean, start, L, kind, amp, lo, hi):
+def make_twins(clean, start, L, kind, amp, lo, hi, sd_method="std", period=None):
     """Build the anomalous twins of the GIVEN clean series (synthetic or real).
 
     amp: one amplitude for all series, or one per series (list / array).
-    start, lo, hi usually come from layout()."""
+    start, lo, hi usually come from layout(); sd_method / period go to inject()."""
     clean = np.asarray(clean)
     amps = [amp] * len(clean) if np.ndim(amp) == 0 else amp
-    anom = np.array([inject(y, start, L, kind, a) for y, a in zip(clean, amps)])
+    anom = np.array([inject(y, start, L, kind, a, sd_method, period)
+                     for y, a in zip(clean, amps)])
     # denominator = the mean deviation actually injected (not the peak),
     # so that seasonal naive gives exactly 1 for bursts too; one value per series
     inj = (anom[:, start:start + L] - clean[:, start:start + L]).mean(axis=1)
