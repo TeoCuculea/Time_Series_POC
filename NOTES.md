@@ -42,6 +42,8 @@ to be checked once more on the model card before the final citation.
   - Deterministic: two runs give identical numbers.
   - NaN segment (P/2) in the context: runs, finite output; but MAE rises to
     0.143 / 0.244 (+63% / +180%): like TimesFM, a false alarm is costly.
+    The full test (100 series, k = 1 and 2) is in `results/mask_cost_moirai.csv`
+    (run on CPU, 4 s): +59% / +176% at k = 1.
   - Context limit: 512 patches × 16 = 8192 steps; our 384 pass.
 
 ## Chronos T5: sampling

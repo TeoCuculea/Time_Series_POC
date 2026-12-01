@@ -149,18 +149,24 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     T5 0.24 / 0.05; burst P: Moirai 0.57 / 0.05, T5 0.34 / 0.02. Moirai has an
     echo ≥ 0.2, so `--persist` and `--h3` were run too (`*_moirai.csv`): the
     effect follows the phase window and does not fade with distance
-    (0.41–0.46 at P = 24); the NaN mask removes it. T5: the chunk of series ×
+    (0.41–0.46 at P = 24), but at k = 2 it is 0.00 at P = 24 (0.08–0.10 at
+    P = 48): Moirai copies only the last period. The NaN mask removes the echo
+    and overshoots (−0.03 / −0.10): the cost of the gap, as in the false-alarm
+    test (`results/mask_cost_moirai.csv`, run on CPU: +59% / +176% MAE at k = 1,
+    like TimesFM). The T5 and Moirai rows were then added to `grid2.csv`
+    (summaries and figures now show 7 models). T5: the chunk of series ×
     samples was lowered to 600 (1500 overflowed the 16 GB GPU on 100-series
     batches). New option `--suffix` keeps earlier results when re-running
     `--persist` / `--h3` / `--plaus` / `--maskcost` for one model.
 
 ## The hypotheses, where we stand
 
-- **H1** (echo ≥ 0.3 in ≥ 2 of 5 TSFMs): met only within the
-  Chronos family (mainly Chronos-Bolt), for bursts of P/2 or longer. At P/2, 5σ, k=1 the threshold
-  is cleared by Bolt base (0.52 / 0.42 at P=24 / 48), Bolt small at P=48 (0.54)
-  and Chronos-2 at P=24 (0.44); Bolt small at P=24 sits right at it
-  (0.30, CI 0.26–0.33).
+- **H1** (echo ≥ 0.3 in ≥ 2 TSFMs): met in two families (Chronos-Bolt,
+  Moirai 2.0), for bursts of P/2 or longer. At P/2, 5σ, k=1 (P=24 / 48): Bolt
+  base 0.52 / 0.42, Bolt small 0.30 / 0.54 (at P=24 right at the threshold,
+  CI 0.26–0.33), Moirai 0.44 / 0.26, Chronos-2 0.44 / 0.01; T5 (0.24 / 0.05),
+  TimesFM and TiRex stay below 0.3.
 - **H2** (the echo differs by family): yes, qualitatively — Bolt copies the
-  phase, Chronos-2 / TimesFM / TiRex are much more robust.
+  phase on most series; Chronos-2, Moirai and T5 are bimodal and copy at P=24
+  but hardly at P=48 (to investigate); TimesFM / TiRex are much more robust.
 - **H3** (masking reduces the echo by ≥ 50%): yes, where there is an echo.

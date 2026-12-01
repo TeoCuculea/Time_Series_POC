@@ -217,8 +217,8 @@ table(["Model", "Familie / arhitectură", "Licență", "Stadiu"],
        ["Chronos-2", "Amazon, encoder", "Apache-2.0", "rulat"],
        ["TimesFM 2.5 (200M)", "Google, decoder", "Apache-2.0", "rulat"],
        ["TiRex", "NX-AI, xLSTM (nu transformer)", "NXAI Community License", "rulat"],
-       ["Chronos T5 small", "Amazon, tokeni + eșantionare", "Apache-2.0", "în lucru"],
-       ["Moirai 2.0 small", "Salesforce", "CC BY-NC 4.0 (ponderi)", "în lucru"]],
+       ["Chronos T5 small", "Amazon, tokeni + eșantionare", "Apache-2.0", "rulat"],
+       ["Moirai 2.0 small", "Salesforce", "CC BY-NC 4.0 (ponderi)", "rulat"]],
       [4.0, 6.0, 3.6, 2.4], bold_first_col=True)
 para("Referințe (baseline-uri): seasonal naive (ecou 1 prin construcție), media pe fază (0,125), "
      "mediana pe fază (≈ 0) și context parroting, exact algoritmul original (Zhang & Gilpin, "
@@ -241,6 +241,8 @@ table(["Model", "P = 24", "P = 48"],
        ["Chronos-2", "0,44 [0,34; 0,54]", "0,01 [0,00; 0,03]"],
        ["TimesFM 2.5", "0,11 [0,10; 0,12]", "0,11 [0,11; 0,12]"],
        ["TiRex", "0,02 [0,01; 0,03]", "0,12 [0,08; 0,17]"],
+       ["Chronos T5 small", "0,24 [0,17; 0,31]", "0,05 [0,03; 0,07]"],
+       ["Moirai 2.0 small", "0,44 [0,40; 0,47]", "0,26 [0,21; 0,30]"],
        ["context parroting", "0,20 [0,14; 0,27]", "0,17 [0,10; 0,25]"],
        ["context parroting fullP", "0,15 [0,10; 0,20]", "0,14 [0,08; 0,21]"]],
       [5.5, 4.5, 4.5], bold_first_col=True)
@@ -249,6 +251,11 @@ bullet("anomaliile de P/4 au ecou ≤ 0,21 la toate modelele; de la P/2 în sus,
        "Durata contează mai mult decât amplitudinea: ")
 bullet("ecou 0,27–0,59 la P = 24, dar ≈ 0 la P = 48. La P = 24 ecoul e bimodal: "
        "31% dintre serii au ecou > 0,5, restul aproape 0.", "Chronos-2: ")
+bullet("ecou 0,44 la P = 24, peste prag, și 0,26 la P = 48; la burst P 0,57 / 0,05. Ecoul e "
+       "bimodal: la burst P, P = 24, 70% dintre serii au ecou > 0,5. La k = 2, ecoul e 0,00 la "
+       "P = 24, dar 0,08–0,10 la P = 48 (burst P/2 și P, 5σ).", "Moirai 2.0: ")
+bullet("sub prag la burst P/2 (0,24 / 0,05), peste el doar la burst P, P = 24 (0,34).",
+       "Chronos T5: ")
 bullet("ecou ≤ 0,22 la burst P/2, indiferent de amplitudine.", "TimesFM și TiRex: ")
 bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel nou, "
        "nu memorie de fază; folosit ca referință. Confirmare: parroting-ul original dă și el ≈ 1 "
@@ -256,7 +263,7 @@ bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel
        "asemănător în interiorul anomaliei și o continuă; varianta fullP, obligată să copieze o "
        "perioadă întreagă de dinaintea anomaliei, dă ≈ 0,08.", "Treapta de nivel de lungime P: ")
 figure(f"{ROOT}/figures/bylen_echo_k1.png",
-       "Figura 1. Ecoul pe lungimi de anomalie, k = 1 (figures/bylen_echo_k1.png). "
+       "Figura 1. Ecoul pe lungimi de anomalie, k = 1, cele 7 modele (figures/bylen_echo_k1.png). "
        "Linia întreruptă = pragul H1 (0,3).", 15.5)
 
 doc.add_heading("5.3 Copiere de fază, nu persistență", level=2)
@@ -271,6 +278,9 @@ para("Rezultat: la Chronos-Bolt efectul urmează fereastra de fază, deci este c
      "Un test suplimentar a mutat anomalia cu ±3 pași, peste granițele dintre patch-uri "
      "(16 pași la Chronos); ecoul nu sare la aceste granițe, deci nu e un artefact al "
      "împărțirii seriei în patch-uri.")
+para("Moirai 2.0 copiază și el faza, dar altfel: copiază doar ultima perioadă. Ecoul nu scade "
+     "cu distanța față de origine (0,41–0,46 la P = 24, 0,18–0,24 la P = 48, pentru toate cele "
+     "patru distanțe), dar la k = 2, când anomalia e cu două perioade în urmă, e 0,00 la P = 24.")
 figure(f"{ROOT}/figures/persist_dh.png",
        "Figura 2. d(h) pe tot orizontul pentru patru distanțe față de origine "
        "(figures/persist_dh.png). Barele de sus marchează fereastra de fază a fiecărei distanțe.",
@@ -289,17 +299,23 @@ table(["Model", "NaN (mască)", "NaN pe jumătatea centrală", "Interpolare lini
        "Perioada anterioară (y[t−P])"],
       [["Chronos-Bolt small, P = 24 / 48", "97% / 98%", "71% / 71%", "93% / 94%", "100% / 100%"],
        ["Chronos-Bolt base, P = 24 / 48", "99% / 99%", "83% / 71%", "90% / 87%", "100% / 100%"],
-       ["Chronos-2, P = 24", "99%", "88%", "93%", "100%"]],
+       ["Chronos-2, P = 24", "99%", "88%", "93%", "100%"],
+       ["Moirai 2.0, P = 24 / 48", "106% / 139%", "89% / 66%", "94% / 85%", "100% / 100%"]],
       [4.4, 2.4, 3.3, 2.8, 3.5], bold_first_col=True)
 para("Umplerea cu perioada anterioară elimină practic tot ecoul, dar pe serii sintetice perfect "
      "periodice asta e aproape garantat: perioada anterioară e aproape identică cu segmentul pierdut. "
      "Pe date reale, avantajul ei trebuie verificat.")
+para("La Moirai, masca NaN reduce ecoul cu mai mult de 100%: după mascare, prognoza coboară "
+     "sub cea a geamănului curat (ecou −0,03 la P = 24 și −0,10 la P = 48). Nu e o reparare "
+     "„prea bună”, ci costul golului: Moirai umple prost un segment lipsă, la fel cum se vede "
+     "la costul unei alarme false, mai jos.")
 para("Reducerea se raportează doar unde există ecou. La modelele cu ecou ≈ 0 "
      "(TimesFM, TiRex, Chronos-2 la P = 48) raportul are numitorul aproape de zero și nu are sens.")
 para("Costul unei alarme false (mascarea unui segment normal, eroarea MAE pe tot orizontul, k = 1): "
      "cu NaN, Chronos și TiRex pierd puțin (+1–11%), dar TimesFM pierde +127–131%, pentru că "
-     "umple golul intern cu o linie dreaptă. Interpolarea liniară costă la toate modelele "
-     "(+65–270%). Umplerea cu valorile perioadei anterioare (y[t−P]) costă doar +0,4–2,2%.")
+     "umple golul intern cu o linie dreaptă, iar Moirai +59% / +176% (P = 24 / 48). Interpolarea "
+     "liniară costă la toate modelele (+65–272%). Umplerea cu valorile perioadei anterioare "
+     "(y[t−P]) costă doar +0,4–2,2%.")
 
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
 para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalul normal al seriei "
@@ -312,18 +328,18 @@ para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalu
 # ---------------------------------------------------------------- 5
 doc.add_heading("6. Stadiul ipotezelor", level=1)
 table(["", "Stadiu", "Pe scurt"],
-      [["H1", "îndeplinită formal, într-o singură familie",
-        "La burst P/2: Bolt base și Bolt small peste 0,3 la ambele perioade (Bolt small la "
-        "P = 24 exact la prag), Chronos-2 doar la P = 24. Toate trei sunt Chronos; "
-        "TimesFM și TiRex rămân sub 0,3."],
+      [["H1", "îndeplinită în două familii (Chronos-Bolt, Moirai 2.0)",
+        "La burst P/2, 5σ (P = 24 / 48): Bolt base 0,52 / 0,42, Bolt small 0,30 / 0,54 "
+        "(la P = 24 exact la prag), Moirai 0,44 / 0,26 (peste prag doar la P = 24); Chronos-2 "
+        "0,44 / 0,01. Chronos T5 (0,24 / 0,05), TimesFM și TiRex rămân sub 0,3."],
        ["H2", "susținută",
         "Bolt copiază faza, cu un ecou moderat pe majoritatea seriilor (doar 16% peste 0,5); Chronos-2 e bimodal și depinde de perioadă; "
-        "TimesFM și TiRex sunt robuste. Bimodalitatea Chronos-2 e compatibilă cu context "
+        "Moirai și T5 sunt și ele bimodale; TimesFM și TiRex sunt robuste. Bimodalitatea e compatibilă cu context "
         "parroting pe o parte din serii; de verificat direct."],
        ["H3", "îndeplinită unde există ecou",
         "Masca NaN reduce ecoul cu 97–99%, masca parțială cu 71–88%, umplerea cu perioada "
         "anterioară ~100% (pe sintetic). NaN e mai bun decât interpolarea, dar o alarmă falsă "
-        "e scumpă pentru TimesFM."],
+        "e scumpă pentru TimesFM și Moirai."],
        ["H4", "netestată", "Experimentul cu evenimente recurente e planificat (secțiunea 8)."]],
       [1.2, 4.2, 11.0], bold_first_col=True)
 
@@ -335,7 +351,8 @@ bullet("Pentru anomaliile de lungime P nu există control în afara ferestrei.")
 bullet("Nu am testat încă evenimente care se repetă, deci nu știm cât din tiparele utile "
        "pierde un model sau un remediu care filtrează anomaliile.")
 bullet("Moirai rulează într-un mediu separat, cu versiuni de pachete netestate de autori; "
-       "rezultatele lui trebuie verificate înainte de grilă.")
+       "verificările de dinainte de grilă au trecut (eroare sub seasonal naive, cuantile "
+       "ordonate, rezultat determinist).")
 bullet("Chronos T5 este stocastic (20 de eșantioane): media ecoului e stabilă (±0,002), "
        "dar o serie individuală variază cu ~0,03.")
 
@@ -350,7 +367,9 @@ bullet("anomalii injectate în serii reale curate, pe care modelele nu le-au vă
 bullet("NaN, umplere sezonieră, curățare robustă clasică (tsclean) și „sanitizer”-ul din lucrarea "
        "ICLR 2027, evaluate pe trei axe: ecoul eliminat, tiparele păstrate, costul unei alarme false.",
        "Compararea remediilor: ")
-bullet("rularea grilei cu Chronos T5 și Moirai 2.0 (7 modele în total).", "Încă două modele: ")
+bullet("Chronos-2, T5 și Moirai copiază anomalia la P = 24, dar aproape deloc la P = 48. "
+       "De investigat de ce: lungimea contextului în patch-uri, scalarea intrării sau modul "
+       "în care modelul recunoaște perioada.", "Diferența P = 24 / P = 48: ")
 bullet("explicarea mecanismului (scalarea intrării, capetele de atenție care copiază) și "
        "testarea unui remediu pe date live, în TS-Arena.", "După POC: ")
 
