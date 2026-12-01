@@ -252,8 +252,9 @@ bullet("ecou 0,27–0,59 la P = 24, dar ≈ 0 la P = 48. La P = 24 ecoul e bimod
 bullet("ecou ≤ 0,22 la burst P/2, indiferent de amplitudine.", "TimesFM și TiRex: ")
 bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel nou, "
        "nu memorie de fază; folosit ca referință. Confirmare: parroting-ul original dă și el ≈ 1 "
-       "aici (0,99–1,01 la 5σ și 10σ; 0,70–0,78 la 3σ), pentru că copiază din chiar anomalia; varianta fullP, care nu poate copia din ultima "
-       "perioadă, dă ≈ 0,08.", "Treapta de nivel de lungime P: ")
+       "aici (0,99–1,01 la 5σ și 10σ; 0,70–0,78 la 3σ), pentru că găsește fragmentul cel mai "
+       "asemănător în interiorul anomaliei și o continuă; varianta fullP, obligată să copieze o "
+       "perioadă întreagă de dinaintea anomaliei, dă ≈ 0,08.", "Treapta de nivel de lungime P: ")
 figure(f"{ROOT}/figures/bylen_echo_k1.png",
        "Figura 1. Ecoul pe lungimi de anomalie, k = 1 (figures/bylen_echo_k1.png). "
        "Linia întreruptă = pragul H1 (0,3).", 15.5)

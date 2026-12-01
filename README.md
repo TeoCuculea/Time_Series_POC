@@ -142,6 +142,18 @@ the CSVs in `results/`; the tags mark the code version that produced them.
       `inject(sd_method="mad")`, `repair("sezonier_med3")`, context-length checks.
     - `AnomalyConfig`, `Forecaster` Protocol, `argparse` (with `--help`).
 
+13. **Moirai 2.0 small + Chronos T5 small on the proportional grid** (n = 100,
+    separate files `results/grid2_moirai.csv`, `results/grid2_t5.csv`; their
+    baseline rows equal those of `grid2.csv`). Moirai passed the pre-grid checks
+    (see `NOTES.md`). Burst P/2, 5σ, k = 1 (P = 24 / 48): Moirai 0.44 / 0.26,
+    T5 0.24 / 0.05; burst P: Moirai 0.57 / 0.05, T5 0.34 / 0.02. Moirai has an
+    echo ≥ 0.2, so `--persist` and `--h3` were run too (`*_moirai.csv`): the
+    effect follows the phase window and does not fade with distance
+    (0.41–0.46 at P = 24); the NaN mask removes it. T5: the chunk of series ×
+    samples was lowered to 600 (1500 overflowed the 16 GB GPU on 100-series
+    batches). New option `--suffix` keeps earlier results when re-running
+    `--persist` / `--h3` / `--plaus` / `--maskcost` for one model.
+
 ## The hypotheses, where we stand
 
 - **H1** (echo ≥ 0.3 in ≥ 2 of 5 TSFMs): met only within the

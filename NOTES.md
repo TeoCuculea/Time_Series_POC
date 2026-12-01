@@ -19,6 +19,12 @@ to be checked once more on the model card before the final citation.
 
 - The weights are under **CC BY-NC 4.0**: non-commercial use allowed (a thesis
   is fine), with attribution. The uni2ts code is Apache-2.0.
+- **The weights are never in this repo.** Downloaded on 1 Dec 2026 by
+  `from_pretrained` into the Hugging Face cache, outside the repo
+  (`~/.cache/huggingface/hub/models--Salesforce--moirai-2.0-R-small`,
+  `model.safetensors`, 45 MB). `.gitignore` also excludes `*.safetensors` and
+  cache folders, in case a cache is ever pointed inside the repo. Anyone
+  reproducing the results downloads them from Hugging Face under the same licence.
 - uni2ts 2.0.0 requires `numpy~=1.26`, `scipy~=1.11`, `torch<2.5`: no packages
   for Python 3.13, and torch < 2.5 does not support the Blackwell GPU (sm_120).
   Solution: a separate venv `.venv-moirai` (Python 3.13, torch 2.11+cu128),
@@ -27,7 +33,16 @@ to be checked once more on the model card before the final citation.
   must be checked (forecast error at noise level, ordered quantiles) before
   the grid.
 - Run: `.venv-moirai\Scripts\python.exe echo_poc.py --grid2 --tsfm moirai ...`
-  (it also needs pandas / matplotlib in that venv).
+  (it also needs pandas / matplotlib in that venv; matplotlib 3.11.2 installed
+  on 1 Dec, numpy / torch / scipy / uni2ts unchanged).
+- **Checks before the grid (1 Dec 2026, 20 clean series, P = 24 and 48): all passed.**
+  - The forecast continues the sine (`figures/one_moirai_2_small_*`).
+  - MAE 0.088 / 0.087 vs. seasonal naive 0.116 / 0.114 (ratio 0.76; noise sd 0.1).
+  - Quantiles ordered everywhere (q0.1 ≤ median ≤ q0.9).
+  - Deterministic: two runs give identical numbers.
+  - NaN segment (P/2) in the context: runs, finite output; but MAE rises to
+    0.143 / 0.244 (+63% / +180%): like TimesFM, a false alarm is costly.
+  - Context limit: 512 patches × 16 = 8192 steps; our 384 pass.
 
 ## Chronos T5: sampling
 
