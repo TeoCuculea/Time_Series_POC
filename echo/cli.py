@@ -11,7 +11,9 @@ from .grid import add_exceedance, run, summarize
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
-from .plots import plot_by_length, plot_exceed, plot_main, plot_one, plot_persistence, plot_plausibility
+from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
+                    plot_explain_gap, plot_main, plot_one, plot_persistence, plot_plausibility,
+                    typical_seed)
 
 EXAMPLES = """examples:
   python echo_poc.py                          baselines only
@@ -48,6 +50,9 @@ def parse_args(argv=None):
     run_.add_argument("--plaus", action="store_true", help="plausibility: position x range x direction (TSFMs)")
     run_.add_argument("--maskcost", action="store_true", help="cost of a false alarm (TSFMs)")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
+    run_.add_argument("--explain", action="store_true",
+                      help="explanatory figures (figures/explain/): forecasts of the given models are "
+                           "saved to results/explain{suffix}.npz, figures drawn from all explain*.npz")
     mod = p.add_argument_group("models")
     mod.add_argument("--chronos", nargs="?", const="", metavar="KEYS",
                      help=f"Chronos models, comma-separated ({','.join(CHRONOS_MODELS)}); alone = all")
@@ -58,7 +63,8 @@ def parse_args(argv=None):
     opt.add_argument("--out", help="output CSV for --grid / --grid2")
     opt.add_argument("--n", type=int, default=100, help="series per combination (default 100)")
     opt.add_argument("--period", type=int, default=24, help="period for --plot and the default run")
-    opt.add_argument("--seed", type=int, default=0, help="series seed for --plot")
+    opt.add_argument("--seed", type=int, help="series seed for --plot (default 0) / --explain "
+                     "(default: the typical series, echo closest to the Bolt small mean)")
     opt.add_argument("--kind", default="spike", help="anomaly kind for --plot (spike / burst / level)")
     opt.add_argument("--amp", type=float, default=5.0, help="anomaly amplitude for --plot, in std devs of the series")
     opt.add_argument("--len", type=float, help="--plot: anomaly length as a fraction of P (e.g. 0.5)")
@@ -156,6 +162,27 @@ def main(argv=None):
             name, loader = TSFM_MODELS[key]
             if name not in tsfm:
                 tsfm[name] = loader()
+
+    if a.explain:
+        # Moirai runs only in .venv-moirai: there, only its forecasts are saved;
+        # the figures are drawn from .venv once all models' npz files exist
+        import glob
+        P = a.period
+        seed = typical_seed(period=P) if a.seed is None else a.seed
+        if tsfm:
+            out = f"results/explain{a.suffix}.npz"
+            explain_forecasts(tsfm, seed, period=P, out=out)
+            print(f"seed {seed}: forecasts saved to {out}")
+        data = load_explain(sorted(glob.glob("results/explain*.npz")))
+        assert data.get("seed", seed) == seed, "the npz files were made with another seed"
+        for plot, models in ((plot_explain_echo, ("chronos_bolt_small", "moirai_2_small", "tirex")),
+                             (plot_explain_gap, ("chronos_bolt_small", "moirai_2_small"))):
+            missing = [m for m in models if f"{m}__clean" not in data]
+            if missing:
+                print(f"{plot.__name__}: not drawn, no forecasts yet for {missing}")
+            else:
+                print("saved:", plot(data, models))
+        sys.exit(0)
 
     if a.grid:
         import os
@@ -255,7 +282,7 @@ def main(argv=None):
                 continue
             for k in (1, 2):
                 path, r_in, r_abs, r_out = plot_one(f, name, period=P, kind=a.kind,
-                                                    amp=amp, k=k, seed=a.seed,
+                                                    amp=amp, k=k, seed=a.seed or 0,
                                                     burst_len=L, offset=off)
                 print(f"{path}: echo={r_in:.3f}, echo_abs={r_abs:.3f}, control={r_out:.3f}")
         sys.exit(0)

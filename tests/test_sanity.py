@@ -186,6 +186,31 @@ def test_cli_options_keep_their_old_meaning():
     assert a.tsfm == "small,c2" and a.plot and a.amp == 3.0 and a.len == 0.5
     with pytest.raises(SystemExit):
         parse_args(["--mai"])        # no abbreviations: --mai is not --main
+    a = parse_args(["--explain", "--tsfm", "moirai", "--suffix", "_moirai"])
+    assert a.explain and a.seed is None and a.suffix == "_moirai"
+
+
+def test_typical_seed_and_explain_forecasts(tmp_path):
+    """typical_seed: the series closest to the mean; explain npz files merge on load."""
+    import pandas as pd
+    from echo.baselines import batchify
+    from echo.plots import explain_forecasts, load_explain, typical_seed
+    csv = tmp_path / "g.csv"
+    pd.DataFrame(dict(model="m", period=24, kind="burst", len_frac=0.5, amp=5, k=1,
+                      series=range(4), echo=[0.0, 0.25, 0.5, 0.9])).to_csv(csv, index=False)
+    assert typical_seed(csv, model="m") == 2            # mean 0.4125 -> series 2 (0.5)
+    naive = batchify(seasonal_naive, P)
+    q3 = lambda b, h: np.repeat(naive(b, h)[..., None], 3, axis=-1)     # (n, h, 3)
+    explain_forecasts({"a": q3}, seed=7, out=str(tmp_path / "e1.npz"))
+    explain_forecasts({"b": q3}, seed=7, out=str(tmp_path / "e2.npz"))
+    data = load_explain([tmp_path / "e1.npz", tmp_path / "e2.npz"])
+    assert data["seed"] == 7 and data["a__clean"].shape == (P, 3) and "b__off5" in data
+    # seasonal naive copies the last period: echo 1 at offset P/5
+    from echo.plots import explain_setup
+    _, twins, _ = explain_setup(7)
+    tw = twins[5]
+    d = (data["a__off5"][:, 1] - data["a__clean"][:, 1]) / tw.inj[0]
+    assert d[tw.lo:tw.hi].mean() == pytest.approx(1.0)
 
 
 def _shuffle_and_add_group(df, col, value):
