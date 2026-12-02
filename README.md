@@ -26,18 +26,18 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `echo/plots.py` | all figures |
 | `echo/cli.py` | command-line options (`python echo_poc.py --help`) |
 | `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` |
+| `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
 | `NOTES.md` | versions, licences, run settings that may matter |
 | `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`) |
 
 Old imports still work: `from echo_poc import make_series`.
 
-Some values stored in the CSVs are in Romanian and were kept as they are, so
-the existing results stay valid: the H3 variants (`anomalie`, `masca`,
-`interp`, `sezonier`, `masca_centru50`; `sezonier_med3` exists in `repair` but is not
-in the H3 run yet), the position labels (`vale` = trough,
-`pantă` = slope, `vârf` = peak), the persistence test name `distanta`
-(distance) and a few column names (`reducere` = reduction, `up_excluse` /
-`drop_excluse` = excluded, `r2_amp_poz` = R² amplitude + position).
+Names used in the CSVs: the repairs (`variant` in `h3*.csv`) are `untreated`
+(anomaly left in place), `nan_mask`, `interp`, `seasonal` (copy of y[t−P]),
+`nan_mask_center50`; `seasonal_med3` exists in `repair` but is not in the H3 run
+yet. Positions in the cycle (`label` in `plausibility*.csv`): `trough`, `slope`,
+`peak`. Until 2 Dec 2026 these were stored in Romanian; the CSVs were renamed
+with `scripts/migrate_names_en.py`, the numbers did not change.
 
 ## Two parroting baselines
 
@@ -139,7 +139,7 @@ the CSVs in `results/`; the tags mark the code version that produced them.
       (column `valid`); 215 of 300 groups.
     - Speed: the clean twins are forecast once per model and P in `run()`.
     - For real data: `make_twins(clean, ...)`, `n_periods_ctx` everywhere,
-      `inject(sd_method="mad")`, `repair("sezonier_med3")`, context-length checks.
+      `inject(sd_method="mad")`, `repair("seasonal_med3")`, context-length checks.
     - `AnomalyConfig`, `Forecaster` Protocol, `argparse` (with `--help`).
 
 13. **Moirai 2.0 small + Chronos T5 small on the proportional grid** (n = 100,

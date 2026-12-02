@@ -81,7 +81,9 @@ Full text: `.venv/Lib/site-packages/tirex_ts-1.4.2.dist-info/licenses/LICENSE`.
 - TimesFM: `torch_compile=False` (Triton is missing on Windows); `ForecastConfig`
   with the settings recommended in the README (normalize_inputs, continuous
   quantile head, flip invariance, fix_quantile_crossing). TimesFM internally
-  replaces NaN values by linear interpolation.
+  replaces NaN values by linear interpolation (inferred experimentally, not from
+  the documentation: with NaN and with our `interp` repair, MAE and echo differ by
+  at most ~1e-6 in `mask_cost.csv` / `h3.csv`).
 - TiRex: `torch` backend (the dedicated CUDA kernels need the `xlstm` package).
 - Bolt, Chronos-2, TimesFM, TiRex are deterministic at inference: reruns give
   exactly the same numbers (verified for Chronos, difference 0).

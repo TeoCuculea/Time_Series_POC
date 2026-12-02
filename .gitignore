@@ -1,12 +1,12 @@
-# mediul virtual (se reface din requirements-lock.txt)
+# virtual environments (rebuilt from requirements-lock.txt)
 .venv/
 .venv-moirai/
 
-# cache Python
+# Python cache
 __pycache__/
 *.pyc
 
-# grafice generate (se refac cu: python echo_poc.py --plot)
+# generated figures (rebuilt with python echo_poc.py --plot / --main2 / ...)
 figures/
 
 # model weights and caches (never in the repo: licences, e.g. Moirai CC BY-NC)
@@ -32,5 +32,5 @@ data/
 # pytest
 .pytest_cache/
 
-# fisiere temporare Word (document deschis)
+# Word temporary files (document open)
 ~$*

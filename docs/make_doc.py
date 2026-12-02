@@ -295,27 +295,30 @@ para("Lărgirea intervalului q0,1–q0,9 în fereastră (burst P/2, 5σ, k = 1),
 
 doc.add_heading("5.5 Mascarea anomaliei (H3)", level=2)
 para("Reducerea ecoului față de anomalia netratată (burst P/2, 5σ, k = 1):")
-table(["Model", "NaN (mască)", "NaN pe jumătatea centrală", "Interpolare liniară",
-       "Perioada anterioară (y[t−P])"],
+table(["Model", "NaN (nan_mask)", "NaN pe jumătatea centrală (nan_mask_center50)",
+       "Interpolare liniară (interp)", "Perioada anterioară, y[t−P] (seasonal)"],
       [["Chronos-Bolt small, P = 24 / 48", "97% / 98%", "71% / 71%", "93% / 94%", "100% / 100%"],
        ["Chronos-Bolt base, P = 24 / 48", "99% / 99%", "83% / 71%", "90% / 87%", "100% / 100%"],
        ["Chronos-2, P = 24", "99%", "88%", "93%", "100%"],
        ["Moirai 2.0, P = 24 / 48", "106% / 139%", "89% / 66%", "94% / 85%", "100% / 100%"]],
       [4.4, 2.4, 3.3, 2.8, 3.5], bold_first_col=True)
-para("Umplerea cu perioada anterioară elimină practic tot ecoul, dar pe serii sintetice perfect "
+para("Umplerea cu perioada anterioară (seasonal) elimină practic tot ecoul, dar pe serii sintetice perfect "
      "periodice asta e aproape garantat: perioada anterioară e aproape identică cu segmentul pierdut. "
      "Pe date reale, avantajul ei trebuie verificat.")
-para("La Moirai, masca NaN reduce ecoul cu mai mult de 100%: după mascare, prognoza coboară "
+para("La Moirai, masca NaN (nan_mask) reduce ecoul cu mai mult de 100%: după mascare, prognoza coboară "
      "sub cea a geamănului curat (ecou −0,03 la P = 24 și −0,10 la P = 48). Nu e o reparare "
      "„prea bună”, ci costul golului: Moirai umple prost un segment lipsă, la fel cum se vede "
      "la costul unei alarme false, mai jos.")
 para("Reducerea se raportează doar unde există ecou. La modelele cu ecou ≈ 0 "
      "(TimesFM, TiRex, Chronos-2 la P = 48) raportul are numitorul aproape de zero și nu are sens.")
 para("Costul unei alarme false (mascarea unui segment normal, eroarea MAE pe tot orizontul, k = 1): "
-     "cu NaN, Chronos și TiRex pierd puțin (+1–11%), dar TimesFM pierde +127–131%, pentru că "
-     "umple golul intern cu o linie dreaptă, iar Moirai +59% / +176% (P = 24 / 48). Interpolarea "
-     "liniară costă la toate modelele (+65–272%). Umplerea cu valorile perioadei anterioare "
-     "(y[t−P]) costă doar +0,4–2,2%.")
+     "cu NaN (nan_mask), Chronos și TiRex pierd puțin (+1–11%), dar TimesFM pierde +127–131%, "
+     "pentru că umple golul intern cu o linie dreaptă. Comportamentul intern al lui TimesFM l-am "
+     "dedus experimental, nu din documentație: cu NaN și cu interpolarea liniară făcută explicit "
+     "de noi, prognozele sunt identice (diferențe de ordinul 10⁻⁶), deci modelul transformă intern "
+     "golurile în aceeași linie dreaptă. Moirai pierde +59% / +176% (P = 24 / 48). Interpolarea "
+     "liniară (interp) costă la toate modelele (+65–272%). Umplerea cu valorile perioadei "
+     "anterioare (seasonal, y[t−P]) costă doar +0,4–2,2%.")
 
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
 para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalul normal al seriei "
@@ -337,8 +340,8 @@ table(["", "Stadiu", "Pe scurt"],
         "Moirai și T5 sunt și ele bimodale; TimesFM și TiRex sunt robuste. Bimodalitatea e compatibilă cu context "
         "parroting pe o parte din serii; de verificat direct."],
        ["H3", "îndeplinită unde există ecou",
-        "Masca NaN reduce ecoul cu 97–99%, masca parțială cu 71–88%, umplerea cu perioada "
-        "anterioară ~100% (pe sintetic). NaN e mai bun decât interpolarea, dar o alarmă falsă "
+        "Masca NaN (nan_mask) reduce ecoul cu 97–99%, masca parțială (nan_mask_center50) cu "
+        "71–88%, umplerea cu perioada anterioară (seasonal) ~100% (pe sintetic). NaN e mai bun decât interpolarea, dar o alarmă falsă "
         "e scumpă pentru TimesFM și Moirai."],
        ["H4", "netestată", "Experimentul cu evenimente recurente e planificat (secțiunea 8)."]],
       [1.2, 4.2, 11.0], bold_first_col=True)
