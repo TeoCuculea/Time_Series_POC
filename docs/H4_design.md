@@ -1,0 +1,156 @@
+# H4 design: one-off vs. recurrent anomaly (proposal, nothing run yet)
+
+**H4:** a good remedy removes the echo of a one-off event but keeps a recurrent one.
+**Question:** does a remedy that removes the echo at m = 1 also destroy the good echo at m = 8?
+
+## 1. The repeated anomaly and the context
+
+- **Anomaly:** the same one as everywhere else, burst P/2 at 5σ, offset P/5, horizon P.
+- **Occurrences:** it appears in the last m periods, always at the same phase:
+  start_j = C − j·P + offset, for j = 1..m (j = 1 = the most recent).
+- **Values of m (4):** 1 (one-off), 2, 4, 8 (every period of the context, i.e. part of the pattern).
+- **Amplitude:** σ is computed once, on the clean series. Every occurrence is the same
+  `inject(clean, start_j, ...) − clean` added to the clean series. If the occurrences were
+  injected one after another, the std would grow after the first one and the later ones
+  would come out larger.
+- **Context: C = 8P (192 steps at P = 24, 384 at P = 48), as in grid2.**
+  - m = 8 then fills every period (start_8 = offset ≥ 0).
+  - seasonal_med3 needs 3 periods before the last occurrence (7P + offset ≥ 3P), so it fits.
+  - m = 1 with no remedy is exactly the grid2 cell (burst P/2, 5σ, k = 1), and m = 1 with
+    nan_mask is exactly the h3.csv cell (nan_mask, amp 5, k = 1): two built-in checks,
+    per series.
+- **Context limits** (`check_context` in echo/models.py):
+
+  | model | limit | 8P at P = 48 | longest possible at P = 48 |
+  |---|---|---|---|
+  | Chronos T5 | 512 steps | 384 ok | 10P = 480 |
+  | TimesFM 2.5 | compiled max_context 512 | 384 ok | 10P = 480 |
+  | Moirai 2.0 | 512 patches × 16 = 8192 steps | 24 patches ok | — |
+  | Chronos-Bolt | 2048 | ok | — |
+  | Chronos-2 | 8192 | ok | — |
+  | TiRex | 2016 | ok | — |
+
+  8P fits everywhere. More than 10P would not fit T5 / TimesFM at P = 48 (11P = 528 > 512).
+
+## 2. Clean twin and denominator
+
+- **Clean twin:** the same series with no occurrence and no repair, as in H3. We want to
+  know what the forecast contains compared with a world without the event; at m = 8 that is
+  the pattern we want kept.
+- **Denominator:** the mean deviation of ONE occurrence (the most recent one), as in
+  `make_twins`. echo = 1 means the forecast copies one whole occurrence, so the ideal at
+  m = 8 is ≈ 1. All occurrences have the same absolute shape, so it does not matter which
+  one is used.
+- **Window:** the echo window [offset, offset + L) is the same for every m (same phase).
+  The control (mean |d| outside the window) is reported as well.
+
+## 3. Remedies (on the most recent occurrence only)
+
+The simulated detector flags the last occurrence even at m = 8, where it is part of the
+pattern. That is the worst case for the remedy: a false alarm on a recurrent event.
+
+- **untreated:** reference.
+- **nan_mask:** [start_1, start_1 + L) becomes NaN.
+- **seasonal_med3:** each point of occurrence 1 is replaced by the median of the same phase
+  in periods 2, 3, 4. This matters when the earlier periods contain the anomaly too:
+  - m = 1: all 3 periods clean → the occurrence disappears (only the median's noise remains).
+  - m = 2: 1 of 3 anomalous → occurrence 1 disappears, but **occurrence 2 stays, at k = 2**;
+    the echo becomes the model's k = 2 echo.
+  - m = 4, 8: all 3 anomalous → the median is the anomaly itself; the repair changes almost
+    nothing.
+
+  seasonal_med3 is therefore a recurrence detector (majority vote, 2 of 3; it switches at
+  m = 3). On real data it works only if the 3 periods before a one-off event are clean.
+
+**Baselines and NaN:**
+- mean / median become nanmean / nanmedian (identical results without NaN, so grid2 does
+  not change; checked with the harness).
+- naive and both parroting variants get the NaN filled with the value at the same phase one
+  period earlier. This rule is ours, not the paper's.
+
+## 4. Theoretical baseline values (correctness test)
+
+| baseline | remedy | m = 1 | m = 2 | m = 4 | m = 8 |
+|---|---|---|---|---|---|
+| naive | untreated | 1 | 1 | 1 | 1 |
+| naive | nan_mask | 0 | 1 | 1 | 1 |
+| naive | seasonal_med3 | ≈ 0 | ≈ 0 | ≈ 1 | ≈ 1 |
+| mean (8 periods) | untreated | 1/8 | 2/8 | 4/8 | 1 |
+| mean | nan_mask (nanmean, 7) | ≈ 0 | ≈ 1/7 | ≈ 3/7 | ≈ 1 |
+| mean | seasonal_med3 | ≈ 0 | ≈ 1/8 | ≈ 4/8 | ≈ 1 |
+| median (8, mean of 4th and 5th) | untreated | ≈ 0.01 (grid2: 0.009) | ≈ 0 | ≈ 0.5 | ≈ 1 |
+| median | nan_mask (7) | ≈ 0 | ≈ 0 | ≈ 0 (3 of 7) | ≈ 1 |
+| median | seasonal_med3 | ≈ 0 | ≈ 0 | ≈ 0.5 | ≈ 1 |
+| parrot / parrot_fullP | untreated | 0.20 / 0.15 (P = 24), 0.17 / 0.14 (P = 48), from grid2 | rises | rises | ≈ 1 (≥ 0.9) |
+
+- "≈" = noise-level differences: < 0.02 for naive and mean, < 0.05 for median.
+- Parroting at m = 2 and 4 has no closed form: fullP = P(the match falls in one of the last
+  m periods). At m = 8 every in-phase match contains the event.
+
+**Gate:** if a baseline falls outside these tolerances, or m = 1 does not reproduce
+grid2 / h3 per series, stop before the GPU.
+
+## 5. Decision rule (fixed before the run)
+
+Per TSFM × P × remedy (nan_mask, seasonal_med3). E_m = mean echo over 100 series; 95%
+bootstrap CI with `group_seed` (5000 resamples).
+
+- **F, "filters the one-off event":** the CI of E1(remedy) lies inside [−0.15; 0.15]. This
+  also catches overshoot (negative echo, as with Moirai).
+- **K, "keeps the good pattern":**
+  - applies only if E8(untreated) ≥ 0.5; otherwise the model does not copy the pattern even
+    without a remedy, and the cell is "n/a";
+  - holds if the lower CI bound of E8(remedy) / E8(untreated) ≥ 0.8 (paired bootstrap, same series).
+- **The verdict is given for each remedy separately.** There is no joint "H4 confirmed if at
+  least one remedy is good".
+- **Main question: does nan_mask destroy the good pattern?**
+  - Yes if K fails in at least half of the model × P cells where F holds and K applies.
+  - No if K holds in more than half of them.
+  - The cells where F fails, or K is n/a, are listed, not counted.
+- **seasonal_med3 is reported separately,** with the same F / K per cell. On synthetic data it
+  passes K by construction: at m ≥ 4 the 3 earlier periods hold the anomaly, so the median
+  is the anomaly and the repair is ≈ identity. Its informative parts are F at m = 1 and the
+  m = 2 case (the occurrence at k = 2 remains).
+- **E8(untreated) is reported for every model, with its CI,** also where K does not apply
+  (E8 < 0.5): this says whether the model copies a recurrent pattern at all.
+- **Descriptive, no threshold:**
+  - "ideal model without a remedy" = E1 ≤ 0.1 and E8 ≥ 0.7;
+  - the curves at m = 2, 4;
+  - the control.
+
+**nan_mask is not native NaN for every model** (column `nan_handling` in h4_summary,
+3 values):
+- `native`: Chronos-Bolt, Chronos-2, Chronos T5, TiRex (the model receives the missing values);
+- `causal_mean_fill`: Moirai (the uni2ts wrapper fills NaN with the causal mean and passes
+  the observed-value mask);
+- `linear_interp`: TimesFM (it interpolates the gap linearly inside; verified, see NOTES.md).
+  For TimesFM, nan_mask is the same remedy as our linear interpolation.
+
+Baselines get `nan_handling` = `seasonal_fill` (naive, parroting) or `nan_aware`
+(nanmean / nanmedian).
+
+## 6. Models and time
+
+- **Models:**
+  - 7 TSFMs: Bolt small, Bolt base, Chronos-2, TimesFM 2.5, TiRex, Chronos T5 small, and
+    Moirai 2.0 small (separately in .venv-moirai, `--suffix _moirai`, then concatenated);
+  - 5 baselines: naive, mean, median, context_parrot, parrot_fullP.
+- **Volume:** per model and P, 13 calls of 100 series (1 clean + 4 m × 3 remedies); 26 calls
+  per model, about half of grid2 (50).
+- **T5:**
+  - grid2 took 1.3 min (P = 24) + 3.4 min (P = 48) for 25 calls each, so H4 ≈ 2.5 min;
+  - same batches of 100 and max_seqs = 600, so the peak stays at ~6.8 GB, with no new memory risk;
+  - T5 has never run with NaN: a check first on 20 masked series (finite output);
+  - the first call is timed, and the run stops if it takes > 2× the estimate.
+- **Bolt / Chronos-2 / TimesFM / TiRex:** 0.5–1.5 s per call, < 1 min each, plus ~20–30 s loading.
+- **Moirai:** ~1 min.
+- **Baselines (CPU):** ~1–2 min.
+- **Total ≈ 10–12 min.**
+
+## 7. Outputs (after confirmation)
+
+- `results/h4.csv` (per series), `results/h4_summary.csv` (E_m, CIs, F / K / good).
+- Figure: echo(m) curves per model, panels remedy × P, in `figures/h4/`.
+- Code: new module `echo/recurrence.py` (`h4_test`, `h4_summary`) and the `--h4` option;
+  tests for σ constant across occurrences, m = 1 equal to `make_twins`, and the
+  theoretical naive / mean values.
