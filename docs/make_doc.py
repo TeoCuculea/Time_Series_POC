@@ -1,7 +1,8 @@
 """Generate docs/POC_ecoul_anomaliilor.docx (Romanian POC status document).
 
 The numbers in the text are written by hand (taken from results/*.csv on
-1 Dec 2026); after new runs, update them here, then regenerate.
+2 Dec 2026), except the H4 tables, read from results/h4_summary.csv and
+results/explore_h4_interp_summary.csv; after new runs, update them here, then regenerate.
 Needs python-docx (in requirements-lock.txt). Run from the repo root:
     python docs/make_doc.py
 """
@@ -123,7 +124,7 @@ def figure(path, caption, width_cm):
 # ---------------------------------------------------------------- title
 para("Ce lasă o anomalie în urmă:", style="Title")
 para("ecoul anomaliilor în contextul TSFM", style="Title")
-para("Proof of concept: stadiul lucrării la 1 decembrie 2026 (predare: 15 decembrie 2026)",
+para("Proof of concept: stadiul lucrării la 2 decembrie 2026 (predare: 15 decembrie 2026)",
      size=11, color=MUTED)
 
 # ---------------------------------------------------------------- 1
@@ -140,7 +141,11 @@ para("Dacă anomalia e încă în context, e firesc să influențeze prognoza. �
 para("Niciuna dintre extreme nu e corectă mereu. Un eveniment unic (o pană, un defect de senzor) "
      "nu ar trebui repetat, dar un eveniment recurent sau o schimbare de regim ar trebui urmat. "
      "Dintr-o singură apariție modelul nu le poate deosebi: e varianta sezonieră a dilemei "
-     "„artefact sau regim”. Lucrarea măsoară unde se situează TSFM-urile între cele două extreme, "
+     "„artefact sau regim”. Când însă evenimentul se repetă, modelele îl pot deosebi, iar primele "
+     "rezultate arată că o fac: fără nicio remediere, toate cele 7 modele urmează o anomalie "
+     "prezentă în fiecare perioadă (ecou ≈ 1), în timp ce la un eveniment unic ecoul e mult mai mic, "
+     "iar la unele aproape 0. Modelele disting deci evenimentul unic de cel recurent; diferă cât "
+     "din evenimentul unic lasă să treacă (secțiunea 5.7). Lucrarea măsoară unde se situează TSFM-urile între cele două extreme, "
      "de ce depinde (durata și mărimea anomaliei, distanța până la prognoză, arhitectura) și "
      "ce remediu elimină ecoul evenimentelor unice fără să șteargă tiparele care se repetă.")
 para("Contează în practică: în monitorizare, după un incident, o prognoză care „așteaptă” "
@@ -181,7 +186,7 @@ table(["", "Ipoteza", "Criteriu"],
               "(context parroting).", "diferențe între familii; distribuția ecoului pe serii"],
        ["H3", "Mascarea anomaliei (valori lipsă, NaN) reduce ecoul.", "reducere ≥ 50%"],
        ["H4", "Un remediu bun elimină ecoul evenimentelor unice fără să șteargă evenimentele "
-              "care se repetă.", "de fixat înainte de rulare (experiment planificat)"]],
+              "care se repetă.", "F și K, regulă fixată înainte de rulare (docs/H4_design.md)"]],
       [1.2, 9.0, 6.2], bold_first_col=True)
 
 # ---------------------------------------------------------------- 3
@@ -226,6 +231,10 @@ para("Referințe (baseline-uri): seasonal naive (ecou 1 prin construcție), medi
      "suprapunere cu ele, și copiază ce a urmat, repetat dacă e mai scurt decât orizontul. "
      "Rulăm și o variantă proprie, parroting fullP, care acceptă doar potriviri urmate de cel "
      "puțin o perioadă întreagă, deci copiază mereu un ciclu complet, nu un fragment repetat.")
+para("Comportament comun tuturor modelelor (H4): fără remediere, toate copiază o anomalie care "
+     "apare în fiecare perioadă (ecou ≈ 1, ca un tipar), dar la o anomalie unică ecoul e mult mai "
+     "mic. Diferențele dintre modele de mai jos sunt deci diferențe în cât de mult din evenimentul "
+     "unic trece în prognoză, nu în capacitatea de a urma un tipar.")
 
 # ---------------------------------------------------------------- 4
 doc.add_heading("5. Rezultate până acum", level=1)
@@ -257,6 +266,13 @@ bullet("ecou 0,44 la P = 24, peste prag, și 0,26 la P = 48; la burst P 0,57 / 0
 bullet("sub prag la burst P/2 (0,24 / 0,05), peste el doar la burst P, P = 24 (0,34).",
        "Chronos T5: ")
 bullet("ecou ≤ 0,22 la burst P/2, indiferent de amplitudine.", "TimesFM și TiRex: ")
+bullet("dacă bimodalitatea ar veni din context parroting, modelul ar trebui să copieze pe aceleași "
+       "serii ca parroting-ul. Nu se întâmplă: corelația Spearman serie cu serie (burst P/2 și P, 5σ, "
+       "k = 1) e în mare parte aproape de 0, cu intervale care includ 0 (câteva valori pozitive slabe, "
+       "de exemplu Chronos-2 la P = 24: 0,28 [0,10; 0,45]). Iar dintre seriile pe care un model copiază "
+       "(ecou > 0,5), parroting-ul copiază cam la fel de des ca în toate seriile "
+       "(results/parrot_agreement.csv). Ipoteza „parroting” nu e susținută.",
+       "Verificare pe context parroting: ")
 bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel nou, "
        "nu memorie de fază; folosit ca referință. Confirmare: parroting-ul original dă și el ≈ 1 "
        "aici (0,99–1,01 la 5σ și 10σ; 0,70–0,78 la 3σ), pentru că găsește fragmentul cel mai "
@@ -281,6 +297,9 @@ para("Rezultat: la Chronos-Bolt efectul urmează fereastra de fază, deci este c
 para("Moirai 2.0 copiază și el faza, dar altfel: copiază doar ultima perioadă. Ecoul nu scade "
      "cu distanța față de origine (0,41–0,46 la P = 24, 0,18–0,24 la P = 48, pentru toate cele "
      "patru distanțe), dar la k = 2, când anomalia e cu două perioade în urmă, e 0,00 la P = 24.")
+para("Chronos T5 are la P = 24 un ecou în fereastra de fază de 0,15–0,27 la toate cele patru "
+     "distanțe, iar la P = 48 practic nu are ecou (≈ 0,03). T5 nu împarte seria în patch-uri, deci "
+     "testul de patch nu se aplică la fel; ecoul variază între 0,18 și 0,41 la mutări de ±3 pași.")
 figure(f"{ROOT}/figures/persistence/persist_dh.png",
        "Figura 2. d(h) pe tot orizontul pentru patru distanțe față de origine "
        "(figures/persistence/persist_dh.png). Barele de sus marchează fereastra de fază a fiecărei distanțe.",
@@ -300,6 +319,7 @@ table(["Model", "NaN (nan_mask)", "NaN pe jumătatea centrală (nan_mask_center5
       [["Chronos-Bolt small, P = 24 / 48", "97% / 98%", "71% / 71%", "93% / 94%", "100% / 100%"],
        ["Chronos-Bolt base, P = 24 / 48", "99% / 99%", "83% / 71%", "90% / 87%", "100% / 100%"],
        ["Chronos-2, P = 24", "99%", "88%", "93%", "100%"],
+       ["Chronos T5 small, P = 24", "99%", "77%", "93%", "100%"],
        ["Moirai 2.0, P = 24 / 48", "106% / 139%", "89% / 66%", "94% / 85%", "100% / 100%"]],
       [4.4, 2.4, 3.3, 2.8, 3.5], bold_first_col=True)
 para("Umplerea cu perioada anterioară (seasonal) elimină practic tot ecoul, dar pe serii sintetice perfect "
@@ -310,14 +330,15 @@ para("La Moirai, masca NaN (nan_mask) reduce ecoul cu mai mult de 100%: după ma
      "„prea bună”, ci costul golului: Moirai umple prost un segment lipsă, la fel cum se vede "
      "la costul unei alarme false, mai jos.")
 para("Reducerea se raportează doar unde există ecou. La modelele cu ecou ≈ 0 "
-     "(TimesFM, TiRex, Chronos-2 la P = 48) raportul are numitorul aproape de zero și nu are sens.")
+     "(TimesFM, TiRex, Chronos-2 și Chronos T5 la P = 48) raportul are numitorul aproape de zero "
+     "și nu are sens. Chronos T5 primește NaN nativ și se comportă ca Bolt.")
 para("Costul unei alarme false (mascarea unui segment normal, eroarea MAE pe tot orizontul, k = 1): "
-     "cu NaN (nan_mask), Chronos și TiRex pierd puțin (+1–11%), dar TimesFM pierde +127–131%, "
+     "cu NaN (nan_mask), Chronos (inclusiv T5: +9,9% / +3,7%) și TiRex pierd puțin (+1–11%), dar TimesFM pierde +127–131%, "
      "pentru că umple golul intern cu o linie dreaptă. Comportamentul intern al lui TimesFM l-am "
      "dedus experimental, nu din documentație: cu NaN și cu interpolarea liniară făcută explicit "
      "de noi, prognozele sunt identice (diferențe de ordinul 10⁻⁶), deci modelul transformă intern "
      "golurile în aceeași linie dreaptă. Moirai pierde +59% / +176% (P = 24 / 48). Interpolarea "
-     "liniară (interp) costă la toate modelele (+65–272%). Umplerea cu valorile perioadei "
+     "liniară (interp) costă la toate modelele (+56–272%). Umplerea cu valorile perioadei "
      "anterioare (seasonal, y[t−P]) costă doar +0,4–2,2%.")
 
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
@@ -328,6 +349,94 @@ para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalu
      "explică foarte puțin (ΔR² = 0,004–0,07): ecoul depinde de mărimea anomaliei, "
      "nu de faptul că iese din interval.")
 
+doc.add_heading("5.7 Evenimente unice vs. recurente (H4)", level=2)
+para("Aceeași anomalie (burst P/2, 5σ, la aceeași fază) apare în ultimele m perioade ale "
+     "contextului: m = 1 (eveniment unic), 2, 4 sau 8 (în fiecare perioadă, deci parte din tipar). "
+     "Ecoul se raportează la mărimea unei singure apariții, așa că un model care urmează tiparul "
+     "ar trebui să dea ecou ≈ 1 la m = 8. Remedierea se aplică doar pe cea mai recentă apariție, "
+     "chiar și la m = 8, ca un detector care dă o alarmă falsă pe un eveniment recurent. "
+     "Designul, valorile teoretice ale baseline-urilor și regula de decizie au fost fixate înainte "
+     "de rulare (docs/H4_design.md, cu un amendament scris tot înainte de rularea TSFM-urilor, "
+     "care corectează valorile teoretice ale medianelor). Toate verificările de dinainte au trecut: "
+     "baseline-urile dau valorile teoretice, iar la m = 1 rezultatele coincid serie cu serie cu "
+     "grila și cu H3.")
+para("Regula de decizie: F (filtrează evenimentul unic) = intervalul de încredere al ecoului la "
+     "m = 1 cu remediere stă în [−0,15; 0,15]; K (păstrează tiparul) = limita de jos a intervalului "
+     "pentru raportul E8(cu remediere) / E8(fără remediere) e cel puțin 0,8. O remediere „distruge "
+     "tiparul” dacă K pică în cel puțin jumătate din celulele model × P în care F e îndeplinit.")
+
+
+def h4_rows():
+    """Rows of the H4 table, read from results/h4_summary.csv (E1 / E2 / E4 / E8)."""
+    import pandas as pd
+    s = pd.read_csv(f"{ROOT}/results/h4_summary.csv").set_index(["model", "period", "remedy"])
+    f = lambda v: f"{v:.2f}".replace("-0.00", "0.00").replace(".", ",")
+    names = [("chronos_bolt_small", "Chronos-Bolt small"), ("chronos_bolt_base", "Chronos-Bolt base"),
+             ("chronos_2", "Chronos-2"), ("timesfm_2p5", "TimesFM 2.5"), ("tirex", "TiRex"),
+             ("chronos_t5_small", "Chronos T5 small"), ("moirai_2_small", "Moirai 2.0 small")]
+    rows = []
+    for key, label in names:
+        for P in (24, 48):
+            u, n = s.loc[(key, P, "untreated")], s.loc[(key, P, "nan_mask")]
+            e = lambda r: " / ".join(f(r[f"E{m}"]) for m in (1, 2, 4, 8))
+            rows.append([f"{label}, P = {P}", e(u), e(n),
+                         f"{f(n['ratio8'])} [{f(n['ratio8_lo'])}; {f(n['ratio8_hi'])}]",
+                         "da" if n["K"] else "nu"])
+    return rows
+
+
+para("Ecoul la m = 1 / 2 / 4 / 8 (media pe 100 de serii; intervalele de încredere sunt în "
+     "results/h4_summary.csv):")
+table(["Model", "Fără remediere", "nan_mask", "Raport K (IC 95%)", "K"], h4_rows(),
+      [4.2, 3.9, 3.9, 3.0, 0.9], bold_first_col=True)
+para("Fără remediere, toate cele 7 modele copiază tiparul recurent (E8 = 0,99–1,01), iar unele "
+     "filtrează deja evenimentul unic (E1 ≤ 0,05 la TiRex la P = 24, la Chronos-2 și T5 la P = 48; "
+     "TimesFM 0,11 la ambele). "
+     "Modelele disting deci evenimentul unic de cel recurent; diferă doar cât de mult din "
+     "evenimentul unic lasă să treacă.")
+bullet("F e îndeplinit în toate cele 14 celule (Moirai la P = 48 la limită: E1 = −0,10). "
+       "După regula pre-înregistrată, nan_mask păstrează tiparul (K pică în 4 din 14 celule), "
+       "dar toate eșecurile sunt la modelele care umplu NaN intern: TimesFM (interpolare liniară, "
+       "raport 0,54 / 0,74) și Moirai (media cauzală, 0,61 / 0,14). Cu NaN nativ, raportul e 0,92–1,00.",
+       "nan_mask: ")
+bullet("F și K îndeplinite în 14 din 14 celule, dar pe date sintetice asta e prin construcție: "
+       "când apar anomalii și în perioadele anterioare, mediana lor e chiar anomalia, deci "
+       "repararea nu schimbă nimic. Partea informativă e m = 2, unde rămâne apariția de acum două "
+       "perioade (ecou 0,01–0,14).", "seasonal_med3: ")
+figure(f"{ROOT}/figures/h4/h4_echo_m.png",
+       "Figura 3. Ecoul în funcție de m, pe remedieri (figures/h4/h4_echo_m.png).", 15.5)
+para("Adăugat după rezultatele H4, nepre-înregistrat. Întrebarea: pierderea de la "
+     "TimesFM și Moirai vine din umplerea golului sau din model? Pe cele 5 modele cu NaN nativ am "
+     "umplut ultima apariție cu aceeași linie dreaptă pe care TimesFM o trasează intern (interp), "
+     "la m = 1 și m = 8:", bold_lead="Exploratoriu. ")
+
+
+def explore_rows():
+    """Rows of the exploratory interp table (results/explore_h4_interp_summary.csv)."""
+    import pandas as pd
+    s = pd.read_csv(f"{ROOT}/results/explore_h4_interp_summary.csv").set_index(["model", "period"])
+    h4 = pd.read_csv(f"{ROOT}/results/h4_summary.csv").set_index(["model", "period", "remedy"])
+    f = lambda v: f"{v:.2f}".replace("-0.00", "0.00").replace(".", ",")
+    rows = []
+    for key, label in (("chronos_bolt_small", "Chronos-Bolt small"), ("chronos_bolt_base", "Chronos-Bolt base"),
+                       ("chronos_2", "Chronos-2"), ("tirex", "TiRex"), ("chronos_t5_small", "Chronos T5 small")):
+        for P in (24, 48):
+            r = s.loc[(key, P)]
+            rows.append([f"{label}, P = {P}", f"{f(r['E1'])} [{f(r['E1_lo'])}; {f(r['E1_hi'])}]",
+                         f"{f(r['ratio8'])} [{f(r['ratio8_lo'])}; {f(r['ratio8_hi'])}]",
+                         f(h4.loc[(key, P, "nan_mask"), "ratio8"])])
+    return rows
+
+
+table(["Model", "E1 cu interp (IC 95%)", "Raport K cu interp (IC 95%)", "Raport K cu nan_mask"],
+      explore_rows(), [4.4, 3.8, 4.2, 3.4], bold_first_col=True)
+para("Cu aceeași umplere liniară, și modelele cu NaN nativ pierd o mare parte din tipar (raport "
+     "0,05–0,85, față de 0,92–1,00 cu NaN). Pierderea de la TimesFM e deci compatibilă cu umplerea, "
+     "nu cu modelul: linia înlocuiește apariția cea mai recentă, iar modelul vede un tipar care sare "
+     "o perioadă. Cu NaN, modelul știe că valoarea lipsește și se sprijină pe celelalte 7 apariții. "
+     "La Moirai, care umple cu media cauzală, testul e doar indirect. Rezultat descriptiv, fără regulă "
+     "de decizie.")
+
 # ---------------------------------------------------------------- 5
 doc.add_heading("6. Stadiul ipotezelor", level=1)
 table(["", "Stadiu", "Pe scurt"],
@@ -335,15 +444,21 @@ table(["", "Stadiu", "Pe scurt"],
         "La burst P/2, 5σ (P = 24 / 48): Bolt base 0,52 / 0,42, Bolt small 0,30 / 0,54 "
         "(la P = 24 exact la prag), Moirai 0,44 / 0,26 (peste prag doar la P = 24); Chronos-2 "
         "0,44 / 0,01. Chronos T5 (0,24 / 0,05), TimesFM și TiRex rămân sub 0,3."],
-       ["H2", "susținută",
+       ["H2", "susținută (diferențe între familii); parroting nesusținut",
         "Bolt copiază faza, cu un ecou moderat pe majoritatea seriilor (doar 16% peste 0,5); Chronos-2 e bimodal și depinde de perioadă; "
-        "Moirai și T5 sunt și ele bimodale; TimesFM și TiRex sunt robuste. Bimodalitatea e compatibilă cu context "
-        "parroting pe o parte din serii; de verificat direct."],
+        "Moirai și T5 sunt și ele bimodale; TimesFM și TiRex sunt robuste. Verificarea directă nu leagă "
+        "bimodalitatea de context parroting: seriile copiate de model nu sunt cele copiate de parroting "
+        "(Spearman în mare parte ≈ 0)."],
        ["H3", "îndeplinită unde există ecou",
         "Masca NaN (nan_mask) reduce ecoul cu 97–99%, masca parțială (nan_mask_center50) cu "
-        "71–88%, umplerea cu perioada anterioară (seasonal) ~100% (pe sintetic). NaN e mai bun decât interpolarea, dar o alarmă falsă "
+        "71–88%, umplerea cu perioada anterioară (seasonal) ~100% (pe sintetic); la fel la Chronos T5. NaN e mai bun decât interpolarea, dar o alarmă falsă "
         "e scumpă pentru TimesFM și Moirai."],
-       ["H4", "netestată", "Experimentul cu evenimente recurente e planificat (secțiunea 8)."]],
+       ["H4", "testată; nan_mask păstrează tiparul (regula pre-înregistrată)",
+        "Fără remediere, toate modelele urmează tiparul recurent (E8 ≈ 1). nan_mask filtrează evenimentul "
+        "unic peste tot și păstrează tiparul la modelele cu NaN nativ (raport 0,92–1,00); K pică în 4 din 14 "
+        "celule, toate la modelele care umplu golul intern (TimesFM, Moirai). seasonal_med3 trece prin "
+        "construcție pe sintetic. Exploratoriu: aceeași pierdere apare la orice model dacă golul e umplut "
+        "cu o linie dreaptă."]],
       [1.2, 4.2, 11.0], bold_first_col=True)
 
 # ---------------------------------------------------------------- 6
@@ -351,8 +466,10 @@ doc.add_heading("7. Limitări", level=1)
 bullet("Doar date sintetice, cu o singură formă sezonieră și un singur nivel de zgomot.")
 bullet("Context fix (8 perioade) și o singură origine de prognoză per serie.")
 bullet("Pentru anomaliile de lungime P nu există control în afara ferestrei.")
-bullet("Nu am testat încă evenimente care se repetă, deci nu știm cât din tiparele utile "
-       "pierde un model sau un remediu care filtrează anomaliile.")
+bullet("H4: detectorul simulat marchează mereu ultima apariție, iar seasonal_med3 trece testul "
+       "tiparului prin construcție pe date sintetice; pe date reale, perioadele dinaintea unui "
+       "eveniment unic pot fi și ele perturbate.")
+bullet("Plauzibilitatea (5.6) a fost rulată doar pe cele 5 modele de bază, fără Chronos T5 și Moirai.")
 bullet("Moirai rulează într-un mediu separat, cu versiuni de pachete netestate de autori; "
        "verificările de dinainte de grilă au trecut (eroare sub seasonal naive, cuantile "
        "ordonate, rezultat determinist).")
@@ -361,9 +478,6 @@ bullet("Chronos T5 este stocastic (20 de eșantioane): media ecoului e stabilă 
 
 # ---------------------------------------------------------------- 7
 doc.add_heading("8. Pași următori", level=1)
-bullet("aceeași anomalie o singură dată vs. în fiecare perioadă. Un model sau un remediu bun ar "
-       "trebui să filtreze primul caz și să copieze al doilea; măsurăm ambele, pentru fiecare model "
-       "și fiecare remediu.", "Evenimente unice vs. recurente (H4): ")
 bullet("anomalii injectate în serii reale curate, pe care modelele nu le-au văzut la antrenare "
        "(partea fără suprapunere din GIFT-Eval sau date publicate după antrenarea modelelor), "
        "apoi anomalii etichetate (UCR / TSB-AD).", "Date reale: ")

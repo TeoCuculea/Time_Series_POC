@@ -73,6 +73,8 @@ without a model work only on CSVs and need no GPU.
 | `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plausibility/plaus_*` |
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
 | `--h4 --tsfm small,base,c2,timesfm,tirex,t5` (and `--h4 --tsfm moirai --suffix _moirai` from `.venv-moirai`) | H4: burst repeated in the last m = 1, 2, 4, 8 periods × remedy (design: `docs/H4_design.md`); gate, summary and figure from all `h4*.csv` | `results/h4*.csv`, `results/h4_gate.csv`, `results/h4_summary.csv`, `figures/h4/h4_echo_m.png` |
+| `--h4-interp --tsfm small,base,c2,tirex,t5` | exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 | `results/explore_h4_interp*.csv` |
+| `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
 | `--summaries [--suffix _moirai]` | bootstrap summaries rebuilt from the per-series CSVs | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/plausibility/plaus_dose_abs.png` |
 
 Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
@@ -179,6 +181,14 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     echo scale (sampling noise of the bootstrap). `position_r2` now drops the 25
     rows (of 69,070) beyond the last amplitude bin, which made R² depend on the
     label names; ΔR² stays 0.004–0.07.
+
+15. **H4, Chronos T5 everywhere, parroting check** (2 Dec 2026). H4 pre-registered in
+    `docs/H4_design.md` (one amendment before any TSFM run). Gate 41 of 41. Without a remedy
+    every model follows the recurrent pattern (E8 ≈ 1); nan_mask keeps it (K fails in 4 of 14
+    cells, all at TimesFM / Moirai, which fill the gap themselves); exploratory: our straight
+    line removes the pattern for native-NaN models too (ratio 0.05–0.85). T5 on H3 / false-alarm
+    cost / persistence (`*_t5.csv`) behaves like Bolt with NaN. Parroting: no series-level
+    agreement with any TSFM.
 
 ## The hypotheses, where we stand
 
