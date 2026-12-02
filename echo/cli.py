@@ -63,8 +63,9 @@ def parse_args(argv=None):
                      help="TSFM echo vs. context parroting echo, series by series (grid2.csv) "
                           "-> results/parrot_agreement.csv")
     cmd.add_argument("--summaries", action="store_true",
-                     help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2 "
-                          "from the per-series CSVs (with --suffix: e.g. h3_moirai.csv)")
+                     help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2, H4 report "
+                          "and the persistence / plausibility figures from the per-series CSVs "
+                          "(with --suffix: e.g. h3_moirai.csv, persist_curves_moirai.csv)")
     run_ = p.add_argument_group("commands (run models)")
     run_.add_argument("--grid", action="store_true", help="old grid: fixed lengths -> results/grid.csv")
     run_.add_argument("--grid2", action="store_true", help="anomalies proportional to P -> results/grid2.csv")
@@ -173,6 +174,13 @@ def main(argv=None):
             position_r2(upward_rows(df)).to_csv(f"results/plaus_position_r2{a.suffix}.csv", index=False)
             print(f"saved: results/plausibility_summary / _excluded / plaus_position_r2{a.suffix}.csv")
             print("saved:", plot_dose_abs(df, out=fig_path("plausibility", f"plaus_dose_abs{a.suffix}.png"))[0])
+        pc = f"results/persist_curves{a.suffix}.csv"
+        if os.path.exists(pc):
+            print("saved:", plot_persistence(pd.read_csv(pc), out=fig_path("persistence", f"persist_dh{a.suffix}.png")))
+        if os.path.exists(pl):
+            print("saved:", *plot_plausibility(pd.read_csv(pl),
+                                               out_pos=fig_path("plausibility", f"plaus_positions{a.suffix}.png"),
+                                               out_dose=fig_path("plausibility", f"plaus_dose{a.suffix}.png")))
         if os.path.exists("results/h4.csv"):
             h4_report()
         sys.exit(0)

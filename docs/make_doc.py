@@ -430,10 +430,14 @@ def explore_rows():
 
 table(["Model", "E1 cu interp (IC 95%)", "Raport K cu interp (IC 95%)", "Raport K cu nan_mask"],
       explore_rows(), [4.4, 3.8, 4.2, 3.4], bold_first_col=True)
-para("Cu aceeași umplere liniară, și modelele cu NaN nativ pierd o mare parte din tipar (raport "
-     "0,05–0,85, față de 0,92–1,00 cu NaN). Pierderea de la TimesFM e deci compatibilă cu umplerea, "
-     "nu cu modelul: linia înlocuiește apariția cea mai recentă, iar modelul vede un tipar care sare "
-     "o perioadă. Cu NaN, modelul știe că valoarea lipsește și se sprijină pe celelalte 7 apariții. "
+para("Două lucruri reies din tabel. (1) Evenimentul unic e eliminat de interp aproape la fel de "
+     "bine ca de NaN: E1 ≈ 0 (≤ 0,05) la 9 din 10 celule. Excepția e TiRex la P = 48 (0,14; fără "
+     "remediere 0,12, cu NaN 0,00). Diferența dintre NaN și interp se vede deci la tiparul recurent, "
+     "nu la evenimentul unic. (2) Cu aceeași umplere liniară, modelele cu NaN nativ pierd o mare "
+     "parte din tipar (raport 0,05–0,85, față de 0,92–1,00 cu NaN). Pierderea lui TimesFM cu "
+     "nan_mask (0,54 / 0,74) cade în acest interval, ceea ce susține explicația cu interpolarea "
+     "internă: pierderea vine din umplere, nu din model. Linia înlocuiește apariția cea mai "
+     "recentă, iar modelul vede un tipar care sare o perioadă. Cu NaN, modelul știe că valoarea lipsește și se sprijină pe celelalte 7 apariții. "
      "La Moirai, care umple cu media cauzală, testul e doar indirect. Rezultat descriptiv, fără regulă "
      "de decizie.")
 
