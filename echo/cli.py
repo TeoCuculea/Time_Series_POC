@@ -13,7 +13,7 @@ from .masking import h3_summary, h3_test, mask_cost_test
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
                     plot_explain_gap, plot_main, plot_one, plot_persistence, plot_plausibility,
-                    typical_seed, typical_seed_gap)
+                    fig_path, plot_dose_abs, typical_seed, typical_seed_gap)
 
 EXAMPLES = """examples:
   python echo_poc.py                          baselines only
@@ -135,6 +135,7 @@ def main(argv=None):
             excl.to_csv(f"results/plausibility_excluded{a.suffix}.csv", index=False)
             position_r2(upward_rows(df)).to_csv(f"results/plaus_position_r2{a.suffix}.csv", index=False)
             print(f"saved: results/plausibility_summary / _excluded / plaus_position_r2{a.suffix}.csv")
+            print("saved:", plot_dose_abs(df, out=fig_path("plausibility", f"plaus_dose_abs{a.suffix}.png"))[0])
         sys.exit(0)
 
     def baselines(P):
@@ -229,7 +230,7 @@ def main(argv=None):
         pd.DataFrame(s_rows).to_csv(f"results/persist_series{a.suffix}.csv", index=False)
         pd.DataFrame(curves).to_csv(f"results/persist_curves{a.suffix}.csv", index=False)
         print(f"saved: results/persist_series{a.suffix}.csv, results/persist_curves{a.suffix}.csv")
-        print("saved:", plot_persistence(curves, out=f"figures/persist_dh{a.suffix}.png"))
+        print("saved:", plot_persistence(curves, out=fig_path("persistence", f"persist_dh{a.suffix}.png")))
         sys.exit(0)
 
     if a.h3:
@@ -255,8 +256,8 @@ def main(argv=None):
         summ.to_csv(f"results/plausibility_summary{a.suffix}.csv", index=False)
         excl.to_csv(f"results/plausibility_excluded{a.suffix}.csv", index=False)
         print(f"saved: results/plausibility*{a.suffix}.csv")
-        print("saved:", *plot_plausibility(df, out_pos=f"figures/plaus_positions{a.suffix}.png",
-                                           out_dose=f"figures/plaus_dose{a.suffix}.png"))
+        print("saved:", *plot_plausibility(df, out_pos=fig_path("plausibility", f"plaus_positions{a.suffix}.png"),
+                                           out_dose=fig_path("plausibility", f"plaus_dose{a.suffix}.png")))
         sys.exit(0)
 
     if a.maskcost:

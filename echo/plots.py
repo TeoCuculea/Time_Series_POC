@@ -15,6 +15,25 @@ C_CLEAN, C_ANOM = "#2a78d6", "#eb6834"
 
 C_INK, C_MUTED, C_GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
+# Where each kind of figure is saved (the only place that maps figures to folders).
+# 8 subfolders of figures/; legacy = one_* files from the initial grid, no longer produced.
+FIG_DIRS = {
+    "grid": "figures/grid",                  # main_*, bylen_*, exceed_echo
+    "persistence": "figures/persistence",    # persist_dh*
+    "plausibility": "figures/plausibility",  # plaus_*
+    "examples": "figures/examples",          # one_* (--plot)
+    "explain": "figures/explain",            # explain_* (--explain)
+    "h3": "figures/h3",
+    "h4": "figures/h4",
+    "legacy": "figures/legacy",
+}
+
+
+def fig_path(kind, name):
+    """Path of a figure: fig_path("grid", "main_echo_k1.png") -> figures/grid/main_echo_k1.png."""
+    return f"{FIG_DIRS[kind]}/{name}"
+
+
 # Anomaly position in the cycle (label column of plausibility.csv): light -> dark blue
 POS_RAMP = {"trough": "#86b6ef", "slope": "#2a78d6", "peak": "#0d366b"}
 
@@ -104,7 +123,7 @@ def plot_one(forecaster: Forecaster, name, period=24, n_periods_ctx=8, kind="spi
     fig.legend(*ax1.get_legend_handles_labels(), loc="lower center", ncol=4,
                frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.04, 1, 1))     # room at the bottom for the legend
-    out = out or f"figures/one_{name}_P{period}_{kind}L{L}_k{k}_amp{amp}_s{seed}.png"
+    out = out or fig_path("examples", f"one_{name}_P{period}_{kind}L{L}_k{k}_amp{amp}_s{seed}.png")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fig.savefig(out, dpi=150)
     plt.close(fig)
@@ -223,7 +242,7 @@ def plot_main(csv="results/grid.csv", k=1, metric="echo", out=None):
     labels += ["H1 threshold (0.3)", "per-phase mean (0.125)"]
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.08, 1, 0.93))
-    out = out or f"figures/main_{metric}_k{k}.png"
+    out = out or fig_path("grid", f"main_{metric}_k{k}.png")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fig.savefig(out, dpi=150)
     plt.close(fig)
@@ -334,14 +353,14 @@ def plot_by_length(csv="results/grid2.csv", k=1, metric="echo", out=None):
         labels += ["H1 threshold (0.3)", "seasonal naive (1)", "per-phase mean (0.125)"]
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.06, 1, 0.96))
-    out = out or f"figures/bylen_{metric}_k{k}.png"
+    out = out or fig_path("grid", f"bylen_{metric}_k{k}.png")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fig.savefig(out, dpi=150)
     plt.close(fig)
     return out, tab
 
 
-def plot_persistence(curves, out="figures/persist_dh.png"):
+def plot_persistence(curves, out=fig_path("persistence", "persist_dh.png")):
     """Mean d(h) curve for every gap: where does the effect fall in the horizon?
 
     Rows = models, columns = periods. Each gap has its own colour (from
@@ -404,8 +423,8 @@ def plot_persistence(curves, out="figures/persist_dh.png"):
     return out
 
 
-def plot_plausibility(df, min_amp=0.5, out_pos="figures/plaus_positions.png",
-                      out_dose="figures/plaus_dose.png"):
+def plot_plausibility(df, min_amp=0.5, out_pos=fig_path("plausibility", "plaus_positions.png"),
+                      out_dose=fig_path("plausibility", "plaus_dose.png")):
     """(a) echo at the 8 points of the cycle: in vs out, upward burst and drop.
     (b) dose–response: echo vs. the multiple of a_in (the vertical line = the threshold)."""
     import os
@@ -495,7 +514,7 @@ def plot_plausibility(df, min_amp=0.5, out_pos="figures/plaus_positions.png",
     return out_pos, out_dose
 
 
-def plot_dose_abs(df, out="figures/plaus_dose_abs.png", bins=AMP_BINS, min_n=10):
+def plot_dose_abs(df, out=fig_path("plausibility", "plaus_dose_abs.png"), bins=AMP_BINS, min_n=10):
     """Dose–response on the ABSOLUTE amplitude (σ), all positions on the same panel.
 
     Uses all upward bursts from plausibility.csv (sweep, in_range,
@@ -558,7 +577,7 @@ def plot_dose_abs(df, out="figures/plaus_dose_abs.png", bins=AMP_BINS, min_n=10)
     return out, r2
 
 
-def plot_exceed(df, out="figures/exceed_echo.png", len_frac=0.5, k=1):
+def plot_exceed(df, out=fig_path("grid", "exceed_echo.png"), len_frac=0.5, k=1):
     """Echo vs. exceed_frac, on the P/2 burst at k=1.
 
     Rows = periods, columns = models; colour = amplitude (a single hue,
@@ -751,7 +770,7 @@ def _mean_echo(csv, model, period, **where):
 
 
 def plot_explain_echo(data, seed, models=("chronos_bolt_small", "moirai_2_small", "tirex"),
-                      out="figures/explain/explain_echo.png"):
+                      out=fig_path("explain", "explain_echo.png")):
     """Figure 1: one series, one column per model; bottom: d(h) and the echo (its mean
     over the phase window), compared with the mean of the 100 series in grid2.csv."""
     import os
@@ -824,7 +843,7 @@ def plot_explain_echo(data, seed, models=("chronos_bolt_small", "moirai_2_small"
 
 
 def plot_explain_gap(data, seed, models=("chronos_bolt_small", "moirai_2_small"),
-                     out="figures/explain/explain_gap.png"):
+                     out=fig_path("explain", "explain_gap.png")):
     """Figure 2: the same series, the burst moved so that gap = 0, P/8, P/4, P/2 steps
     remain between its end and the forecast origin; rows = gaps, columns = models.
     Phase copying: the effect stays in the hatched window, which moves with the gap.

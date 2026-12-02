@@ -262,8 +262,8 @@ bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel
        "aici (0,99–1,01 la 5σ și 10σ; 0,70–0,78 la 3σ), pentru că găsește fragmentul cel mai "
        "asemănător în interiorul anomaliei și o continuă; varianta fullP, obligată să copieze o "
        "perioadă întreagă de dinaintea anomaliei, dă ≈ 0,08.", "Treapta de nivel de lungime P: ")
-figure(f"{ROOT}/figures/bylen_echo_k1.png",
-       "Figura 1. Ecoul pe lungimi de anomalie, k = 1, cele 7 modele (figures/bylen_echo_k1.png). "
+figure(f"{ROOT}/figures/grid/bylen_echo_k1.png",
+       "Figura 1. Ecoul pe lungimi de anomalie, k = 1, cele 7 modele (figures/grid/bylen_echo_k1.png). "
        "Linia întreruptă = pragul H1 (0,3).", 15.5)
 
 doc.add_heading("5.3 Copiere de fază, nu persistență", level=2)
@@ -281,9 +281,9 @@ para("Rezultat: la Chronos-Bolt efectul urmează fereastra de fază, deci este c
 para("Moirai 2.0 copiază și el faza, dar altfel: copiază doar ultima perioadă. Ecoul nu scade "
      "cu distanța față de origine (0,41–0,46 la P = 24, 0,18–0,24 la P = 48, pentru toate cele "
      "patru distanțe), dar la k = 2, când anomalia e cu două perioade în urmă, e 0,00 la P = 24.")
-figure(f"{ROOT}/figures/persist_dh.png",
+figure(f"{ROOT}/figures/persistence/persist_dh.png",
        "Figura 2. d(h) pe tot orizontul pentru patru distanțe față de origine "
-       "(figures/persist_dh.png). Barele de sus marchează fereastra de fază a fiecărei distanțe.",
+       "(figures/persistence/persist_dh.png). Barele de sus marchează fereastra de fază a fiecărei distanțe.",
        13.0)
 
 doc.add_heading("5.4 Incertitudinea crește și fără ecou", level=2)

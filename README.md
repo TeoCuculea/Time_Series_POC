@@ -61,18 +61,23 @@ without a model work only on CSVs and need no GPU.
 
 | command | what it does | output |
 |---|---|---|
-| `--plot --chronos small --kind burst --len 0.5 --period 48` | one series: forecasts, interval, `d(h)` | `figures/one_*.png` |
+| `--plot --chronos small --kind burst --len 0.5 --period 48` | one series: forecasts, interval, `d(h)` | `figures/examples/one_*.png` |
 | `--grid --chronos` | initial grid: 6-step burst, P=24/48, 30 series | `results/grid.csv` |
-| `--main` | echo figure with bootstrap CIs (from `grid.csv`) | `figures/main_*`, `results/summary_ci.csv` |
+| `--main` | echo figure with bootstrap CIs (from `grid.csv`) | `figures/grid/main_*`, `results/summary_ci.csv` |
 | `--grid2 --tsfm --n 100` | anomalies proportional to P (P/4, P/2, P, level) + uncertainty | `results/grid2.csv` |
-| `--main2` | figures by anomaly length (from `grid2.csv`) | `figures/bylen_*`, `results/summary2_ci.csv` |
-| `--persist --tsfm` | persistence vs. phase; offset ±3 (patch) | `results/persist_*.csv`, `figures/persist_dh.png` |
+| `--main2` | figures by anomaly length (from `grid2.csv`) | `figures/grid/bylen_*`, `results/summary2_ci.csv` |
+| `--persist --tsfm` | persistence vs. phase; offset ±3 (patch) | `results/persist_*.csv`, `figures/persistence/persist_dh*.png` |
 | `--h3 --tsfm` | H3: echo after mask / interpolation / imputation | `results/h3*.csv` |
 | `--maskcost --tsfm` | cost of a false alarm (3 ways of filling the gap) | `results/mask_cost.csv` |
-| `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/exceed_echo.png` |
-| `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plaus_*` |
+| `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/grid/exceed_echo.png` |
+| `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plausibility/plaus_*` |
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
-| `--summaries [--suffix _moirai]` | bootstrap summaries rebuilt from the per-series CSVs | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv` |
+| `--summaries [--suffix _moirai]` | bootstrap summaries rebuilt from the per-series CSVs | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/plausibility/plaus_dose_abs.png` |
+
+Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
+`grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/`, `h4/`, and
+`legacy/` (one_* figures of the initial grid, no longer produced). The mapping is
+`FIG_DIRS` in `echo/plots.py`.
 
 Bootstrap CIs: every group gets its own seed, computed from its key (model, P,
 amplitude, k, variant / label, metric), and its rows are sorted by series, so a

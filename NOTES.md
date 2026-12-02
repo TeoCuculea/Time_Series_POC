@@ -36,7 +36,7 @@ to be checked once more on the model card before the final citation.
   (it also needs pandas / matplotlib in that venv; matplotlib 3.11.2 installed
   on 1 Dec, numpy / torch / scipy / uni2ts unchanged).
 - **Checks before the grid (1 Dec 2026, 20 clean series, P = 24 and 48): all passed.**
-  - The forecast continues the sine (`figures/one_moirai_2_small_*`).
+  - The forecast continues the sine (`figures/examples/one_moirai_2_small_*`).
   - MAE 0.088 / 0.087 vs. seasonal naive 0.116 / 0.114 (ratio 0.76; noise sd 0.1).
   - Quantiles ordered everywhere (q0.1 ≤ median ≤ q0.9).
   - Deterministic: two runs give identical numbers.
