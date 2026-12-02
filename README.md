@@ -71,7 +71,7 @@ without a model work only on CSVs and need no GPU.
 | `--maskcost --tsfm` | cost of a false alarm (3 ways of filling the gap) | `results/mask_cost.csv` |
 | `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/exceed_echo.png` |
 | `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plaus_*` |
-| `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures on one typical series (seed 7: Bolt small echo closest to its mean); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
+| `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
 | `--summaries [--suffix _moirai]` | bootstrap summaries rebuilt from the per-series CSVs | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv` |
 
 Bootstrap CIs: every group gets its own seed, computed from its key (model, P,

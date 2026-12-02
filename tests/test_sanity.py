@@ -201,15 +201,15 @@ def test_typical_seed_and_explain_forecasts(tmp_path):
     assert typical_seed(csv, model="m") == 2            # mean 0.4125 -> series 2 (0.5)
     naive = batchify(seasonal_naive, P)
     q3 = lambda b, h: np.repeat(naive(b, h)[..., None], 3, axis=-1)     # (n, h, 3)
-    explain_forecasts({"a": q3}, seed=7, out=str(tmp_path / "e1.npz"))
-    explain_forecasts({"b": q3}, seed=7, out=str(tmp_path / "e2.npz"))
+    explain_forecasts({"a": q3}, seeds=[7, 21], out=str(tmp_path / "e1.npz"))
+    explain_forecasts({"b": q3}, seeds=[7], out=str(tmp_path / "e2.npz"))
     data = load_explain([tmp_path / "e1.npz", tmp_path / "e2.npz"])
-    assert data["seed"] == 7 and data["a__clean"].shape == (P, 3) and "b__off5" in data
+    assert data["s7__a__clean"].shape == (P, 3) and "s21__a__off5" in data and "s7__b__off5" in data
     # seasonal naive copies the last period: echo 1 at offset P/5
     from echo.plots import explain_setup
     _, twins, _ = explain_setup(7)
     tw = twins[5]
-    d = (data["a__off5"][:, 1] - data["a__clean"][:, 1]) / tw.inj[0]
+    d = (data["s7__a__off5"][:, 1] - data["s7__a__clean"][:, 1]) / tw.inj[0]
     assert d[tw.lo:tw.hi].mean() == pytest.approx(1.0)
 
 

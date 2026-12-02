@@ -626,6 +626,20 @@ def typical_seed(csv="results/grid2.csv", model="chronos_bolt_small", period=24,
     return int(g.loc[(g["echo"] - g["echo"].mean()).abs().idxmin(), "series"])
 
 
+def typical_seed_gap(period=24, models=(("chronos_bolt_small", "results/persist_series.csv"),
+                                        ("moirai_2_small", "results/persist_series_moirai.csv"))):
+    """The series for the gap figure: one series for all models, the one that minimizes
+    the sum of |echo_phase − mean over the 100 series| over the 4 gaps and the models."""
+    import pandas as pd
+    parts = []
+    for m, csv in models:
+        p = pd.read_csv(csv)
+        parts.append(p[(p["model"] == m) & (p["test"] == "distance") & (p["period"] == period)])
+    p = pd.concat(parts)
+    dev = (p["echo_phase"] - p.groupby(["model", "gap"])["echo_phase"].transform("mean")).abs()
+    return int(dev.groupby(p["series"]).sum().idxmin())
+
+
 def explain_setup(seed, period=24, amp=5, frac=0.5, n_periods_ctx=8):
     """The series and anomalies shown in the explanatory figures (k = 1).
 
@@ -644,20 +658,21 @@ def explain_setup(seed, period=24, amp=5, frac=0.5, n_periods_ctx=8):
     return clean, twins, gaps
 
 
-def explain_forecasts(forecasters: dict[str, Forecaster], seed, period=24, amp=5, out=None):
-    """Forecasts of the clean twin and of every anomalous twin, one batch per model.
+def explain_forecasts(forecasters: dict[str, Forecaster], seeds, period=24, amp=5, out=None):
+    """Forecasts of the clean twin and of every anomalous twin, one batch per model and seed.
 
-    Saved to `out` (.npz): keys "<model>__clean" and "<model>__off<offset>", each
-    (horizon, 3) = q0.1, median, q0.9; plus seed / period / amp, checked on load."""
-    clean, twins, _ = explain_setup(seed, period, amp)
-    offs = list(twins)
-    batch = np.stack([clean] + [twins[o].anom[0] for o in offs])
-    arrays = dict(seed=seed, period=period, amp=amp)
-    for name, f in forecasters.items():
-        fc = np.asarray(f(batch, period))
-        arrays[f"{name}__clean"] = fc[0]
-        for i, o in enumerate(offs):
-            arrays[f"{name}__off{o}"] = fc[i + 1]
+    Saved to `out` (.npz): keys "s<seed>__<model>__clean" and "s<seed>__<model>__off<offset>",
+    each (horizon, 3) = q0.1, median, q0.9; plus period / amp, checked on load."""
+    arrays = dict(period=period, amp=amp)
+    for seed in seeds:
+        clean, twins, _ = explain_setup(seed, period, amp)
+        offs = list(twins)
+        batch = np.stack([clean] + [twins[o].anom[0] for o in offs])
+        for name, f in forecasters.items():
+            fc = np.asarray(f(batch, period))
+            arrays[f"s{seed}__{name}__clean"] = fc[0]
+            for i, o in enumerate(offs):
+                arrays[f"s{seed}__{name}__off{o}"] = fc[i + 1]
     if out:
         import os
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
@@ -671,7 +686,7 @@ def load_explain(paths):
     for p in paths:
         with np.load(p) as z:
             for key in z.files:
-                if key in ("seed", "period", "amp") and key in data:
+                if key in ("period", "amp") and key in data:
                     assert data[key] == z[key].item(), f"{p}: different {key}"
                 data[key] = z[key].item() if z[key].ndim == 0 else z[key]
     return data
@@ -735,7 +750,7 @@ def _mean_echo(csv, model, period, **where):
     return g[col].mean() if len(g) else None
 
 
-def plot_explain_echo(data, models=("chronos_bolt_small", "moirai_2_small", "tirex"),
+def plot_explain_echo(data, seed, models=("chronos_bolt_small", "moirai_2_small", "tirex"),
                       out="figures/explain/explain_echo.png"):
     """Figure 1: one series, one column per model; bottom: d(h) and the echo (its mean
     over the phase window), compared with the mean of the 100 series in grid2.csv."""
@@ -744,7 +759,7 @@ def plot_explain_echo(data, models=("chronos_bolt_small", "moirai_2_small", "tir
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    seed, P, amp = data["seed"], data["period"], data["amp"]
+    P, amp = data["period"], data["amp"]
     clean, twins, _ = explain_setup(seed, P, amp)
     off = proportional_configs(P, [("burst", 0.5)])[0].offset
     tw = twins[off]
@@ -753,7 +768,7 @@ def plot_explain_echo(data, models=("chronos_bolt_small", "moirai_2_small", "tir
     fig, axes = plt.subplots(2, len(models), figsize=(4.6 * len(models), 6.2), sharex=True,
                              sharey="row", gridspec_kw=dict(height_ratios=[2.3, 1]))
     for c, m in enumerate(models):
-        fc_c, fc_a = data[f"{m}__clean"][:, 1], data[f"{m}__off{off}"][:, 1]
+        fc_c, fc_a = data[f"s{seed}__{m}__clean"][:, 1], data[f"s{seed}__{m}__off{off}"][:, 1]
         ax, ax2 = axes[0, c], axes[1, c]
         _explain_view(ax, clean, tw, fc_c, fc_a, P, x0)
         e = echo_ratio(fc_a, fc_c, tw.lo, tw.hi, tw.inj[0])[0]
@@ -795,19 +810,20 @@ def plot_explain_echo(data, models=("chronos_bolt_small", "moirai_2_small", "tir
                     xytext=(0, 3), textcoords="offset points", ha="center", fontsize=8,
                     color=C_MUTED)
     axes[1, 0].set_ylim(min(-0.3, axes[1, 0].get_ylim()[0]), max(1.35, axes[1, 0].get_ylim()[1]))
-    fig.suptitle(f"How the echo is measured: one typical series (seed {seed}), P = {P}, "
+    fig.suptitle(f"How the echo is measured: one typical series (seed {seed}: its Bolt small "
+                 f"echo is the closest to the mean of 100)\nP = {P}, "
                  f"burst P/2 at {amp:g}σ one period before the origin (k = 1)",
                  fontsize=11, color=C_INK, x=0.01, ha="left")
     _explain_legend(fig, [((plt.Line2D([], [], color=C_INK, lw=2, marker="o", ms=3)),
                            "d(h) = Δ forecast / injected deviation")])
-    fig.tight_layout(rect=(0, 0.07, 1, 0.96))
+    fig.tight_layout(rect=(0, 0.07, 1, 0.93))
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fig.savefig(out, dpi=150)
     plt.close(fig)
     return out
 
 
-def plot_explain_gap(data, models=("chronos_bolt_small", "moirai_2_small"),
+def plot_explain_gap(data, seed, models=("chronos_bolt_small", "moirai_2_small"),
                      out="figures/explain/explain_gap.png"):
     """Figure 2: the same series, the burst moved so that gap = 0, P/8, P/4, P/2 steps
     remain between its end and the forecast origin; rows = gaps, columns = models.
@@ -818,12 +834,12 @@ def plot_explain_gap(data, models=("chronos_bolt_small", "moirai_2_small"),
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    seed, P, amp = data["seed"], data["period"], data["amp"]
+    P, amp = data["period"], data["amp"]
     clean, twins, gaps = explain_setup(seed, P, amp)
     C = len(clean)
     L = P // 2
     x0 = C - 2 * P
-    names = {0: "0", P // 8: "P/8", P // 4: "P/4", P // 2: "P/2"}
+    names = {0: "", P // 8: " (P/8)", P // 4: " (P/4)", P // 2: " (P/2)"}
     fig, axes = plt.subplots(len(gaps), len(models), figsize=(6.2 * len(models), 2.9 * len(gaps)),
                              sharex=True, sharey=True, squeeze=False)
     for r, gap in enumerate(gaps):
@@ -831,14 +847,14 @@ def plot_explain_gap(data, models=("chronos_bolt_small", "moirai_2_small"),
         tw = twins[off]
         for c, m in enumerate(models):
             ax = axes[r, c]
-            fc_c, fc_a = data[f"{m}__clean"][:, 1], data[f"{m}__off{off}"][:, 1]
+            fc_c, fc_a = data[f"s{seed}__{m}__clean"][:, 1], data[f"s{seed}__{m}__off{off}"][:, 1]
             _explain_view(ax, clean, tw, fc_c, fc_a, P, x0)
             d = (fc_a - fc_c) / tw.inj[0]
             e_phase, e_start = d[off:off + L].mean(), d[:L].mean()
             sfx = "" if m == "chronos_bolt_small" else "_moirai" if m == "moirai_2_small" else None
             mean = None if sfx is None else _mean_echo(f"results/persist_series{sfx}.csv", m, P,
                                                        test="distance", gap=gap)
-            title = (f"{TSFM_STYLE.get(m, (m,))[0]}, gap = {gap} ({names[gap]})\n"
+            title = (f"{TSFM_STYLE.get(m, (m,))[0]}, gap = {gap}{names[gap]}\n"
                      f"echo in the phase window {_f2(e_phase)}")
             if mean is not None:
                 title += f" (mean of 100 series: {_f2(mean)})"
@@ -859,8 +875,11 @@ def plot_explain_gap(data, models=("chronos_bolt_small", "moirai_2_small"),
     fig.suptitle(f"Phase copying or persistence? The same series (seed {seed}, P = {P}), "
                  f"burst P/2 at {amp:g}σ, moved closer to the forecast origin",
                  fontsize=11, color=C_INK, x=0.01, ha="left")
+    fig.text(0.01, 0.951, f"Series {seed} was chosen by a rule fixed in advance: the one series (same for "
+             "both models) that minimizes the sum of |echo − mean of 100 series| over the 4 gaps "
+             "and the 2 models.", fontsize=8.5, color=C_MUTED)
     _explain_legend(fig)
-    fig.tight_layout(rect=(0, 0.05, 1, 0.97))
+    fig.tight_layout(rect=(0, 0.05, 1, 0.945))
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fig.savefig(out, dpi=150)
     plt.close(fig)

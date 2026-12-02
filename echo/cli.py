@@ -13,7 +13,7 @@ from .masking import h3_summary, h3_test, mask_cost_test
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
                     plot_explain_gap, plot_main, plot_one, plot_persistence, plot_plausibility,
-                    typical_seed)
+                    typical_seed, typical_seed_gap)
 
 EXAMPLES = """examples:
   python echo_poc.py                          baselines only
@@ -167,21 +167,24 @@ def main(argv=None):
         # Moirai runs only in .venv-moirai: there, only its forecasts are saved;
         # the figures are drawn from .venv once all models' npz files exist
         import glob
+        # two typical series, each chosen by a fixed rule: echo figure (grid2.csv, Bolt small)
+        # and gap figure (persist_series*.csv, Bolt small + Moirai); --seed overrides both
         P = a.period
-        seed = typical_seed(period=P) if a.seed is None else a.seed
+        seed_echo = typical_seed(period=P) if a.seed is None else a.seed
+        seed_gap = typical_seed_gap(period=P) if a.seed is None else a.seed
         if tsfm:
             out = f"results/explain{a.suffix}.npz"
-            explain_forecasts(tsfm, seed, period=P, out=out)
-            print(f"seed {seed}: forecasts saved to {out}")
+            explain_forecasts(tsfm, sorted({seed_echo, seed_gap}), period=P, out=out)
+            print(f"seeds {seed_echo} (echo), {seed_gap} (gap): forecasts saved to {out}")
         data = load_explain(sorted(glob.glob("results/explain*.npz")))
-        assert data.get("seed", seed) == seed, "the npz files were made with another seed"
-        for plot, models in ((plot_explain_echo, ("chronos_bolt_small", "moirai_2_small", "tirex")),
-                             (plot_explain_gap, ("chronos_bolt_small", "moirai_2_small"))):
-            missing = [m for m in models if f"{m}__clean" not in data]
+        for plot, seed, models in (
+                (plot_explain_echo, seed_echo, ("chronos_bolt_small", "moirai_2_small", "tirex")),
+                (plot_explain_gap, seed_gap, ("chronos_bolt_small", "moirai_2_small"))):
+            missing = [m for m in models if f"s{seed}__{m}__clean" not in data]
             if missing:
-                print(f"{plot.__name__}: not drawn, no forecasts yet for {missing}")
+                print(f"{plot.__name__}: not drawn, no forecasts for seed {seed} yet: {missing}")
             else:
-                print("saved:", plot(data, models))
+                print("saved:", plot(data, seed, models))
         sys.exit(0)
 
     if a.grid:
