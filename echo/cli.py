@@ -10,7 +10,7 @@ from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
 from .grid import add_exceedance, run, summarize
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
-from .recurrence import h4_gate, h4_summary, h4_test, h4_verdict
+from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
                     plot_explain_gap, plot_main, plot_one, plot_persistence, plot_plausibility,
@@ -72,6 +72,9 @@ def parse_args(argv=None):
     run_.add_argument("--h4", action="store_true",
                       help="H4: anomaly repeated in the last m periods x remedy -> results/h4{suffix}.csv, "
                            "then gate + summary + figure from all results/h4*.csv (baselines only without --suffix)")
+    run_.add_argument("--h4-interp", action="store_true",
+                      help="exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 "
+                           "-> results/explore_h4_interp*.csv")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",
                       help="explanatory figures (figures/explain/): forecasts of the given models are "
@@ -211,6 +214,22 @@ def main(argv=None):
                 print(f"{plot.__name__}: not drawn, no forecasts for seed {seed} yet: {missing}")
             else:
                 print("saved:", plot(data, seed, models))
+        sys.exit(0)
+
+    if a.h4_interp:
+        # exploratory, added after the H4 results: is the nan_mask loss of TimesFM / Moirai
+        # due to the filling (straight line / mean) or to the model? Same filling, native-NaN models
+        import os
+        import pandas as pd
+        df = pd.DataFrame(h4_test(tsfm, ms=(1, 8), remedies=("untreated", "interp"), n_series=a.n,
+                                  baselines=False))
+        os.makedirs("results", exist_ok=True)
+        df.to_csv("results/explore_h4_interp.csv", index=False)
+        summ = explore_interp_summary(df)
+        summ.to_csv("results/explore_h4_interp_summary.csv", index=False)
+        print("saved: results/explore_h4_interp.csv, results/explore_h4_interp_summary.csv")
+        print(summ[["model", "period", "E1", "E1_lo", "E1_hi", "E8", "ratio8", "ratio8_lo", "ratio8_hi"]]
+              .round(3).to_string(index=False))
         sys.exit(0)
 
     if a.h4:

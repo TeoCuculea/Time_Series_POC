@@ -203,3 +203,41 @@ and mean rows without a median: 0.02; parroting at m = 8: ≥ 0.9) and the per-s
 identity checks against grid2 / h3 do not change.
 
 **The decision rule F / K (section 5) does NOT change.**
+
+## Exploratory, added after the H4 results, not pre-registered — 2 Dec 2026
+
+**Question:** nan_mask kept the pattern for the 5 models that receive NaN natively (K ratio
+0.92–1.00), but not for TimesFM (0.54 / 0.74) and Moirai (0.61 / 0.14). These two fill the
+gap themselves: TimesFM with a straight line, Moirai with the causal mean. Is the loss due
+to the **filling** or to the **model**?
+
+**Test:**
+- the 5 native-NaN models (Bolt small, Bolt base, Chronos-2, TiRex, Chronos T5);
+- the remedy `interp`: our linear interpolation on the most recent occurrence, the same
+  straight line TimesFM draws inside;
+- m = 1 and m = 8, P = 24 and 48, 100 series;
+- reported: E1(interp), and E8(interp) / E8(untreated) with a paired bootstrap 95% CI.
+
+Command: `--h4-interp --tsfm small,base,c2,tirex,t5` → `results/explore_h4_interp*.csv`.
+Descriptive only: **no decision rule.**
+
+**Results (2 Dec 2026, `results/explore_h4_interp_summary.csv`):**
+
+| model | P | E1(interp) [95% CI] | E8(interp) / E8(untreated) [95% CI] | with nan_mask (H4) |
+|---|---|---|---|---|
+| Chronos-Bolt small | 24 / 48 | 0.02 [−0.01; 0.05] / 0.03 [0.00; 0.06] | 0.74 [0.72; 0.76] / 0.26 [0.20; 0.32] | 0.98 / 0.92 |
+| Chronos-Bolt base | 24 / 48 | 0.05 [0.02; 0.08] / 0.05 [0.02; 0.09] | 0.72 [0.69; 0.74] / 0.41 [0.35; 0.47] | 0.97 / 0.96 |
+| Chronos-2 | 24 / 48 | 0.03 [0.01; 0.06] / 0.02 [−0.03; 0.06] | 0.25 [0.17; 0.32] / 0.17 [0.08; 0.27] | 0.99 / 0.99 |
+| TiRex | 24 / 48 | −0.01 [−0.03; 0.01] / 0.14 [0.08; 0.21] | 0.84 [0.82; 0.87] / 0.05 [−0.03; 0.13] | 0.98 / 1.00 |
+| Chronos T5 small | 24 / 48 | 0.02 [−0.01; 0.04] / 0.01 [−0.01; 0.03] | 0.62 [0.54; 0.70] / 0.85 [0.81; 0.89] | 1.00 / 0.99 |
+
+**Reading:**
+- With the same straight-line filling that TimesFM does inside, the five native-NaN models
+  also lose a large part of the recurrent pattern (ratio 0.05–0.85, instead of 0.92–1.00
+  with NaN).
+- The loss of TimesFM (0.54 / 0.74) is therefore consistent with the filling, not with the
+  model. The filling replaces the most recent occurrence by a line, so the model sees a
+  pattern that skips one period. With NaN, the model knows the value is missing and uses
+  the other 7 occurrences.
+- For Moirai (causal mean, not a line) this test is indirect.
+- Descriptive only; not part of the pre-registered verdict.

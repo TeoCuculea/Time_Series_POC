@@ -213,3 +213,17 @@ def h4_verdict(summ, remedy):
     fails = int((counted.K == False).sum())                 # noqa: E712
     verdict = "destroys" if fails >= len(counted) / 2 else "keeps"
     return f"{verdict} the good pattern (K fails in {fails} of {len(counted)} cells)", counted, listed
+
+
+# ---------------------------------------------------------------- exploratory (not pre-registered)
+
+NATIVE_NAN_KEYS = "small,base,c2,tirex,t5"    # the 5 models that receive NaN natively
+
+
+def explore_interp_summary(df):
+    """Exploratory, added after the H4 results (docs/H4_design.md): our linear interpolation
+    on the most recent occurrence, m = 1 and 8. Per model × P: E1(interp), E8 and
+    E8(interp) / E8(untreated), with 95% CI; no decision rule (the F / K columns are dropped)."""
+    s = h4_summary(df)
+    s = s[s.remedy == "interp"].drop(columns=["F", "K_applies", "K"])
+    return s.reset_index(drop=True)
