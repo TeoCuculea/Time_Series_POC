@@ -10,7 +10,7 @@ from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
 from .grid import add_exceedance, run, summarize
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
-from .plausibility import plausibility_summary, plausibility_test
+from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import plot_by_length, plot_exceed, plot_main, plot_one, plot_persistence, plot_plausibility
 
 EXAMPLES = """examples:
@@ -20,6 +20,7 @@ EXAMPLES = """examples:
   python echo_poc.py --plot --chronos small --kind burst --amp 3 --seed 3
   python echo_poc.py --grid --chronos         grid P=24 and 48 -> results/grid.csv
   python echo_poc.py --main                   main figure from results/grid.csv
+  python echo_poc.py --summaries              bootstrap summaries from the per-series CSVs
   python echo_poc.py --grid2 --chronos --n 100  proportional anomalies + uncertainty
   python echo_poc.py --grid2 --tsfm --n 100     same, with the 5 base TSFMs
   python echo_poc.py --plot --chronos c2 --only chronos_2 --period 48 --kind burst --len 0.5
@@ -36,6 +37,9 @@ def parse_args(argv=None):
     cmd.add_argument("--main", action="store_true", help="echo figure with CIs from results/grid.csv")
     cmd.add_argument("--main2", action="store_true", help="figures by anomaly length from results/grid2.csv")
     cmd.add_argument("--exceed", action="store_true", help="interval exceedance from results/grid2.csv")
+    cmd.add_argument("--summaries", action="store_true",
+                     help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2 "
+                          "from the per-series CSVs (with --suffix: e.g. h3_moirai.csv)")
     run_ = p.add_argument_group("commands (run models)")
     run_.add_argument("--grid", action="store_true", help="old grid: fixed lengths -> results/grid.csv")
     run_.add_argument("--grid2", action="store_true", help="anomalies proportional to P -> results/grid2.csv")
@@ -107,6 +111,24 @@ def main(argv=None):
         df.to_csv("results/grid2_exceed.csv", index=False)
         print("saved: results/grid2_exceed.csv")
         print("saved:", plot_exceed(df))
+        sys.exit(0)
+
+    if a.summaries:
+        # the bootstrap summaries, rebuilt from the per-series CSVs (no models)
+        import os
+        import pandas as pd
+        h3 = f"results/h3{a.suffix}.csv"
+        if os.path.exists(h3):
+            h3_summary(pd.read_csv(h3)).to_csv(f"results/h3_summary{a.suffix}.csv", index=False)
+            print(f"saved: results/h3_summary{a.suffix}.csv")
+        pl = f"results/plausibility{a.suffix}.csv"
+        if os.path.exists(pl):
+            df = pd.read_csv(pl)
+            summ, excl = plausibility_summary(df)
+            summ.to_csv(f"results/plausibility_summary{a.suffix}.csv", index=False)
+            excl.to_csv(f"results/plausibility_excluded{a.suffix}.csv", index=False)
+            position_r2(upward_rows(df)).to_csv(f"results/plaus_position_r2{a.suffix}.csv", index=False)
+            print(f"saved: results/plausibility_summary / _excluded / plaus_position_r2{a.suffix}.csv")
         sys.exit(0)
 
     def baselines(P):

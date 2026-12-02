@@ -3,9 +3,9 @@
 import numpy as np
 
 from .data import inject, layout, make_series
-from .metrics import bootstrap_ci, echo_ratio, split_q
+from .metrics import echo_ratio, mean_ci_table, split_q
 from .models import Forecaster
-from .plausibility import AMP_BINS, position_r2
+from .plausibility import AMP_BINS, position_r2, upward_rows
 
 
 # Colours from the validated palette (blue / orange are distinguishable for
@@ -142,12 +142,7 @@ def plot_main(csv="results/grid.csv", k=1, metric="echo", out=None):
     # [A] Data: mean and CI per (model, period, kind, amplitude) at the chosen k
     df = pd.read_csv(csv)
     df = df[df["k"] == k]
-    rows = []
-    for (model, P, kind, amp), g in df.groupby(["model", "period", "kind", "amp"]):
-        lo, hi = bootstrap_ci(g[metric].values)
-        rows.append(dict(model=model, period=P, kind=kind, amp=amp, k=k,
-                         mean=g[metric].mean(), ci_lo=lo, ci_hi=hi, n=len(g)))
-    tab = pd.DataFrame(rows)
+    tab = mean_ci_table(df, ["model", "period", "kind", "amp", "k"], metric).drop(columns="metric")
 
     periods = sorted(tab["period"].unique())
     kinds = [kd for kd in ("burst", "spike") if kd in set(tab["kind"])]
@@ -259,19 +254,7 @@ def plot_by_length(csv="results/grid2.csv", k=1, metric="echo", out=None):
     periods, amps = sorted(df["period"].unique()), sorted(df["amp"].unique())
 
     # [A] Mean and CI per (model, P, amp, cfg); for ratios we work on the log scale
-    rows = []
-    for (model, P, amp, cfg), g in df.groupby(["model", "period", "amp", "cfg"]):
-        x = g[metric].dropna().values
-        if not len(x):
-            continue                       # baselines have no interval
-        if is_ratio:
-            lo, hi = bootstrap_ci(np.log(x))
-            m, lo, hi = np.exp(np.log(x).mean()), np.exp(lo), np.exp(hi)
-        else:
-            (lo, hi), m = bootstrap_ci(x), x.mean()
-        rows.append(dict(model=model, period=P, amp=amp, cfg=cfg, k=k,
-                         metric=metric, mean=m, ci_lo=lo, ci_hi=hi, n=len(x)))
-    tab = pd.DataFrame(rows)
+    tab = mean_ci_table(df, ["model", "period", "amp", "cfg", "k"], metric, geometric=is_ratio)
 
     names = [m for m in TSFM_STYLE if m in set(tab["model"])]
     if not (is_ratio or is_abs):
@@ -525,7 +508,7 @@ def plot_dose_abs(df, out="figures/plaus_dose_abs.png", bins=AMP_BINS, min_n=10)
     import pandas as pd
     from matplotlib.ticker import NullLocator
 
-    up = df[(df["direction"] > 0) & (df["amp"] >= bins[0]) & np.isfinite(df["echo"])].copy()
+    up = upward_rows(df, bins)
     up["bin"] = pd.cut(up["amp"], bins)
     r2 = position_r2(up, bins)
     models = [m for m in TSFM_STYLE if m in set(up["model"])]

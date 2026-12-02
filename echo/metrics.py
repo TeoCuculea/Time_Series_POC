@@ -57,17 +57,57 @@ def split_q(fc):
     return fc, None, None
 
 
+def group_seed(*key):
+    """Bootstrap seed of one group, computed from the group's key (model, P, amp, ...).
+
+    The same group always gets the same seed, whatever the order of the groups
+    or of the rows. Numbers are normalized first (np.int64(24) -> 24, 5.0 -> 5),
+    so int / float columns give the same seed."""
+    import zlib
+    parts = []
+    for v in key:
+        v = v.item() if hasattr(v, "item") else v
+        if isinstance(v, float) and v.is_integer():
+            v = int(v)
+        parts.append(str(v))
+    return zlib.crc32("|".join(parts).encode("utf-8"))
+
+
 def bootstrap_ci(x, n_boot=5000, level=0.95, seed=0):
     """Percentile confidence interval for the mean of x.
 
     Resamples n values from x with replacement n_boot times, computes the mean
-    each time and takes the 2.5% / 97.5% quantiles of these means."""
+    each time and takes the 2.5% / 97.5% quantiles of these means.
+    seed: use group_seed(...) and pass x sorted by series, so that the interval
+    depends only on the group."""
     x = np.asarray(x, dtype=float)
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(x), size=(n_boot, len(x)))
     means = x[idx].mean(axis=1)
     a = (1 - level) / 2
     return np.quantile(means, a), np.quantile(means, 1 - a)
+
+
+def mean_ci_table(df, keys, metric, geometric=False):
+    """Mean + bootstrap CI of `metric` for every group of `keys` (one row per group).
+
+    Rows sorted by series inside each group; seed = group_seed(*group, metric).
+    geometric=True: geometric mean and CI on the log scale (for width ratios).
+    Columns: keys, metric, mean, ci_lo, ci_hi, n."""
+    import pandas as pd
+    rows = []
+    for key, g in df.groupby(keys):
+        x = g.sort_values("series")[metric].dropna().values
+        if not len(x):
+            continue                       # e.g. baselines have no interval
+        seed = group_seed(*key, metric)
+        if geometric:
+            lo, hi = bootstrap_ci(np.log(x), seed=seed)
+            m, lo, hi = np.exp(np.log(x).mean()), np.exp(lo), np.exp(hi)
+        else:
+            (lo, hi), m = bootstrap_ci(x, seed=seed), x.mean()
+        rows.append(dict(zip(keys, key), metric=metric, mean=m, ci_lo=lo, ci_hi=hi, n=len(x)))
+    return pd.DataFrame(rows)
 
 
 def exceedance(clean_ctx, anom_ctx, start, L):

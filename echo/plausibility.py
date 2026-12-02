@@ -3,7 +3,7 @@
 import numpy as np
 
 from .data import layout, make_series, make_twins, proportional_configs
-from .metrics import echo_ratio, exceedance, split_q, width_change
+from .metrics import echo_ratio, exceedance, group_seed, split_q, width_change
 from .models import Forecaster
 
 
@@ -108,7 +108,7 @@ def plausibility_test(forecasters: dict[str, Forecaster], periods=(24, 48), n_po
     return rows
 
 
-def plausibility_summary(df, min_amp=0.5, n_boot=2000, seed=0):
+def plausibility_summary(df, min_amp=0.5, n_boot=2000):
     """The contrasts from the decision rule, per (model, P, position label).
 
     Excludes series whose "in range" amplitude is < min_amp σ (a_in for the
@@ -116,11 +116,12 @@ def plausibility_summary(df, min_amp=0.5, n_boot=2000, seed=0):
       in_out    : echo(in_range) − echo(out_range), plus the same difference on shift_sigma
       drop      : same for drop_in − drop_out
       kink      : [echo(0.95) − echo(1.25)] − [echo(0.5) − echo(0.75)]  (drop at the threshold)
-    All on paired data (same series), 95% bootstrap CI."""
+    All on paired data (same series, in series order), 95% bootstrap CI with
+    seed = group_seed(model, P, label, contrast)."""
     import pandas as pd
-    rng = np.random.default_rng(seed)
 
-    def ci(x):
+    def ci(x, key):
+        rng = np.random.default_rng(group_seed(*key))
         idx = rng.integers(0, len(x), size=(n_boot, len(x)))
         m = x[idx].mean(axis=1)
         return x.mean(), np.quantile(m, 0.025), np.quantile(m, 0.975)
@@ -145,7 +146,7 @@ def plausibility_summary(df, min_amp=0.5, n_boot=2000, seed=0):
                           ("drop_in_out_shift", (s["drop_in"] - s["drop_out"]).dropna().values)]
         for cname, x in contrasts:
             if len(x) >= 5:
-                mean, lo, hi = ci(np.asarray(x, dtype=float))
+                mean, lo, hi = ci(np.asarray(x, dtype=float), (m, P, lab, cname))
                 out.append(dict(model=m, period=P, label=lab, contrast=cname, n=len(x),
                                 mean=mean, ci_lo=lo, ci_hi=hi))
     # how many series were excluded: does not depend on the model, so we take a single model
@@ -160,6 +161,14 @@ def plausibility_summary(df, min_amp=0.5, n_boot=2000, seed=0):
 AMP_BINS = (0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 10.0)
 
 
+def upward_rows(df, bins=AMP_BINS):
+    """Upward bursts of plausibility.csv with a finite echo and an amplitude inside
+    the bins (bins[0], bins[-1]] (used by position_r2 and the dose figure)."""
+    amp = df["amp"]
+    return df[(df["direction"] > 0) & (amp > bins[0]) & (amp <= bins[-1])
+              & np.isfinite(df["echo"])].copy()
+
+
 def position_r2(df, bins=AMP_BINS):
     """How much does position (trough/slope/peak) explain AFTER we already know the amplitude?
 
@@ -167,9 +176,12 @@ def position_r2(df, bins=AMP_BINS):
       R² amplitude            : echo ~ amplitude bin (0/1 variables)
       R² amplitude + position : same, plus the position label
     Small ΔR² = the curves overlap: the echo depends on size, not on the range.
-    (r2_amp_pos = R² amplitude + position.)"""
+    (r2_amp_pos = R² amplitude + position.) Rows outside the bins are dropped:
+    without a bin they would have no intercept, and R² would then depend on
+    which label is the reference (i.e. on the label names)."""
     import pandas as pd
     out = []
+    df = df[(df["amp"] > bins[0]) & (df["amp"] <= bins[-1])]
     for (m, P), g in df.groupby(["model", "period"]):
         b = pd.cut(g["amp"], bins).astype(str)
         X1 = pd.get_dummies(b, dtype=float)

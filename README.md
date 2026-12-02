@@ -71,6 +71,11 @@ without a model work only on CSVs and need no GPU.
 | `--maskcost --tsfm` | cost of a false alarm (3 ways of filling the gap) | `results/mask_cost.csv` |
 | `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/exceed_echo.png` |
 | `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plaus_*` |
+| `--summaries [--suffix _moirai]` | bootstrap summaries rebuilt from the per-series CSVs | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv` |
+
+Bootstrap CIs: every group gets its own seed, computed from its key (model, P,
+amplitude, k, variant / label, metric), and its rows are sorted by series, so a
+CI does not depend on the order of rows or groups.
 
 ## Log — 22 November 2026
 
@@ -158,6 +163,15 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     samples was lowered to 600 (1500 overflowed the 16 GB GPU on 100-series
     batches). New option `--suffix` keeps earlier results when re-running
     `--persist` / `--h3` / `--plaus` / `--maskcost` for one model.
+
+14. **English names, bootstrap seed per group** (2 Dec 2026). The CSV labels and
+    columns were renamed to English (`scripts/migrate_names_en.py`, numbers
+    unchanged). The bootstrap summaries now use one seed per group, derived
+    from the group key, instead of one random stream shared in visiting order:
+    all means are unchanged, the CI bounds moved by at most 0.01–0.03 on the
+    echo scale (sampling noise of the bootstrap). `position_r2` now drops the 25
+    rows (of 69,070) beyond the last amplitude bin, which made R² depend on the
+    label names; ΔR² stays 0.004–0.07.
 
 ## The hypotheses, where we stand
 
