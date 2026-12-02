@@ -100,3 +100,38 @@ def add_exceedance(df, n_periods_ctx=8):
                          exceed_frac=ef, exceed_max=em))
     # LEFT JOIN on the keys: every row of df (all models) gets the values of its series
     return df.merge(pd.DataFrame(rows), on=keys, how="left")
+
+
+def parrot_agreement(df, parrots=("context_parrot", "parrot_fullP"), len_fracs=(0.5, 1.0), amp=5, k=1,
+                     n_boot=5000):
+    """Does a TSFM copy on the same series as context parroting? (grid2.csv, burst, CPU only)
+
+    Per TSFM × parroting variant × P × length: Spearman ρ between the two echoes, series by
+    series, with a paired bootstrap 95% CI (seed = group_seed of the group); n_high = series
+    with model echo > 0.5; share_parrot_high = of these, the share with parroting echo > 0.5;
+    base_parrot_high = the same share over all series (what chance alone would give)."""
+    import pandas as pd
+    from .metrics import group_seed
+    g = df[(df["kind"] == "burst") & df["len_frac"].isin(len_fracs) & (df["amp"] == amp) & (df["k"] == k)]
+    wide = g.pivot_table(index=["period", "len_frac", "series"], columns="model", values="echo")
+    tsfms = [m for m in wide.columns if m not in parrots and not m.startswith("seasonal_")]
+    rows = []
+    for (P, lf), w in wide.groupby(level=["period", "len_frac"]):
+        for m in tsfms:
+            for q in parrots:
+                x, y = w[m].values, w[q].values
+                rx, ry = pd.Series(x).rank().values, pd.Series(y).rank().values
+                rho = np.corrcoef(rx, ry)[0, 1]
+                rng = np.random.default_rng(group_seed(m, q, P, lf))
+                boots = []
+                for _ in range(n_boot):
+                    i = rng.integers(0, len(x), len(x))
+                    bx, by = pd.Series(x[i]).rank().values, pd.Series(y[i]).rank().values
+                    boots.append(np.corrcoef(bx, by)[0, 1] if bx.std() and by.std() else np.nan)
+                high = x > 0.5
+                rows.append(dict(model=m, parrot=q, period=P, len_frac=lf, n=len(x), spearman=rho,
+                                 ci_lo=np.nanquantile(boots, 0.025), ci_hi=np.nanquantile(boots, 0.975),
+                                 n_high=int(high.sum()),
+                                 share_parrot_high=(y[high] > 0.5).mean() if high.any() else np.nan,
+                                 base_parrot_high=(y > 0.5).mean()))
+    return pd.DataFrame(rows)

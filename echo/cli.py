@@ -7,7 +7,7 @@ from .data import proportional_configs
 from .baselines import (batchify, context_parrot, context_parrot_fullP, seasonal_mean,
                         seasonal_median, seasonal_naive)
 from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
-from .grid import add_exceedance, run, summarize
+from .grid import add_exceedance, parrot_agreement, run, summarize
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
 from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
@@ -59,6 +59,9 @@ def parse_args(argv=None):
     cmd.add_argument("--main", action="store_true", help="echo figure with CIs from results/grid.csv")
     cmd.add_argument("--main2", action="store_true", help="figures by anomaly length from results/grid2.csv")
     cmd.add_argument("--exceed", action="store_true", help="interval exceedance from results/grid2.csv")
+    cmd.add_argument("--parrotcorr", action="store_true",
+                     help="TSFM echo vs. context parroting echo, series by series (grid2.csv) "
+                          "-> results/parrot_agreement.csv")
     cmd.add_argument("--summaries", action="store_true",
                      help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2 "
                           "from the per-series CSVs (with --suffix: e.g. h3_moirai.csv)")
@@ -143,6 +146,14 @@ def main(argv=None):
         df.to_csv("results/grid2_exceed.csv", index=False)
         print("saved: results/grid2_exceed.csv")
         print("saved:", plot_exceed(df))
+        sys.exit(0)
+
+    if a.parrotcorr:
+        import pandas as pd
+        tab = parrot_agreement(pd.read_csv(a.csv or "results/grid2.csv"))
+        tab.to_csv("results/parrot_agreement.csv", index=False)
+        print("saved: results/parrot_agreement.csv")
+        print(tab.round(3).to_string(index=False))
         sys.exit(0)
 
     if a.summaries:
