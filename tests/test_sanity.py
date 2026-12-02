@@ -186,3 +186,21 @@ def test_cli_options_keep_their_old_meaning():
     assert a.tsfm == "small,c2" and a.plot and a.amp == 3.0 and a.len == 0.5
     with pytest.raises(SystemExit):
         parse_args(["--mai"])        # no abbreviations: --mai is not --main
+
+
+def test_migration_renames_labels_and_keeps_numbers_as_text():
+    """scripts/migrate_names_en.py: header + listed string columns only; idempotent."""
+    import importlib.util
+    import pathlib
+    path = pathlib.Path(__file__).parents[1] / "scripts" / "migrate_names_en.py"
+    spec = importlib.util.spec_from_file_location("migrate_names_en", path)
+    mig = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mig)
+    old = ("model,variant,reducere,echo\r\n"
+           "m,anomalie,,0.1000000000000000055\r\n"
+           "m,masca,0.97,-1e-17\r\n")
+    new, n = mig.migrate_text(old)
+    assert new == ("model,variant,reduction,echo\r\n"
+                   "m,untreated,,0.1000000000000000055\r\n"
+                   "m,nan_mask,0.97,-1e-17\r\n")
+    assert n == 3 and mig.migrate_text(new) == (new, 0)

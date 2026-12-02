@@ -1,4 +1,4 @@
-period,pos,level,up_excluse,drop_excluse,n
+period,pos,level,up_excluded,drop_excluded,n
 24,0,0.0,0,99,100
 24,1,0.21738017407910665,3,96,100
 24,2,0.6026562854240184,44,28,100
