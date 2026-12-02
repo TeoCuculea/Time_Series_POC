@@ -154,3 +154,52 @@ Baselines get `nan_handling` = `seasonal_fill` (naive, parroting) or `nan_aware`
 - Code: new module `echo/recurrence.py` (`h4_test`, `h4_summary`) and the `--h4` option;
   tests for σ constant across occurrences, m = 1 equal to `make_twins`, and the
   theoretical naive / mean values.
+
+## Amendment 1 (before any TSFM run) — 2 Dec 2026
+
+**Cause.** A derivation mistake in the theoretical table (section 4). The rows that
+contain a median were written as if the median of the clean values were exactly the clean
+value. In fact, when some of the periods hold the anomaly, the median is an **order statistic
+of the remaining noise** (sd 0.1), which is biased upward. The gate, run on the baselines
+only (CPU, no TSFM), failed on naive × seasonal_med3 at m = 2 (0.028 / 0.027 vs. "≈ 0 ±
+0.02"); the bias is exactly the one computed below.
+
+**New expected values** for every row with a median, = 0.1 · E[relevant order statistic] /
+injected deviation. The closed form assumes the bump is far above the noise. Expected
+order statistics of standard normals: E[Z(5:7)] = 0.3527, E[Z(4:6)] = 0.2016,
+E[Z(5:6)] = 0.6418, E[max of 4] = 1.0294, E[max of 2] = 1/√π = 0.5642.
+0.1 · mean(1 / injected deviation) = 0.0495 (P = 24), 0.0515 (P = 48).
+
+| row | m | relevant statistic | closed form (P = 24 / 48) | expected (Monte Carlo, P = 24 / 48) |
+|---|---|---|---|---|
+| median × untreated | 1 | mean of ranks 4, 5 of 7 clean | 0.0087 / 0.0091 | 0.0087 / 0.0086 |
+| | 2 | mean of ranks 4, 5 of 6 clean | 0.0209 / 0.0217 | 0.0205 / 0.0204 |
+| | 4 | (max of 4 clean + min of 4 anomalous) / 2: noise terms cancel | 0.5 | 0.5000 / 0.5000 |
+| | 8 | all 8 shifted by the bump | 1 | 1.0000 / 1.0000 |
+| median × nan_mask (7 periods) | 1 | rank 4 of 7 clean | 0 | 0.0000 / 0.0000 |
+| | 2 | rank 4 of 6 clean | 0.0100 / 0.0104 | 0.0099 / 0.0098 |
+| | 4 | max of 4 clean | 0.0510 / 0.0531 | 0.0491 / 0.0489 |
+| | 8 | median of 7 anomalous | 1 | 1.0000 / 1.0000 |
+| median × seasonal_med3 | 1 | median of 3 clean in period 1, then median of 8: symmetric | 0 | 0.0000 / 0.0000 |
+| | 2 | no simple closed form | — | 0.0144 / 0.0143 |
+| | 4 | no simple closed form | — | 0.5046 / 0.5046 |
+| | 8 | all shifted | 1 | 1.0000 / 1.0000 |
+| naive × seasonal_med3 | 1 | median of 3 clean − clean value | 0 | 0.0000 / 0.0000 |
+| | 2 | max of 2 clean − clean value | 0.0280 / 0.0291 | 0.0274 / 0.0272 |
+| | 4, 8 | bump + median of 3 noise − noise | 1 | 1.0000 / 1.0000 |
+
+The Monte Carlo (`median_theory_mc` in `echo/recurrence.py`, seed 0, 4000 draws per series)
+uses no model and none of the H4 code paths:
+- only Gaussian noise (sd 0.1) per period and phase point;
+- the real Hann bump of each of the 100 series (5σ of that series);
+- the remedy written again with plain medians.
+
+It also covers the edges of the window, where the bump is comparable to the noise. That is
+why it is slightly below the closed form for "max of 4" and "max of 2". **The gate uses the
+Monte Carlo values.**
+
+**Tolerance** for these rows: ±0.01 around the expected value. The other tolerances (naive
+and mean rows without a median: 0.02; parroting at m = 8: ≥ 0.9) and the per-series
+identity checks against grid2 / h3 do not change.
+
+**The decision rule F / K (section 5) does NOT change.**
