@@ -120,13 +120,16 @@ THEORY = {
 TOL_THEORY, TOL_MEDIAN = 0.02, 0.01
 
 
-def h4_gate(df, grid2_csv="results/grid2.csv", h3_csv="results/h3.csv", tol_same=1e-6):
+def h4_gate(df, grid2_csv="results/grid2.csv", h3_csv=("results/h3.csv", "results/h3_moirai.csv"),
+            tol_same=1e-6):
     """The gate from the design. Returns a list of (check, ok, detail).
 
     1. baselines within the tolerances of THEORY (0.02) and of the median rows computed
        by median_theory_mc (0.01, Amendment 1); parroting at m = 8 untreated ≥ 0.9;
     2. m = 1 untreated == grid2 (burst P/2, 5σ, k = 1), series by series, every model in both;
-    3. m = 1 nan_mask == h3 (nan_mask, amp 5, k = 1), series by series."""
+    3. m = 1 nan_mask == h3 (nan_mask, amp 5, k = 1), series by series (h3_csv: one file or
+       several, e.g. h3.csv + h3_moirai.csv; missing files are skipped)."""
+    import os
     import pandas as pd
     out = []
     mean = df.groupby(["model", "period", "remedy", "m"])["echo"].mean()
@@ -147,10 +150,12 @@ def h4_gate(df, grid2_csv="results/grid2.csv", h3_csv="results/h3.csv", tol_same
                 v = mean[model, P, "untreated", 8]
                 out.append((f"{model} untreated m=8 P={P}", v >= 0.9, f"{v:.3f} (theory ≥ 0.9)"))
     key = ["model", "period", "series"]
-    for name, csv, sel, how in (
-            ("grid2", grid2_csv, lambda g: g[(g.kind == "burst") & (g.len_frac == 0.5) & (g.amp == 5) & (g.k == 1)], "untreated"),
-            ("h3", h3_csv, lambda g: g[(g.variant == "nan_mask") & (g.amp == 5) & (g.k == 1)], "nan_mask")):
-        ref = sel(pd.read_csv(csv))[key + ["echo"]]
+    h3_files = [h3_csv] if isinstance(h3_csv, str) else list(h3_csv)
+    h3 = pd.concat([pd.read_csv(f) for f in h3_files if os.path.exists(f)])
+    for name, ref_df, sel, how in (
+            ("grid2", pd.read_csv(grid2_csv), lambda g: g[(g.kind == "burst") & (g.len_frac == 0.5) & (g.amp == 5) & (g.k == 1)], "untreated"),
+            ("h3", h3, lambda g: g[(g.variant == "nan_mask") & (g.amp == 5) & (g.k == 1)], "nan_mask")):
+        ref = sel(ref_df)[key + ["echo"]]
         new = df[(df.m == 1) & (df.remedy == how)][key + ["echo"]]
         j = new.merge(ref, on=key, suffixes=("", "_ref"))
         for model, g in j.groupby("model"):
