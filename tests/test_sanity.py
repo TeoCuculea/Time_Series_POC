@@ -293,3 +293,59 @@ def test_migration_renames_labels_and_keeps_numbers_as_text():
                    "m,untreated,,0.1000000000000000055\r\n"
                    "m,nan_mask,0.97,-1e-17\r\n")
     assert n == 3 and mig.migrate_text(new) == (new, 0)
+
+
+def test_repeated_twins_keep_sigma_and_match_make_twins_at_m1():
+    from echo.data import make_twins, make_twins_repeated
+    clean = np.array([make_series(C, P, seed=s) for s in range(3)])
+    starts = [layout(C, P, j, OFF, L)[0] for j in (1, 2, 3, 4)]
+    _, lo, hi = layout(C, P, 1, OFF, L)
+    one = make_twins(clean, starts[0], L, "burst", 5, lo, hi)
+    rep1 = make_twins_repeated(clean, starts[:1], L, "burst", 5, lo, hi)
+    np.testing.assert_array_equal(one.anom, rep1.anom)
+    rep4 = make_twins_repeated(clean, starts, L, "burst", 5, lo, hi)
+    dev = rep4.anom - clean
+    for s in starts[1:]:                      # every occurrence has the same absolute shape
+        np.testing.assert_allclose(dev[:, s:s + L], dev[:, starts[0]:starts[0] + L])
+    np.testing.assert_allclose(rep4.inj, one.inj)
+
+
+def test_fill_nan_seasonal_and_nan_aware_baselines():
+    from echo.baselines import fill_nan_seasonal
+    y = make_series(C, P, seed=0)
+    x = y.copy()
+    x[C - P + 3:C - P + 8] = np.nan
+    f = fill_nan_seasonal(x, P)
+    np.testing.assert_array_equal(f[C - P + 3:C - P + 8], y[C - 2 * P + 3:C - 2 * P + 8])
+    assert not np.isnan(seasonal_mean(x, P, P)).any() and not np.isnan(seasonal_median(x, P, P)).any()
+    np.testing.assert_array_equal(seasonal_mean(y, P, P), seasonal_mean(y.copy(), P, P))
+
+
+def test_h4_baselines_follow_the_theory():
+    """naive: 1,1,1,1 untreated; 0,1,1,1 nan_mask; mean: m/8 untreated (10 series, P=24)."""
+    import pandas as pd
+    from echo.recurrence import h4_test
+    df = pd.DataFrame(h4_test({}, periods=(24,), n_series=10, remedies=("untreated", "nan_mask")))
+    e = df.groupby(["model", "remedy", "m"]).echo.mean()
+    for m in (1, 2, 4, 8):
+        assert e["seasonal_naive", "untreated", m] == pytest.approx(1.0)
+        assert e["seasonal_naive", "nan_mask", m] == pytest.approx(0.0 if m == 1 else 1.0, abs=0.02)
+        assert e["seasonal_mean", "untreated", m] == pytest.approx(m / 8)
+
+
+def test_h4_summary_f_k_and_verdict():
+    import pandas as pd
+    from echo.recurrence import h4_summary, h4_verdict
+    rng = np.random.default_rng(0)
+    rows = []
+    # model "keeps": the remedy removes m=1 and keeps m=8; "breaks": removes both
+    for model, e8_rem in (("keeps", 0.9), ("breaks", 0.1)):
+        for how in ("untreated", "nan_mask"):
+            for m in (1, 2, 4, 8):
+                mu = {1: 0.4 if how == "untreated" else 0.0, 8: 0.9 if how == "untreated" else e8_rem}.get(m, 0.5)
+                rows += [dict(model=model, period=24, remedy=how, m=m, series=i,
+                              echo=mu + 0.02 * rng.standard_normal()) for i in range(30)]
+    s = h4_summary(pd.DataFrame(rows), n_boot=300).set_index(["model", "remedy"])
+    assert s.loc[("keeps", "nan_mask"), "F"] and s.loc[("keeps", "nan_mask"), "K"]
+    assert s.loc[("breaks", "nan_mask"), "F"] and s.loc[("breaks", "nan_mask"), "K"] == False   # noqa: E712
+    assert h4_verdict(s.reset_index(), "nan_mask")[0].startswith("destroys")   # 1 of 2 fails

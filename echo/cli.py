@@ -10,10 +10,11 @@ from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
 from .grid import add_exceedance, run, summarize
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
+from .recurrence import h4_gate, h4_summary, h4_test, h4_verdict
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
                     plot_explain_gap, plot_main, plot_one, plot_persistence, plot_plausibility,
-                    fig_path, plot_dose_abs, typical_seed, typical_seed_gap)
+                    fig_path, plot_dose_abs, plot_h4, typical_seed, typical_seed_gap)
 
 EXAMPLES = """examples:
   python echo_poc.py                          baselines only
@@ -28,6 +29,25 @@ EXAMPLES = """examples:
   python echo_poc.py --plot --chronos c2 --only chronos_2 --period 48 --kind burst --len 0.5
 
 If several commands are given, the first one in the list above runs."""
+
+
+def h4_report():
+    """Gate, summary, verdicts and figure from results/h4.csv + results/h4_<suffix>.csv (no models)."""
+    import glob
+    import pandas as pd
+    files = [f for f in sorted(glob.glob("results/h4*.csv")) if "summary" not in f and "gate" not in f]
+    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    gate = pd.DataFrame(h4_gate(df), columns=["check", "ok", "detail"])
+    gate.to_csv("results/h4_gate.csv", index=False)
+    print(f"gate ({", ".join(files)}): {int(gate.ok.sum())} of {len(gate)} checks pass")
+    for row in gate[~gate.ok].itertuples():
+        print("  FAIL", row.check, "|", row.detail)
+    summ = h4_summary(df)
+    summ.to_csv("results/h4_summary.csv", index=False)
+    print("saved: results/h4_gate.csv, results/h4_summary.csv,", plot_h4(summ))
+    for how in ("nan_mask", "seasonal_med3"):
+        print(f"{how}: {h4_verdict(summ, how)[0]}")
+    return gate, summ
 
 
 def parse_args(argv=None):
@@ -49,6 +69,9 @@ def parse_args(argv=None):
     run_.add_argument("--h3", action="store_true", help="H3: masking / interpolation / imputation (TSFMs)")
     run_.add_argument("--plaus", action="store_true", help="plausibility: position x range x direction (TSFMs)")
     run_.add_argument("--maskcost", action="store_true", help="cost of a false alarm (TSFMs)")
+    run_.add_argument("--h4", action="store_true",
+                      help="H4: anomaly repeated in the last m periods x remedy -> results/h4{suffix}.csv, "
+                           "then gate + summary + figure from all results/h4*.csv (baselines only without --suffix)")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",
                       help="explanatory figures (figures/explain/): forecasts of the given models are "
@@ -136,6 +159,8 @@ def main(argv=None):
             position_r2(upward_rows(df)).to_csv(f"results/plaus_position_r2{a.suffix}.csv", index=False)
             print(f"saved: results/plausibility_summary / _excluded / plaus_position_r2{a.suffix}.csv")
             print("saved:", plot_dose_abs(df, out=fig_path("plausibility", f"plaus_dose_abs{a.suffix}.png"))[0])
+        if os.path.exists("results/h4.csv"):
+            h4_report()
         sys.exit(0)
 
     def baselines(P):
@@ -186,6 +211,17 @@ def main(argv=None):
                 print(f"{plot.__name__}: not drawn, no forecasts for seed {seed} yet: {missing}")
             else:
                 print("saved:", plot(data, seed, models))
+        sys.exit(0)
+
+    if a.h4:
+        # H4 (docs/H4_design.md); Moirai: from .venv-moirai with --suffix _moirai (no baselines)
+        import os
+        import pandas as pd
+        df = pd.DataFrame(h4_test(tsfm, n_series=a.n, baselines=(a.suffix == "")))
+        os.makedirs("results", exist_ok=True)
+        df.to_csv(f"results/h4{a.suffix}.csv", index=False)
+        print(f"saved: results/h4{a.suffix}.csv ({len(df)} rows)")
+        h4_report()
         sys.exit(0)
 
     if a.grid:

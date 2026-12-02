@@ -96,6 +96,21 @@ def make_twins(clean, start, L, kind, amp, lo, hi, sd_method="std", period=None)
     return TwinBatch(clean, anom, inj, start, lo, hi)
 
 
+def make_twins_repeated(clean, starts, L, kind, amp, lo, hi):
+    """Like make_twins, but the same anomaly appears at every start in `starts` (H4).
+
+    σ comes from the CLEAN series, so all occurrences have the same absolute shape
+    (injecting one after another would raise the std after the first one).
+    starts[0] = the most recent occurrence: TwinBatch.start and inj refer to it."""
+    clean = np.asarray(clean)
+    anom = clean.copy()
+    for s in starts:
+        anom += np.array([inject(y, s, L, kind, amp) for y in clean]) - clean
+    s0 = starts[0]
+    inj = (anom[:, s0:s0 + L] - clean[:, s0:s0 + L]).mean(axis=1)
+    return TwinBatch(clean, anom, inj, s0, lo, hi)
+
+
 def layout(context_len, period, k, offset, length):
     """Position of the anomaly in the context and of the echo window in the horizon.
 
