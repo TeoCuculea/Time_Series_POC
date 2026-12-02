@@ -53,7 +53,7 @@ def persistence_test(forecasters: dict[str, Forecaster], periods=(24, 48), amp=5
                 early = max(1, P // 8)
                 for i in range(n_series):
                     series_rows.append(dict(
-                        test="distanta", model=name, period=P, L=L, offset=off, gap=gap,
+                        test="distance", model=name, period=P, L=L, offset=off, gap=gap,
                         series=i, level=r["level"][i],
                         echo_phase=d[i, off:off + L].mean(),   # phase window
                         echo_start=d[i, :L].mean(),            # first L steps

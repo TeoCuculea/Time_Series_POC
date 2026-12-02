@@ -12,15 +12,14 @@ def position_shift(period, seed, center, j, n_pos=8):
 
     Point 0 = the trough of the noise-free shape of series `seed`; the following
     points are P/n_pos steps apart after the trough. Returns (shift, level, label):
-    level = value of the shape at that point, scaled 0 (trough) .. 1 (peak).
-    The labels stay in Romanian because they are stored in results/plausibility.csv:
-    vale = trough, pantă = slope, vârf = peak."""
+    level = value of the shape at that point, scaled 0 (trough) .. 1 (peak);
+    label, 3 values: trough (level < 1/3), slope, peak (level > 2/3)."""
     shape = make_series(period, period, noise=0.0, seed=seed)   # one period, no noise
     v0 = int(np.argmin(shape))
     p = (v0 + j * period // n_pos) % period
     shift = (p - center) % period
     level = (shape[p] - shape.min()) / (shape.max() - shape.min())
-    label = "vale" if level < 1 / 3 else ("vârf" if level > 2 / 3 else "pantă")
+    label = "trough" if level < 1 / 3 else ("peak" if level > 2 / 3 else "slope")
     return shift, level, label
 
 
@@ -150,12 +149,11 @@ def plausibility_summary(df, min_amp=0.5, n_boot=2000, seed=0):
                 out.append(dict(model=m, period=P, label=lab, contrast=cname, n=len(x),
                                 mean=mean, ci_lo=lo, ci_hi=hi))
     # how many series were excluded: does not depend on the model, so we take a single model
-    # (column names up_excluse / drop_excluse = up / drop excluded, kept as in the CSV)
     one = df[df["model"] == df["model"].iloc[0]].drop_duplicates(["period", "pos", "series"])
     excl = (one.assign(up_excl=one["a_in"] < min_amp, dn_excl=one["d_in"] < min_amp)
                .groupby(["period", "pos"])
-               .agg(level=("level", "mean"), up_excluse=("up_excl", "sum"),
-                    drop_excluse=("dn_excl", "sum"), n=("series", "count")).reset_index())
+               .agg(level=("level", "mean"), up_excluded=("up_excl", "sum"),
+                    drop_excluded=("dn_excl", "sum"), n=("series", "count")).reset_index())
     return pd.DataFrame(out), excl
 
 
@@ -169,7 +167,7 @@ def position_r2(df, bins=AMP_BINS):
       R² amplitude            : echo ~ amplitude bin (0/1 variables)
       R² amplitude + position : same, plus the position label
     Small ΔR² = the curves overlap: the echo depends on size, not on the range.
-    (r2_amp_poz = R² amplitude + position, name kept as in the CSV.)"""
+    (r2_amp_pos = R² amplitude + position.)"""
     import pandas as pd
     out = []
     for (m, P), g in df.groupby(["model", "period"]):
@@ -182,5 +180,5 @@ def position_r2(df, bins=AMP_BINS):
             beta, *_ = np.linalg.lstsq(X.values, y, rcond=None)
             return 1 - ((y - X.values @ beta) ** 2).sum() / ((y - y.mean()) ** 2).sum()
         r_a, r_ap = r2(X1), r2(X2)
-        out.append(dict(model=m, period=P, r2_amp=r_a, r2_amp_poz=r_ap, delta_r2=r_ap - r_a, n=len(g)))
+        out.append(dict(model=m, period=P, r2_amp=r_a, r2_amp_pos=r_ap, delta_r2=r_ap - r_a, n=len(g)))
     return pd.DataFrame(out)

@@ -136,34 +136,34 @@ def proportional_configs(period, kinds_fracs, offset_frac=0.2):
 def repair(y, start, L, how, period):
     """Copy of the series in which segment [start, start+L) is "repaired".
 
-    how (values kept in Romanian because they are stored in results/h3.csv):
-      'anomalie'    -> nothing (reference: the echo without intervention)
-      'masca'       -> the segment becomes NaN; the model treats it as missing
-      'interp'      -> linear interpolation between the segment's neighbours
-      'sezonier'    -> the segment is copied from the previous period
-      'sezonier_med3' -> per point, the median of the same phase over the last
-                       3 periods (robust if one of them has its own anomaly;
-                       needs start >= 3 * period)
-      'masca_centru50' -> NaN only on the central half (imprecise detector:
-                       the anomaly's edges stay in the series)
-    Note: for the first 4, the anomaly disappears completely, so the repaired
-    series is identical to the clean twin repaired the same way. The remaining
-    echo = the cost of the gap."""
+    how (6 values):
+      'untreated'     -> nothing (reference: the echo without intervention)
+      'nan_mask'      -> the segment becomes NaN; the model treats it as missing
+      'interp'        -> linear interpolation between the segment's neighbours
+      'seasonal'      -> the segment is copied from the previous period
+      'seasonal_med3' -> per point, the median of the same phase over the last
+                         3 periods (robust if one of them has its own anomaly;
+                         needs start >= 3 * period)
+      'nan_mask_center50' -> NaN only on the central half (imprecise detector:
+                         the anomaly's edges stay in the series)
+    Note: for nan_mask, interp and seasonal the anomaly disappears completely, so
+    the repaired series is identical to the clean twin repaired the same way. The
+    remaining echo = the cost of the gap."""
     y2 = y.copy()
-    if how == "anomalie":
+    if how == "untreated":
         return y2
-    if how == "masca":
+    if how == "nan_mask":
         y2[start:start + L] = np.nan
     elif how == "interp":
         a, b = y2[start - 1], y2[start + L] if start + L < len(y2) else y2[start - 1]
         y2[start:start + L] = np.linspace(a, b, L + 2)[1:-1]
-    elif how == "sezonier":
+    elif how == "seasonal":
         y2[start:start + L] = y2[start - period:start - period + L]
-    elif how == "sezonier_med3":
-        assert start >= 3 * period, "sezonier_med3 needs 3 periods before the segment"
+    elif how == "seasonal_med3":
+        assert start >= 3 * period, "seasonal_med3 needs 3 periods before the segment"
         prev = np.stack([y[start - j * period:start - j * period + L] for j in (1, 2, 3)])
         y2[start:start + L] = np.median(prev, axis=0)
-    elif how == "masca_centru50":
+    elif how == "nan_mask_center50":
         q = L // 4
         y2[start + q:start + L - q] = np.nan
     else:

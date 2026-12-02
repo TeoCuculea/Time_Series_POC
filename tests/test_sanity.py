@@ -90,11 +90,11 @@ def test_h3_reduction_is_nan_when_base_echo_is_small():
         for i in range(10):
             for variant in H3_VARIANTS:     # untreated echo = base, every repair = 0
                 rows.append(dict(model=model, period=24, amp=5, k=1, variant=variant,
-                                 series=i, echo=base if variant == "anomalie" else 0.0))
+                                 series=i, echo=base if variant == "untreated" else 0.0))
     out = h3_summary(pd.DataFrame(rows), n_boot=50)
-    out = out[out.variant == "masca"].set_index("model")
-    assert out.loc["with_echo", "valid"] and out.loc["with_echo", "reducere"] == pytest.approx(1.0)
-    assert not out.loc["no_echo", "valid"] and np.isnan(out.loc["no_echo", "reducere"])
+    out = out[out.variant == "nan_mask"].set_index("model")
+    assert out.loc["with_echo", "valid"] and out.loc["with_echo", "reduction"] == pytest.approx(1.0)
+    assert not out.loc["no_echo", "valid"] and np.isnan(out.loc["no_echo", "reduction"])
 
 
 def test_make_twins_uses_the_given_clean_series():
@@ -143,16 +143,16 @@ def test_inject_default_scale_is_std():
     assert (inject(y, 10, 5, "level", 2) - y)[10] == pytest.approx(2 * y.std())
 
 
-def test_repair_sezonier_med3_ignores_one_bad_period():
-    """A spike one period before the segment: 'sezonier' copies it, the median of 3 does not."""
+def test_repair_seasonal_med3_ignores_one_bad_period():
+    """A spike one period before the segment: 'seasonal' copies it, the median of 3 does not."""
     from echo.data import repair
     y = make_series(C, P, noise=0.0, seed=2)        # exactly periodic
     start = C - P + OFF
     bad = y.copy()
     bad[start - P + 3] += 10                         # same phase, one period earlier
-    fixed = repair(bad, start, L, "sezonier_med3", P)
+    fixed = repair(bad, start, L, "seasonal_med3", P)
     np.testing.assert_allclose(fixed[start:start + L], y[start:start + L])
-    assert repair(bad, start, L, "sezonier", P)[start + 3] == pytest.approx(y[start + 3] + 10)
+    assert repair(bad, start, L, "seasonal", P)[start + 3] == pytest.approx(y[start + 3] + 10)
     np.testing.assert_array_equal(fixed[:start], bad[:start])   # nothing else touched
 
 

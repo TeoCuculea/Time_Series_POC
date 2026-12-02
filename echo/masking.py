@@ -7,10 +7,10 @@ from .metrics import echo_ratio, split_q, width_change
 from .models import Forecaster
 
 
-# Variant names are kept in Romanian because they are stored in results/h3.csv:
-# anomalie = untouched, masca = NaN mask, interp = linear interpolation,
-# sezonier = copy of the previous period, masca_centru50 = NaN on the central half
-H3_VARIANTS = ("anomalie", "masca", "interp", "sezonier", "masca_centru50")
+# The H3 repairs (see data.repair), 5 values: untreated = anomaly left in place,
+# nan_mask, interp = linear interpolation, seasonal = copy of the previous period,
+# nan_mask_center50 = NaN on the central half
+H3_VARIANTS = ("untreated", "nan_mask", "interp", "seasonal", "nan_mask_center50")
 
 
 def h3_test(forecasters: dict[str, Forecaster], periods=(24, 48), amps=(3, 5, 10), ks=(1, 2), n_series=100,
@@ -46,17 +46,17 @@ def h3_test(forecasters: dict[str, Forecaster], periods=(24, 48), amps=(3, 5, 10
 
 
 def h3_summary(df, n_boot=2000, seed=0, min_base=0.2):
-    """Mean echo per variant + reduction relative to 'anomalie', with bootstrap CI.
+    """Mean echo per variant + reduction relative to 'untreated', with bootstrap CI.
 
-    reducere (reduction) = 1 − repaired_echo / anomaly_echo (on means). The
+    reduction = 1 − repaired_echo / untreated_echo (on means). The
     bootstrap resamples the same series for both variants (paired data).
     valid = the untreated echo is at least min_base; otherwise the ratio has a
-    denominator near 0 and means nothing, so reducere / red_lo / red_hi are NaN."""
+    denominator near 0 and means nothing, so reduction / red_lo / red_hi are NaN."""
     import pandas as pd
     rng = np.random.default_rng(seed)
     out = []
     for (m, P, amp, k), g in df.groupby(["model", "period", "amp", "k"]):
-        base = g[g["variant"] == "anomalie"].sort_values("series")["echo"].values
+        base = g[g["variant"] == "untreated"].sort_values("series")["echo"].values
         for how in H3_VARIANTS:
             v = g[g["variant"] == how].sort_values("series")["echo"].values
             red = 1 - v.mean() / base.mean()
@@ -67,19 +67,19 @@ def h3_summary(df, n_boot=2000, seed=0, min_base=0.2):
             valid = bool(base.mean() >= min_base)
             nan_if = (lambda x: x) if valid else (lambda x: np.nan)
             out.append(dict(model=m, period=P, amp=amp, k=k, variant=how,
-                            echo=v.mean(), reducere=nan_if(red),
+                            echo=v.mean(), reduction=nan_if(red),
                             red_lo=nan_if(np.quantile(reds, 0.025)),
                             red_hi=nan_if(np.quantile(reds, 0.975)), valid=valid))
     return pd.DataFrame(out)
 
 
 def mask_cost_test(forecasters: dict[str, Forecaster], periods=(24, 48), ks=(1, 2), n_series=100, frac=0.5,
-                   fills=("masca", "interp", "sezonier"), n_periods_ctx=8):
+                   fills=("nan_mask", "interp", "seasonal"), n_periods_ctx=8):
     """Cost of a false alarm: we "repair" a NORMAL segment of length P/2.
 
     On the clean twin, at the same position as in H3 (offset P/5), we compare
     the forecast of the full series with the forecast after each way of filling
-    the gap (see repair(): masca = NaN, interp = straight line, sezonier = y[t−P]),
+    the gap (see repair(): nan_mask = NaN, interp = straight line, seasonal = y[t−P]),
     against the series' real future:
       mae_full / mae_<fill>     - mean absolute error over the whole horizon
       width_full / width_<fill> - mean width of the q0.1–q0.9 interval

@@ -15,10 +15,8 @@ C_CLEAN, C_ANOM = "#2a78d6", "#eb6834"
 
 C_INK, C_MUTED, C_GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
-
-# Position labels are stored in Romanian in results/plausibility.csv; this maps them
-# to English for the figures (vale = trough, pantă = slope, vârf = peak).
-POS_LABEL = {"vale": "trough", "pantă": "slope", "vârf": "peak"}
+# Anomaly position in the cycle (label column of plausibility.csv): light -> dark blue
+POS_RAMP = {"trough": "#86b6ef", "slope": "#2a78d6", "peak": "#0d366b"}
 
 
 def plot_one(forecaster: Forecaster, name, period=24, n_periods_ctx=8, kind="spike", amp=5,
@@ -481,7 +479,6 @@ def plot_plausibility(df, min_amp=0.5, out_pos="figures/plaus_positions.png",
     plt.close(fig)
 
     # (b) dose–response
-    ramp = {"vale": "#86b6ef", "pantă": "#2a78d6", "vârf": "#0d366b"}
     fig, axes = plt.subplots(len(periods), len(models), figsize=(3.1 * len(models), 3.2 * len(periods)),
                              sharey=True, squeeze=False)
     sw = up[up["variant"] == "sweep"]
@@ -489,14 +486,14 @@ def plot_plausibility(df, min_amp=0.5, out_pos="figures/plaus_positions.png",
         for c, m in enumerate(models):
             ax = axes[r, c]
             ax.axvline(1, color=C_MUTED, lw=1, ls=":")
-            for lab, col in ramp.items():
+            for lab, col in POS_RAMP.items():
                 g = sw[(sw["model"] == m) & (sw["period"] == P) & (sw["label"] == lab)]
                 if not len(g):
                     continue
                 s = g.groupby("mult")["echo"].agg(["mean", "sem"])
                 ax.fill_between(s.index, s["mean"] - 1.96 * s["sem"], s["mean"] + 1.96 * s["sem"],
                                 color=col, alpha=0.15, lw=0)
-                ax.plot(s.index, s["mean"], color=col, lw=2, marker="o", ms=3, label=POS_LABEL[lab])
+                ax.plot(s.index, s["mean"], color=col, lw=2, marker="o", ms=3, label=lab)
             ax.set_xscale("log")
             from matplotlib.ticker import NullLocator
             ax.xaxis.set_minor_locator(NullLocator())   # otherwise overlapping "3×10⁻¹" labels appear
@@ -533,21 +530,20 @@ def plot_dose_abs(df, out="figures/plaus_dose_abs.png", bins=AMP_BINS, min_n=10)
     r2 = position_r2(up, bins)
     models = [m for m in TSFM_STYLE if m in set(up["model"])]
     periods = sorted(up["period"].unique())
-    ramp = {"vale": "#86b6ef", "pantă": "#2a78d6", "vârf": "#0d366b"}
     fig, axes = plt.subplots(len(periods), len(models), figsize=(3.1 * len(models), 3.2 * len(periods)),
                              sharey=True, squeeze=False)
     for r, P in enumerate(periods):
         for c, m in enumerate(models):
             ax = axes[r, c]
             g = up[(up["model"] == m) & (up["period"] == P)]
-            for lab, col in ramp.items():
+            for lab, col in POS_RAMP.items():
                 s = (g[g["label"] == lab].groupby("bin", observed=True)
                      .agg(x=("amp", lambda a: np.exp(np.log(a).mean())),
                           mean=("echo", "mean"), sem=("echo", "sem"), n=("echo", "size")))
                 s = s[s["n"] >= min_n]
                 ax.fill_between(s["x"], s["mean"] - 1.96 * s["sem"], s["mean"] + 1.96 * s["sem"],
                                 color=col, alpha=0.15, lw=0)
-                ax.plot(s["x"], s["mean"], color=col, lw=2, marker="o", ms=3, label=POS_LABEL[lab])
+                ax.plot(s["x"], s["mean"], color=col, lw=2, marker="o", ms=3, label=lab)
             q = r2[(r2["model"] == m) & (r2["period"] == P)].iloc[0]
             ax.text(0.97, 0.97, f"ΔR² position = {q['delta_r2']:.3f}\nR² amplitude = {q['r2_amp']:.2f}",
                     transform=ax.transAxes, ha="right", va="top", fontsize=7.5, color=C_INK)
