@@ -120,7 +120,7 @@ THEORY = {
 TOL_THEORY, TOL_MEDIAN = 0.02, 0.01
 
 
-def h4_gate(df, grid2_csv="results/grid2.csv", h3_csv=("results/h3.csv", "results/h3_moirai.csv"),
+def h4_gate(df, grid2_csv="results/grid2.csv", h3_csv=("results/h3.csv", "results/h3_moirai.csv", "results/h3_t5.csv"),
             tol_same=1e-6):
     """The gate from the design. Returns a list of (check, ok, detail).
 
