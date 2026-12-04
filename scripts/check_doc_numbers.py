@@ -11,6 +11,7 @@ row with a regex and compares every number in it with its CSV value:
   - 5.2 bimodal models (Chronos-2, Moirai): echo ranges, frac_high, k = 2   <- grid2.csv
   - 5.3 persistence (echo by distance, patch shifts)  <- persist_series{,_moirai,_t5}.csv
   - 5.3 Moirai at k = 2                               <- grid2.csv
+  - 5.3 exploratory T5 paragraph                      <- explore_t5_samples.csv
   - 5.4 interval widening (width_abs_in)              <- summary2_ci.csv
   - 5.5 H3 table + Moirai nan_mask echo               <- h3_summary{,_moirai,_t5}.csv
   - 5.5 false-alarm cost (mean MAE ratio − 1)         <- mask_cost{,_moirai,_t5}.csv
@@ -244,6 +245,16 @@ def checks(c):
     c.range_("persistence T5, P = 24, over the distances", m, 1, 2, dist[("chronos_t5_small", 24)])
     c.value("persistence T5, P = 48, mean of the distances", m, 3, dist[("chronos_t5_small", 48)].mean())
     c.range_("patch test T5, P = 24, over the shifts ±3", m, 4, 5, patch[("chronos_t5_small", 24)])
+
+    # [D2] 5.3 exploratory T5 paragraph (explore_t5_samples.csv, --t5-samples)
+    m = c.find("T5 exploratory", rf"La T5 \(P = 24\), ecoul crește cu distanța față de origine \({G} la gap 0, {G} la "
+                                 rf"gap P/2\).*?ponderea seriilor care copiază anomalia \({G}% la gap 0 față de {G}% la gap P/2")
+    et = read("explore_t5_samples")
+    et = et[et.period == 24].assign(high=lambda d: d.echo_median > 0.5).groupby("gap")[["echo_median", "high"]].mean()
+    for j, gap in enumerate((0, 12)):
+        c.value(f"T5 exploratory, P = 24, gap {gap}, echo (medians)", m, j + 1, et.loc[gap, "echo_median"])
+        c.value(f"T5 exploratory, P = 24, gap {gap}, share of series with echo > 0.5", m, j + 3,
+                et.loc[gap, "high"], 100)
 
     # [E] 5.4 interval widening (width_abs_in), P = 24 / P = 48
     short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Chronos-2", "chronos_2"),

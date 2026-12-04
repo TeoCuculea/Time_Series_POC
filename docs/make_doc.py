@@ -360,6 +360,13 @@ para("Moirai 2.0 copiază și el faza, dar altfel: copiază doar ultima perioad�
 para("Chronos T5 are la P = 24 un ecou în fereastra de fază de 0,15–0,27 la toate cele patru "
      "distanțe, iar la P = 48 practic nu are ecou (≈ 0,03). T5 nu împarte seria în patch-uri, deci "
      "testul de patch nu se aplică la fel; ecoul variază între 0,18 și 0,41 la mutări de ±3 pași.")
+para("Adăugat după rezultatele de persistență, nepre-înregistrat. La T5 (P = 24), ecoul crește cu "
+     "distanța față de origine (0,15 la gap 0, 0,23 la gap P/2), invers decât la Bolt. Testul exclude "
+     "explicația prin eșantionare: ecoul calculat pe media celor 20 de traiectorii arată aceeași tendință, "
+     "iar împrăștierea traiectoriilor în fereastra de fază nu diferă între gap-uri. Diferența vine din "
+     "ponderea seriilor care copiază anomalia (7% la gap 0 față de 19% la gap P/2, cu ecou > 0,5). "
+     "Cauza rămâne deschisă (results/explore_t5_samples*.csv, figures/persistence/t5_samples.png).",
+     bold_lead="Exploratoriu. ")
 figure(f"{ROOT}/figures/persistence/persist_dh.png",
        "Figura 2. d(h) pe tot orizontul pentru patru distanțe față de origine "
        "(figures/persistence/persist_dh.png). Barele de sus marchează fereastra de fază a fiecărei distanțe.",
