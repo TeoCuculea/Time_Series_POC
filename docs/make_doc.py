@@ -409,6 +409,9 @@ para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalu
      "După ce se ține cont de amplitudine, poziția în ciclu "
      "explică foarte puțin (ΔR² = 0,004–0,07): ecoul depinde de mărimea anomaliei, "
      "nu de faptul că iese din interval.")
+para("Nu am testat de ce modelele noi filtrează mai tare anomaliile mari. Două explicații plauzibile "
+     "din literatură: TiRex e antrenat cu vârfuri adăugate artificial (spike augmentation), iar Chronos-2 "
+     "își transformă intrarea cu arcsinh, care atenuează valorile foarte mari.", bold_lead="Ipoteză. ")
 
 doc.add_heading("5.7 Evenimente unice vs. recurente (H4)", level=2)
 para("Aceeași anomalie (burst P/2, 5σ, la aceeași fază) apare în ultimele m perioade ale "
