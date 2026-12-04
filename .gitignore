@@ -23,8 +23,11 @@ huggingface/
 models/
 checkpoints/
 
-# real datasets (licences vary; keep them local)
-data/
+# real datasets (licences vary; keep them local); only data/real/README.md is versioned
+data/*
+!data/real/
+data/real/*
+!data/real/README.md
 
 # PDFs (papers under review must not be published; force-add your own with git add -f)
 *.pdf
