@@ -88,25 +88,52 @@ def bootstrap_ci(x, n_boot=5000, level=0.95, seed=0):
     return np.quantile(means, a), np.quantile(means, 1 - a)
 
 
-def mean_ci_table(df, keys, metric, geometric=False):
+def cluster_bootstrap_ci(x, clusters, n_boot=5000, level=0.95, seed=0):
+    """Percentile CI for the mean of x, resampling whole clusters (e.g. ISO weeks).
+
+    Draws len(unique clusters) clusters with replacement, n_boot times; each draw's
+    mean = sum of the drawn clusters' values / their number of rows. Clusters are
+    taken in sorted order, so with one row per cluster (and x sorted by cluster) this
+    is exactly bootstrap_ci."""
+    x = np.asarray(x, dtype=float)
+    ids, inv = np.unique(np.asarray(clusters), return_inverse=True)
+    sums = np.bincount(inv, weights=x, minlength=len(ids))
+    cnts = np.bincount(inv, minlength=len(ids)).astype(float)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(ids), size=(n_boot, len(ids)))
+    means = sums[idx].sum(axis=1) / cnts[idx].sum(axis=1)
+    a = (1 - level) / 2
+    return np.quantile(means, a), np.quantile(means, 1 - a)
+
+
+def mean_ci_table(df, keys, metric, geometric=False, cluster=None):
     """Mean + bootstrap CI of `metric` for every group of `keys` (one row per group).
 
     Rows sorted by series inside each group; seed = group_seed(*group, metric).
     geometric=True: geometric mean and CI on the log scale (for width ratios).
-    Columns: keys, metric, mean, ci_lo, ci_hi, n."""
+    cluster: column name (e.g. "week") -> cluster bootstrap (cluster_bootstrap_ci) and
+    an extra column n_clusters; None (default) = plain bootstrap over rows.
+    Columns: keys, metric, mean, ci_lo, ci_hi, n [, n_clusters]."""
     import pandas as pd
     rows = []
     for key, g in df.groupby(keys):
-        x = g.sort_values("series")[metric].dropna().values
+        g = g.sort_values("series").dropna(subset=[metric])
+        x = g[metric].values
         if not len(x):
             continue                       # e.g. baselines have no interval
         seed = group_seed(*key, metric)
-        if geometric:
-            lo, hi = bootstrap_ci(np.log(x), seed=seed)
-            m, lo, hi = np.exp(np.log(x).mean()), np.exp(lo), np.exp(hi)
+        v = np.log(x) if geometric else x
+        if cluster is None:
+            lo, hi = bootstrap_ci(v, seed=seed)
         else:
-            (lo, hi), m = bootstrap_ci(x, seed=seed), x.mean()
-        rows.append(dict(zip(keys, key), metric=metric, mean=m, ci_lo=lo, ci_hi=hi, n=len(x)))
+            lo, hi = cluster_bootstrap_ci(v, g[cluster].values, seed=seed)
+        m = v.mean()
+        if geometric:
+            m, lo, hi = np.exp(m), np.exp(lo), np.exp(hi)
+        row = dict(zip(keys, key), metric=metric, mean=m, ci_lo=lo, ci_hi=hi, n=len(x))
+        if cluster is not None:
+            row["n_clusters"] = g[cluster].nunique()
+        rows.append(row)
     return pd.DataFrame(rows)
 
 

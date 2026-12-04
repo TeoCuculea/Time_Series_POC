@@ -9,11 +9,14 @@ from .models import Forecaster
 
 def run(forecasters: dict[str, Forecaster], period=24, n_periods_ctx=8, horizon=None,
         kinds=("spike", "burst"), amps=(3, 5, 10), ks=(1, 2), n_series=30, offset=5,
-        burst_len=6, configs=None):
+        burst_len=6, configs=None, clean=None, sd_method="std"):
     """Return a list of rows (dict) with the echo ratio per series.
 
     configs: list of AnomalyConfig(kind, L, offset). If missing, it is built from
-    kinds / burst_len / offset, as before (fixed lengths in steps)."""
+    kinds / burst_len / offset, as before (fixed lengths in steps).
+    clean: given clean contexts (n, n_periods_ctx * period), e.g. real windows; None =
+    the synthetic make_series(seed=0..n_series-1), as before. Row "series" = row of clean.
+    sd_method: scale of the amplitude, 2 values: "std" (default) / "mad" (see series_scale)."""
     horizon = horizon or period          # forecast length = one period P
     C = n_periods_ctx * period           # context length: 8 periods
     if configs is None:
@@ -24,7 +27,12 @@ def run(forecasters: dict[str, Forecaster], period=24, n_periods_ctx=8, horizon=
     rows = []
     # the clean series (n_series: 100 in --grid2) do not depend on the anomaly, so they
     # are built once, and each model forecasts them only once (on first use)
-    clean = np.array([make_series(C, period, seed=s) for s in range(n_series)])
+    if clean is None:
+        clean = np.array([make_series(C, period, seed=s) for s in range(n_series)])
+    else:
+        clean = np.asarray(clean, dtype=float)
+        assert clean.shape[1] == C, f"clean contexts must have {C} steps"
+        n_series = len(clean)
     clean_fc = {}                        # model name -> (median, q10, q90) of the clean series
     for cfg in configs:                  # 4 in --grid2: burst P/4, burst P/2, burst P, level P
         kind, L, off = cfg.kind, cfg.L, cfg.offset
@@ -34,7 +42,7 @@ def run(forecasters: dict[str, Forecaster], period=24, n_periods_ctx=8, horizon=
                 start, lo, hi = layout(C, period, k, off, L)
                 assert hi <= horizon and start + L <= C, "anomaly/window would be cut off"
                 # twins: clean series s and the same series + anomaly
-                tw = make_twins(clean, start, L, kind, amp, lo, hi)
+                tw = make_twins(clean, start, L, kind, amp, lo, hi, sd_method, period)
                 inj = tw.inj
                 # each model forecasts all anomalous twins in one batch
                 for name, f in forecasters.items():

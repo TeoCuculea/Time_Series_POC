@@ -51,6 +51,30 @@ def h4_report():
     return gate, summ
 
 
+def real_A_report():
+    """Gate, summary (cluster CIs) and verdict of experiment A from all results/real_A*.csv."""
+    import glob
+    import pandas as pd
+    from .real import real_A_gate, real_A_summary, real_A_verdict
+    files = [f for f in sorted(glob.glob("results/real_A*.csv"))
+             if not any(x in f for x in ("gate", "summary", "verdict"))]
+    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    gate = pd.DataFrame(real_A_gate(df), columns=["check", "ok", "detail"])
+    gate.to_csv("results/real_A_gate.csv", index=False)
+    print(f"gate A ({", ".join(files)}): {int(gate.ok.sum())} of {len(gate)} checks pass")
+    for row in gate.itertuples():
+        print(f"  {'ok  ' if row.ok else 'FAIL'} {row.check} | {row.detail}")
+    summ = real_A_summary(df)
+    summ.to_csv("results/real_A_summary.csv", index=False)
+    print("saved: results/real_A_gate.csv, results/real_A_summary.csv")
+    res, text, _ = real_A_verdict(df)
+    if res is not None:
+        res.to_csv("results/real_A_verdict.csv", index=False)
+        print(res.round(3).to_string(index=False))
+    print(text)
+    return gate, summ
+
+
 def h3_figure():
     """H3 figure from all results/h3*.csv (not the summaries): .venv models + _moirai + _t5."""
     import glob
@@ -98,6 +122,11 @@ def parse_args(argv=None):
     run_.add_argument("--t5-samples", action="store_true",
                       help="exploratory: the persistence twins through all 20 T5 sample paths -> "
                            "results/explore_t5_samples*.csv / .npz, figures/persistence/t5_samples.png")
+    run_.add_argument("--realA", action="store_true",
+                      help="real-data pilot, experiment A (docs/REAL_design.md): windows -> "
+                           "results/real_windows.csv, echo -> results/real_A{suffix}.csv, then gate + "
+                           "summary + verdict from all real_A*.csv (baselines only without --suffix; "
+                           "no TSFM given = gate on CPU)")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",
                       help="explanatory figures (figures/explain/): forecasts of the given models are "
@@ -336,6 +365,30 @@ def main(argv=None):
         df.to_csv(f"results/h4{a.suffix}.csv", index=False)
         print(f"saved: results/h4{a.suffix}.csv ({len(df)} rows)")
         h4_report()
+        sys.exit(0)
+
+    if a.realA:
+        # real-data pilot, experiment A (docs/REAL_design.md); Moirai: .venv-moirai with --suffix _moirai
+        import os
+        import pandas as pd
+        from .real import REGIONS, candidate_windows, load_region, real_A_rows, select_windows, window_arrays
+        data = {r: load_region(r) for r in REGIONS}
+        cand = candidate_windows(data)
+        win = select_windows(cand, seed=0)
+        os.makedirs("results", exist_ok=True)
+        win.drop(columns="i0").to_csv("results/real_windows.csv", index=False)
+        print(f"candidates {len(cand)}; excluded: " + ", ".join(
+            f"{k} {int(cand.reasons.str.contains(k).sum())}" for k in ("holiday", "dst", "missing", "extreme"))
+              + f"; eligible {int((cand.reasons == '').sum())}")
+        print(f"saved: results/real_windows.csv ({len(win)} windows, {win.week.nunique()} clusters = ISO weeks)")
+        print(win.pivot_table(index="region", columns="month", values="origin", aggfunc="count", fill_value=0)
+              .reindex(list(REGIONS)).to_string())
+        ctx, truth = window_arrays(win, data)
+        models = {**(baselines(24) if a.suffix == "" else {}), **tsfm}
+        df = pd.DataFrame(real_A_rows(models, win, ctx, truth))
+        df.to_csv(f"results/real_A{a.suffix}.csv", index=False)
+        print(f"saved: results/real_A{a.suffix}.csv ({len(df)} rows, models: {', '.join(models)})")
+        real_A_report()
         sys.exit(0)
 
     if a.grid:

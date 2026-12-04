@@ -414,3 +414,115 @@ def test_t5_samples_test_with_a_fake_sampler(tmp_path):
     save_show(show, tmp_path / "s.npz")
     back = load_show(tmp_path / "s.npz")
     assert list(back) == ["P24_gap0", "P24_gap12"] and back["P24_gap12"]["anom"].shape == (2, 4, 24)
+
+
+# ---------------------------------------------------------------- real-data pilot (docs/REAL_design.md)
+
+def _fake_real_data(seed=0):
+    """Hourly 2026 series in Europe/Berlin time, the same daily shape in all 5 regions (no file)."""
+    import pandas as pd
+    from echo.real import REGIONS, TZ
+    idx = pd.date_range("2026-01-01", "2026-12-03 23:00", freq="h", tz=TZ)
+    rng = np.random.default_rng(seed)
+    y = 1000 + 100 * np.sin(2 * np.pi * idx.hour.values / 24) + rng.normal(0, 5, len(idx))
+    return {r: pd.Series(y.copy(), index=idx, name=r) for r in REGIONS}
+
+
+@pytest.fixture(scope="module")
+def fake_real():
+    from echo.real import candidate_windows
+    data = _fake_real_data()
+    s = data["TenneT"]
+    s.iloc[s.index.get_loc(s.index[(s.index.month == 7) & (s.index.day == 7)][12])] += 5000   # extreme hour
+    s.iloc[s.index.get_loc(s.index[(s.index.month == 9) & (s.index.day == 8)][3])] = np.nan   # missing hour
+    return data, candidate_windows(data)
+
+
+def test_real_window_filters(fake_real):
+    # holidays (national, and regional only where the Land belongs to the zone), DST,
+    # extreme and missing hours drop the windows that contain them
+    data, c = fake_real
+    why = {(r.region, r.origin[:10]): r.reasons for r in c.itertuples()}
+    assert len(c) == 5 * 93
+    assert "holiday" in why["DE", "2026-04-09"]            # Good Friday 3 Apr in the context
+    assert "holiday" in why["DE", "2026-03-12"]            # 8 Mar (BE, MV): DE touches them ...
+    assert "holiday" not in why["TransnetBW", "2026-03-12"]  # ... TransnetBW (BW) does not
+    assert "dst" in why["DE", "2026-04-02"]                # 29 Mar in the context
+    assert "extreme" in why["TenneT", "2026-07-09"] and why["DE", "2026-07-09"] == ""
+    assert "missing" in why["TenneT", "2026-09-10"]
+    assert all(o[:10] <= "2026-11-27" for o in c["origin"])
+
+
+def test_real_select_windows_balanced_and_reproducible(fake_real):
+    from echo.real import REGIONS, select_windows, window_arrays
+    data, c = fake_real
+    w = select_windows(c, seed=0)
+    assert w.equals(select_windows(c, seed=0))
+    assert (w.groupby("region").size() == 20).all() and len(w) == 100
+    assert set(w["origin"]).isdisjoint(set(c[c["reasons"] != ""]["origin"])) or \
+        all(c.set_index(["region", "origin"]).loc[list(zip(w.region, w.origin)), "reasons"] == "")
+    # 2 per cell where the cell has 2; two different ISO weeks whenever the cell allows it
+    ok = c[c["reasons"] == ""]
+    for (r, m), g in w.groupby(["region", "month"]):
+        weeks = ok[(ok.region == r) & (ok.month == m)]["week"].nunique()
+        assert g["week"].nunique() == min(len(g), weeks)
+    ctx, truth = window_arrays(w, data)
+    assert ctx.shape == (100, 192) and truth.shape == (100, 24)
+    first = w.iloc[0]
+    s = data[first.region]
+    assert ctx[0][-1] == s.values[first.i0 - 1] and truth[0][0] == s.values[first.i0]
+    assert s.index[first.i0].hour == 0 and s.index[first.i0].day_name() in ("Thursday", "Friday")
+
+
+def test_cluster_ci_equals_plain_ci_with_one_row_per_cluster():
+    import pandas as pd
+    from echo.metrics import bootstrap_ci, cluster_bootstrap_ci, mean_ci_table
+    x = np.random.default_rng(1).normal(size=40)
+    assert np.allclose(cluster_bootstrap_ci(x, np.arange(40), seed=7), bootstrap_ci(x, seed=7))
+    df = pd.DataFrame(dict(model="m", series=np.arange(40), echo=x, week=[f"W{i:02d}" for i in range(40)]))
+    a = mean_ci_table(df, ["model"], "echo")
+    b = mean_ci_table(df, ["model"], "echo", cluster="week")
+    assert np.allclose(a[["mean", "ci_lo", "ci_hi"]].values, b[["mean", "ci_lo", "ci_hi"]].values)
+    assert b["n_clusters"].iloc[0] == 40
+    # clusters of 2 identical rows: same mean, wider CI than treating the rows as independent
+    df2 = pd.DataFrame(dict(model="m", series=np.arange(80), echo=np.repeat(x, 2),
+                            week=np.repeat([f"W{i:02d}" for i in range(40)], 2)))
+    c, d = mean_ci_table(df2, ["model"], "echo", cluster="week"), mean_ci_table(df2, ["model"], "echo")
+    assert np.isclose(c["mean"].iloc[0], x.mean()) and c["n_clusters"].iloc[0] == 40
+    assert (c.ci_hi - c.ci_lo).iloc[0] > (d.ci_hi - d.ci_lo).iloc[0]
+
+
+def test_run_with_given_clean_equals_the_synthetic_run():
+    import pandas as pd
+    from echo.baselines import batchify
+    from echo.data import proportional_configs
+    from echo.grid import run
+    fcs = {"seasonal_naive": batchify(seasonal_naive, P), "seasonal_mean": batchify(seasonal_mean, P)}
+    cfgs = proportional_configs(P, [("burst", 0.5), ("burst", 1.0)])
+    old = pd.DataFrame(run(fcs, period=P, configs=cfgs, n_series=5))
+    clean = np.array([make_series(C, P, seed=s) for s in range(5)])
+    new = pd.DataFrame(run(fcs, period=P, configs=cfgs, clean=clean))
+    pd.testing.assert_frame_equal(old, new)
+    # the mad scale only changes the size of the anomaly: naive still copies it exactly
+    mad = pd.DataFrame(run(fcs, period=P, configs=cfgs, clean=clean, sd_method="mad"))
+    assert np.allclose(mad[(mad.model == "seasonal_naive") & (mad.k == 1)]["echo"], 1)
+
+
+def test_real_A_verdict_rules():
+    # classes against 0.3 from cluster CIs; Bolt small (synthetic "undecided") contradicts
+    # only if its real CI is entirely below 0.3
+    import pandas as pd
+    from echo.real import real_A_verdict
+    rng = np.random.default_rng(0)
+    level = {"chronos_bolt_base": 0.6, "moirai_2_small": 0.5, "chronos_2": 0.45, "timesfm_2p5": 0.1,
+             "tirex": 0.05, "chronos_bolt_small": 0.32}
+    rows = [dict(model=m, sd_method="std", len_frac=0.5, amp=5, k=1, series=i, week=f"W{i // 3:02d}",
+                 echo=v + rng.normal(0, 0.05)) for m, v in level.items() for i in range(60)]
+    res, text, D = real_A_verdict(pd.DataFrame(rows))
+    assert res["replicates"].all() and not res["contradicts"].any() and text.startswith("A REPLICATES")
+    assert D["ci_lo"] > 0 and D["n_clusters"] == 20
+    for r in rows:                      # Bolt small entirely below 0.3 -> contradicts -> A fails
+        if r["model"] == "chronos_bolt_small":
+            r["echo"] -= 0.15
+    res, text, _ = real_A_verdict(pd.DataFrame(rows))
+    assert res.set_index("model").loc["chronos_bolt_small", "contradicts"] and "NOT" in text

@@ -16,17 +16,19 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 |---|---|
 | `echo_poc.py` | entry point; all the commands below |
 | `echo/data.py` | `make_series` (synthetic series), `inject` (the anomaly; scale `std` or robust `mad`), `make_twins` → `TwinBatch` (twins of any clean series), `layout` (where the anomaly and the echo window fall), `AnomalyConfig` + `proportional_configs`, `repair` (NaN / interpolation / seasonal imputation) |
-| `echo/metrics.py` | `echo_ratio` (echo, echo_abs, control), `width_change` (width of the q0.1–q0.9 interval), `exceedance`, `bootstrap_ci`, `split_q` |
+| `echo/metrics.py` | `echo_ratio` (echo, echo_abs, control), `width_change` (width of the q0.1–q0.9 interval), `exceedance`, `bootstrap_ci`, `cluster_bootstrap_ci` (whole clusters, e.g. ISO weeks), `mean_ci_table` (`cluster=` option), `split_q` |
 | `echo/baselines.py` | seasonal naive / mean / median, context parroting (`context_parrot` = the published algorithm, `context_parrot_fullP` = our variant, see below) |
 | `echo/models.py` | the `Forecaster` interface and the TSFM wrappers; all return `forecast(batch_ctx, h) -> (batch, horizon, 3)` and stop if the context is longer than the model accepts |
-| `echo/grid.py` | `run` (the base grid), `summarize`, `add_exceedance` |
+| `echo/grid.py` | `run` (the base grid; `clean=` takes given contexts, e.g. real windows, `sd_method=` the amplitude scale), `summarize`, `add_exceedance` |
 | `echo/persistence.py` | persistence vs. phase copying, patch boundaries |
 | `echo/masking.py` | H3 (masking the anomaly), the cost of a false alarm |
 | `echo/plausibility.py` | anomaly within / beyond the series' range, dose–response |
+| `echo/real.py` | real-data pilot (`docs/REAL_design.md`): SMARD loading, holiday table, extreme-hour rule, candidate windows + exclusions, the balanced sample, experiment A rows, gate, summary (cluster CIs) and verdict |
 | `echo/plots.py` | all figures |
 | `echo/cli.py` | command-line options (`python echo_poc.py --help`) |
 | `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` |
 | `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
+| `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
 | `NOTES.md` | versions, licences, run settings that may matter |
 | `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/*.csv` (every result-like number: tables, 5.1–5.7 paragraphs, the hypothesis status table, T5 sampling noise); lists differences > max(0.005, half a printed digit) (exit code 1) and the result-like numbers no check covers |
 | `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`); the H1, H3 and H4 tables and the false-alarm cost paragraph are read from `results/*.csv` |
@@ -77,6 +79,7 @@ without a model work only on CSVs and need no GPU.
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
 | `--h4 --tsfm small,base,c2,timesfm,tirex,t5` (and `--h4 --tsfm moirai --suffix _moirai` from `.venv-moirai`) | H4: burst repeated in the last m = 1, 2, 4, 8 periods × remedy (design: `docs/H4_design.md`); gate, summary and figure from all `h4*.csv` | `results/h4*.csv`, `results/h4_gate.csv`, `results/h4_summary.csv`, `figures/h4/h4_echo_m.png` |
 | `--h4-interp --tsfm small,base,c2,tirex,t5` | exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 | `results/explore_h4_interp*.csv` |
+| `--realA` (baselines only = gate on CPU; then `--realA --tsfm small,base,c2,timesfm,tirex,t5`, and `--realA --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment A (design: `docs/REAL_design.md`): the 100 windows, burst P/2 and P × 3σ, 5σ × k = 1, 2 × σ std / mad; gate, summary with cluster CIs and verdict from all `real_A*.csv` | `results/real_windows.csv`, `results/real_A*.csv`, `real_A_gate.csv`, `real_A_summary.csv`, `real_A_verdict.csv` |
 | `--concat-grid2` | rebuild `grid2.csv` from its .venv models + the model rows of `grid2_t5.csv` and `grid2_moirai.csv` (idempotent; checks that their baseline rows equal those of `grid2.csv`) | `results/grid2.csv` |
 | `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
 | `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report and the H3 / persistence / plausibility figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png` |
@@ -203,6 +206,11 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     sample means (0.18 → 0.25), and the spread of the 20 paths in the window does not grow
     late in the horizon, so the median does not explain it: more series copy at all
     (7% → 19% with echo > 0.5).
+17. **Real-data pilot, steps 1–3** (4 Dec 2026). SMARD series 410 (5 German regions, 8,088 h
+    each, no gap) via `scripts/fetch_smard.py`; design pre-registered in `docs/REAL_design.md`
+    before any run. `--realA` without a TSFM: 465 candidate windows, 296 eligible, sample of 100
+    (35 ISO-week clusters); gate A on the baselines passes 32 of 32 (deviations ~1e-16).
+    No TSFM run yet.
 
 ## The hypotheses, where we stand
 
