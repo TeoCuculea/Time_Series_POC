@@ -7,7 +7,7 @@ from .data import proportional_configs
 from .baselines import (batchify, context_parrot, context_parrot_fullP, seasonal_mean,
                         seasonal_median, seasonal_naive)
 from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
-from .grid import add_exceedance, parrot_agreement, run, summarize
+from .grid import GRID2_EXTRA, add_exceedance, concat_grid2, parrot_agreement, run, summarize
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
 from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
@@ -59,6 +59,9 @@ def parse_args(argv=None):
     cmd.add_argument("--main", action="store_true", help="echo figure with CIs from results/grid.csv")
     cmd.add_argument("--main2", action="store_true", help="figures by anomaly length from results/grid2.csv")
     cmd.add_argument("--exceed", action="store_true", help="interval exceedance from results/grid2.csv")
+    cmd.add_argument("--concat-grid2", action="store_true",
+                     help="rebuild results/grid2.csv: its .venv models + the model rows of "
+                          "grid2_t5.csv and grid2_moirai.csv (idempotent; --out for another file)")
     cmd.add_argument("--parrotcorr", action="store_true",
                      help="TSFM echo vs. context parroting echo, series by series (grid2.csv) "
                           "-> results/parrot_agreement.csv")
@@ -90,7 +93,7 @@ def parse_args(argv=None):
                      help=f"TSFMs, comma-separated ({','.join(TSFM_MODELS)}); alone = the 5 base ones")
     opt = p.add_argument_group("options")
     opt.add_argument("--csv", help="input CSV for --main / --main2 / --exceed")
-    opt.add_argument("--out", help="output CSV for --grid / --grid2")
+    opt.add_argument("--out", help="output CSV for --grid / --grid2 / --concat-grid2")
     opt.add_argument("--n", type=int, default=100, help="series per combination (default 100)")
     opt.add_argument("--period", type=int, default=24, help="period for --plot and the default run")
     opt.add_argument("--seed", type=int, help="series seed for --plot (default 0) / --explain "
@@ -147,6 +150,23 @@ def main(argv=None):
         df.to_csv("results/grid2_exceed.csv", index=False)
         print("saved: results/grid2_exceed.csv")
         print("saved:", plot_exceed(df))
+        sys.exit(0)
+
+    if a.concat_grid2:
+        # grid2.csv = .venv models + the models run elsewhere (GRID2_EXTRA); no models run
+        import pandas as pd
+        base = pd.read_csv("results/grid2.csv")
+        extra = {m: pd.read_csv(f) for f, m in GRID2_EXTRA.items()}
+        for m, df in extra.items():
+            # the baseline rows of each extra file must equal those of grid2.csv
+            bl = sorted(set(df["model"]) - {m})
+            same = (df[df["model"].isin(bl)].reset_index(drop=True)
+                    .equals(base[base["model"].isin(bl)].reset_index(drop=True)))
+            print(f"{m}: {int((df['model'] == m).sum())} rows; baseline rows equal grid2.csv: {same}")
+        out = concat_grid2(base, extra)
+        path = a.out or "results/grid2.csv"
+        out.to_csv(path, index=False)
+        print(f"saved: {path} ({len(out)} rows, {out['model'].nunique()} models)")
         sys.exit(0)
 
     if a.parrotcorr:

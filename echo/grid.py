@@ -135,3 +135,32 @@ def parrot_agreement(df, parrots=("context_parrot", "parrot_fullP"), len_fracs=(
                                  share_parrot_high=(y[high] > 0.5).mean() if high.any() else np.nan,
                                  base_parrot_high=(y > 0.5).mean()))
     return pd.DataFrame(rows)
+
+# Models of grid2.csv run outside .venv, each in its own file: file -> model (2 models:
+# chronos_t5_small, moirai_2_small; Moirai only runs in .venv-moirai)
+GRID2_EXTRA = {"results/grid2_t5.csv": "chronos_t5_small",
+               "results/grid2_moirai.csv": "moirai_2_small"}
+GRID2_CFG = ["period", "kind", "L", "len_frac", "offset", "amp", "k"]   # columns of one configuration
+
+
+def concat_grid2(base, extra=None):
+    """grid2.csv with the models of GRID2_EXTRA added (idempotent).
+
+    base: grid2.csv as a DataFrame; its rows for the GRID2_EXTRA models are dropped first,
+    so calling it again on the result gives the same table. extra: {model: DataFrame}
+    (default: read the GRID2_EXTRA files); only that model's rows are taken from each file.
+    Row order: configurations in their order in base; inside one, the base models, then the
+    extra models in GRID2_EXTRA order (series order kept)."""
+    import pandas as pd
+    if extra is None:
+        extra = {m: pd.read_csv(f) for f, m in GRID2_EXTRA.items()}
+    keep = base[~base["model"].isin(extra)]
+    parts = [keep] + [df[df["model"] == m][base.columns] for m, df in extra.items()]
+    out = pd.concat(parts, ignore_index=True)
+    # configuration index = order of first appearance in base; stable sort keeps the rest
+    cfg = keep[GRID2_CFG].drop_duplicates().reset_index(drop=True)
+    cfg["_cfg"] = range(len(cfg))
+    out = out.merge(cfg, on=GRID2_CFG, how="left", validate="many_to_one")
+    if out["_cfg"].isna().any():
+        raise ValueError("concat_grid2: extra rows with a configuration not in base")
+    return out.sort_values("_cfg", kind="stable").drop(columns="_cfg").reset_index(drop=True)

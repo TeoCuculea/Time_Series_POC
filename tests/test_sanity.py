@@ -349,3 +349,23 @@ def test_h4_summary_f_k_and_verdict():
     assert s.loc[("keeps", "nan_mask"), "F"] and s.loc[("keeps", "nan_mask"), "K"]
     assert s.loc[("breaks", "nan_mask"), "F"] and s.loc[("breaks", "nan_mask"), "K"] == False   # noqa: E712
     assert h4_verdict(s.reset_index(), "nan_mask")[0].startswith("destroys")   # 1 of 2 fails
+
+def test_concat_grid2_order_and_idempotent():
+    # 2 configurations x (1 baseline + 1 .venv model), plus T5 and Moirai from separate files
+    import pandas as pd
+    from echo.grid import concat_grid2
+
+    def rows(models, cfgs=((24, 0.5), (48, 1.0))):
+        return pd.DataFrame([dict(model=m, period=P, kind="burst", L=int(P * f), len_frac=f, offset=0,
+                                  amp=5, k=1, series=s, echo=float(len(m) + s))
+                             for P, f in cfgs for m in models for s in range(2)])
+    venv = rows(["seasonal_naive", "tirex"])
+    extra = {"chronos_t5_small": rows(["seasonal_naive", "chronos_t5_small"]),
+             "moirai_2_small": rows(["seasonal_naive", "moirai_2_small"])}
+    out = concat_grid2(venv, extra)
+    assert len(out) == 16
+    # inside each configuration: .venv models first, then T5, then Moirai
+    assert list(out["model"].iloc[:8:2]) == ["seasonal_naive", "tirex", "chronos_t5_small", "moirai_2_small"]
+    assert list(out["period"].iloc[[0, 7, 8]]) == [24, 24, 48]
+    assert concat_grid2(out, extra).equals(out)          # running it again changes nothing
+    assert concat_grid2(out.iloc[::-1].reset_index(drop=True), extra)["model"].value_counts().eq(4).all()

@@ -74,6 +74,7 @@ without a model work only on CSVs and need no GPU.
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
 | `--h4 --tsfm small,base,c2,timesfm,tirex,t5` (and `--h4 --tsfm moirai --suffix _moirai` from `.venv-moirai`) | H4: burst repeated in the last m = 1, 2, 4, 8 periods × remedy (design: `docs/H4_design.md`); gate, summary and figure from all `h4*.csv` | `results/h4*.csv`, `results/h4_gate.csv`, `results/h4_summary.csv`, `figures/h4/h4_echo_m.png` |
 | `--h4-interp --tsfm small,base,c2,tirex,t5` | exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 | `results/explore_h4_interp*.csv` |
+| `--concat-grid2` | rebuild `grid2.csv` from its .venv models + the model rows of `grid2_t5.csv` and `grid2_moirai.csv` (idempotent; checks that their baseline rows equal those of `grid2.csv`) | `results/grid2.csv` |
 | `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
 | `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report and the persistence / plausibility figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png` |
 
@@ -167,7 +168,11 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     and overshoots (−0.03 / −0.10): the cost of the gap, as in the false-alarm
     test (`results/mask_cost_moirai.csv`, run on CPU: +59% / +176% MAE at k = 1,
     like TimesFM). The T5 and Moirai rows were then added to `grid2.csv`
-    (summaries and figures now show 7 models). T5: the chunk of series ×
+    (summaries and figures now show 7 models); this step is
+    `--concat-grid2`: it keeps the .venv models of `grid2.csv`, drops any
+    `chronos_t5_small` / `moirai_2_small` rows and adds those of the two
+    files (rows ordered by configuration, then .venv models, T5, Moirai).
+    Rebuilt this way, `grid2.csv` is byte-identical to the committed one. T5: the chunk of series ×
     samples was lowered to 600 (1500 overflowed the 16 GB GPU on 100-series
     batches). New option `--suffix` keeps earlier results when re-running
     `--persist` / `--h3` / `--plaus` / `--maskcost` for one model.
