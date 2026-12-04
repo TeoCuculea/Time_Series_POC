@@ -78,9 +78,8 @@ without a model work only on CSVs and need no GPU.
 | `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report and the persistence / plausibility figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png` |
 
 Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
-`grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/`, `h4/`, and
-`legacy/` (one_* figures of the initial grid, no longer produced). The mapping is
-`FIG_DIRS` in `echo/plots.py`.
+`grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/` and `h4/`.
+The mapping is `FIG_DIRS` in `echo/plots.py`.
 
 Bootstrap CIs: every group gets its own seed, computed from its key (model, P,
 amplitude, k, variant / label, metric), and its rows are sorted by series, so a

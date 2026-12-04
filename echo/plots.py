@@ -16,7 +16,7 @@ C_CLEAN, C_ANOM = "#2a78d6", "#eb6834"
 C_INK, C_MUTED, C_GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
 # Where each kind of figure is saved (the only place that maps figures to folders).
-# 8 subfolders of figures/; legacy = one_* files from the initial grid, no longer produced.
+# 7 subfolders of figures/.
 FIG_DIRS = {
     "grid": "figures/grid",                  # main_*, bylen_*, exceed_echo
     "persistence": "figures/persistence",    # persist_dh*
@@ -25,7 +25,6 @@ FIG_DIRS = {
     "explain": "figures/explain",            # explain_* (--explain)
     "h3": "figures/h3",
     "h4": "figures/h4",
-    "legacy": "figures/legacy",
 }
 
 
