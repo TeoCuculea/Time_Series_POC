@@ -1,8 +1,10 @@
 """Generate docs/POC_ecoul_anomaliilor.docx (Romanian POC status document).
 
-The numbers in the text are written by hand (taken from results/*.csv on
-2 Dec 2026), except the H4 tables, read from results/h4_summary.csv and
-results/explore_h4_interp_summary.csv; after new runs, update them here, then regenerate.
+Read from results/*.csv when the document is generated: the H1 table (summary2_ci.csv),
+the H3 table (h3_summary*.csv), the false-alarm cost paragraph (mask_cost*.csv) and the
+H4 tables (h4_summary.csv, explore_h4_interp_summary.csv). The other numbers in the text
+are written by hand (taken from results/*.csv on 2 Dec 2026); after new runs, update them
+here, regenerate, then check with scripts/check_doc_numbers.py.
 Needs python-docx (in requirements-lock.txt). Run from the repo root:
     python docs/make_doc.py
 """
@@ -119,6 +121,73 @@ def figure(path, caption, width_cm):
     doc.add_picture(path, width=Cm(width_cm))
     doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     para(caption, size=9.5, color=MUTED, italic=True)
+
+
+# The 7 TSFMs in table order: CSV name -> label
+NAMES = [("chronos_bolt_small", "Chronos-Bolt small"), ("chronos_bolt_base", "Chronos-Bolt base"),
+         ("chronos_2", "Chronos-2"), ("timesfm_2p5", "TimesFM 2.5"), ("tirex", "TiRex"),
+         ("chronos_t5_small", "Chronos T5 small"), ("moirai_2_small", "Moirai 2.0 small")]
+
+
+def f2(v):
+    """Two decimals with a decimal comma, without "-0,00"."""
+    return f"{v:.2f}".replace("-0.00", "0.00").replace(".", ",")
+
+
+def read_csvs(*names):
+    """results/<name>.csv for the names that exist, concatenated."""
+    import pandas as pd
+    files = [f"{ROOT}/results/{n}.csv" for n in names]
+    return pd.concat([pd.read_csv(f) for f in files if os.path.exists(f)], ignore_index=True)
+
+
+def h1_rows():
+    """Rows of the H1 table, from results/summary2_ci.csv: mean [CI] at P = 24 and 48
+    (burst P/2, 5σ, k = 1); the 7 TSFMs + the 2 context parroting variants."""
+    s = read_csvs("summary2_ci")
+    s = s[(s.cfg == "burst_0.5") & (s.amp == 5) & (s.k == 1) & (s.metric == "echo")].set_index(["model", "period"])
+    rows = []
+    for key, label in NAMES + [("context_parrot", "context parroting"), ("parrot_fullP", "context parroting fullP")]:
+        cell = lambda r: f"{f2(r['mean'])} [{f2(r['ci_lo'])}; {f2(r['ci_hi'])}]"
+        rows.append([label] + [cell(s.loc[(key, P)]) for P in (24, 48)])
+    return rows
+
+
+H3_COLS = ("nan_mask", "nan_mask_center50", "interp", "seasonal")   # the 4 repairs of the H3 table
+
+
+def h3_rows():
+    """Rows of the H3 table, from results/h3_summary*.csv: reduction at P = 24 / 48 (burst P/2,
+    5σ, k = 1); "—" where the untreated echo is < 0.2 (valid = False, reduction not reported)."""
+    s = read_csvs("h3_summary", "h3_summary_moirai", "h3_summary_t5")
+    s = s[(s.amp == 5) & (s.k == 1)].set_index(["model", "period", "variant"])
+    pct = lambda r: f"{r['reduction'] * 100:.0f}%" if r["valid"] else "—"
+    return [[f"{label}, P = 24 / 48"] + [" / ".join(pct(s.loc[(key, P, how)]) for P in (24, 48)) for how in H3_COLS]
+            for key, label in NAMES]
+
+
+def cost_text():
+    """The false-alarm cost paragraph, from results/mask_cost*.csv (k = 1): % MAE increase
+    = mean(mae_<fill>) / mean(mae_full) − 1, per model and P."""
+    m = read_csvs("mask_cost", "mask_cost_moirai", "mask_cost_t5")
+    m = m[m.k == 1].groupby(["model", "period"]).mean(numeric_only=True)
+    c = {how: (m[f"mae_{how}"] / m["mae_full"] - 1) * 100 for how in ("nan_mask", "interp", "seasonal")}
+    p0 = lambda v: f"{v:.0f}"
+    p1 = lambda v: f"{v:.1f}".replace(".", ",")
+    rng = lambda x, f: f"+{f(x.min())}–{f(x.max())}%"
+    nan = c["nan_mask"]
+    low = nan[nan.index.get_level_values(0).isin(
+        ["chronos_bolt_small", "chronos_bolt_base", "chronos_2", "chronos_t5_small", "tirex"])]
+    t5, moi = nan["chronos_t5_small"], nan["moirai_2_small"]
+    return ("Costul unei alarme false (mascarea unui segment normal, eroarea MAE pe tot orizontul, k = 1): "
+            f"cu NaN (nan_mask), Chronos (inclusiv T5: +{p1(t5[24])}% / +{p1(t5[48])}%) și TiRex pierd puțin "
+            f"({rng(low, p0)}), dar TimesFM pierde {rng(nan['timesfm_2p5'], p0)}, "
+            "pentru că umple golul intern cu o linie dreaptă. Comportamentul intern al lui TimesFM l-am "
+            "dedus experimental, nu din documentație: cu NaN și cu interpolarea liniară făcută explicit "
+            "de noi, prognozele sunt identice (diferențe de ordinul 10⁻⁶), deci modelul transformă intern "
+            f"golurile în aceeași linie dreaptă. Moirai pierde +{p0(moi[24])}% / +{p0(moi[48])}% (P = 24 / 48). "
+            f"Interpolarea liniară (interp) costă la toate modelele ({rng(c['interp'], p0)}). Umplerea cu valorile "
+            f"perioadei anterioare (seasonal, y[t−P]) costă doar {rng(c['seasonal'], p1)}.")
 
 
 # ---------------------------------------------------------------- title
@@ -244,16 +313,7 @@ para("Baseline-urile dau exact valorile așteptate: seasonal naive 1,00, media p
 
 doc.add_heading("5.2 Ecoul (H1)", level=2)
 para("Burst de P/2, amplitudine 5σ, k = 1 (media pe 100 de serii, IC 95%):")
-table(["Model", "P = 24", "P = 48"],
-      [["Chronos-Bolt small", "0,30 [0,26; 0,33]", "0,54 [0,48; 0,61]"],
-       ["Chronos-Bolt base", "0,52 [0,46; 0,58]", "0,42 [0,39; 0,45]"],
-       ["Chronos-2", "0,44 [0,34; 0,54]", "0,01 [0,00; 0,03]"],
-       ["TimesFM 2.5", "0,11 [0,10; 0,12]", "0,11 [0,11; 0,12]"],
-       ["TiRex", "0,02 [0,01; 0,03]", "0,12 [0,08; 0,17]"],
-       ["Chronos T5 small", "0,24 [0,17; 0,31]", "0,05 [0,03; 0,07]"],
-       ["Moirai 2.0 small", "0,44 [0,40; 0,47]", "0,26 [0,21; 0,30]"],
-       ["context parroting", "0,20 [0,14; 0,27]", "0,17 [0,10; 0,25]"],
-       ["context parroting fullP", "0,15 [0,10; 0,20]", "0,14 [0,08; 0,21]"]],
+table(["Model", "P = 24", "P = 48"], h1_rows(),
       [5.5, 4.5, 4.5], bold_first_col=True)
 bullet("anomaliile de P/4 au ecou ≤ 0,21 la toate modelele; de la P/2 în sus, "
        "Chronos-Bolt are ecou 0,3–0,6, iar la burst P 0,6–1,1.",
@@ -313,14 +373,9 @@ para("Lărgirea intervalului q0,1–q0,9 în fereastră (burst P/2, 5σ, k = 1),
      "nu apare în prognoza punctuală.")
 
 doc.add_heading("5.5 Mascarea anomaliei (H3)", level=2)
-para("Reducerea ecoului față de anomalia netratată (burst P/2, 5σ, k = 1):")
+para("Reducerea ecoului față de anomalia netratată (burst P/2, 5σ, k = 1; „—” = ecoul fără remediere e sub 0,2, deci reducerea nu se raportează):")
 table(["Model", "NaN (nan_mask)", "NaN pe jumătatea centrală (nan_mask_center50)",
-       "Interpolare liniară (interp)", "Perioada anterioară, y[t−P] (seasonal)"],
-      [["Chronos-Bolt small, P = 24 / 48", "97% / 98%", "71% / 71%", "93% / 94%", "100% / 100%"],
-       ["Chronos-Bolt base, P = 24 / 48", "99% / 99%", "83% / 71%", "90% / 87%", "100% / 100%"],
-       ["Chronos-2, P = 24", "99%", "88%", "93%", "100%"],
-       ["Chronos T5 small, P = 24", "99%", "77%", "93%", "100%"],
-       ["Moirai 2.0, P = 24 / 48", "106% / 139%", "89% / 66%", "94% / 85%", "100% / 100%"]],
+       "Interpolare liniară (interp)", "Perioada anterioară, y[t−P] (seasonal)"], h3_rows(),
       [4.4, 2.4, 3.3, 2.8, 3.5], bold_first_col=True)
 para("Umplerea cu perioada anterioară (seasonal) elimină practic tot ecoul, dar pe serii sintetice perfect "
      "periodice asta e aproape garantat: perioada anterioară e aproape identică cu segmentul pierdut. "
@@ -332,14 +387,13 @@ para("La Moirai, masca NaN (nan_mask) reduce ecoul cu mai mult de 100%: după ma
 para("Reducerea se raportează doar unde există ecou. La modelele cu ecou ≈ 0 "
      "(TimesFM, TiRex, Chronos-2 și Chronos T5 la P = 48) raportul are numitorul aproape de zero "
      "și nu are sens. Chronos T5 primește NaN nativ și se comportă ca Bolt.")
-para("Costul unei alarme false (mascarea unui segment normal, eroarea MAE pe tot orizontul, k = 1): "
-     "cu NaN (nan_mask), Chronos (inclusiv T5: +9,9% / +3,7%) și TiRex pierd puțin (+1–11%), dar TimesFM pierde +127–131%, "
-     "pentru că umple golul intern cu o linie dreaptă. Comportamentul intern al lui TimesFM l-am "
-     "dedus experimental, nu din documentație: cu NaN și cu interpolarea liniară făcută explicit "
-     "de noi, prognozele sunt identice (diferențe de ordinul 10⁻⁶), deci modelul transformă intern "
-     "golurile în aceeași linie dreaptă. Moirai pierde +59% / +176% (P = 24 / 48). Interpolarea "
-     "liniară (interp) costă la toate modelele (+56–272%). Umplerea cu valorile perioadei "
-     "anterioare (seasonal, y[t−P]) costă doar +0,4–2,2%.")
+figure(f"{ROOT}/figures/h3/h3_echo_remedy.png",
+       "Figura 3. Ecoul după fiecare remediere, pe modele (burst P/2, k = 1; coloane: P = 24 / 48, "
+       "rânduri: amplitudine 3σ / 5σ / 10σ; media pe 100 de serii ± IC 95%; liniile: 0, pragul 0,3 "
+       "și copia completă 1). La modelele marcate cu † nan_mask nu e NaN nativ: TimesFM umple golul "
+       "intern prin interpolare liniară, Moirai cu media cauzală. Seasonal naive e referința (ecou 1 "
+       "fără remediere) și nu acceptă NaN (figures/h3/h3_echo_remedy.png).", 16)
+para(cost_text())
 
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
 para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalul normal al seriei "
@@ -370,12 +424,9 @@ def h4_rows():
     """Rows of the H4 table, read from results/h4_summary.csv (E1 / E2 / E4 / E8)."""
     import pandas as pd
     s = pd.read_csv(f"{ROOT}/results/h4_summary.csv").set_index(["model", "period", "remedy"])
-    f = lambda v: f"{v:.2f}".replace("-0.00", "0.00").replace(".", ",")
-    names = [("chronos_bolt_small", "Chronos-Bolt small"), ("chronos_bolt_base", "Chronos-Bolt base"),
-             ("chronos_2", "Chronos-2"), ("timesfm_2p5", "TimesFM 2.5"), ("tirex", "TiRex"),
-             ("chronos_t5_small", "Chronos T5 small"), ("moirai_2_small", "Moirai 2.0 small")]
+    f = f2
     rows = []
-    for key, label in names:
+    for key, label in NAMES:
         for P in (24, 48):
             u, n = s.loc[(key, P, "untreated")], s.loc[(key, P, "nan_mask")]
             e = lambda r: " / ".join(f(r[f"E{m}"]) for m in (1, 2, 4, 8))
@@ -404,7 +455,7 @@ bullet("F și K îndeplinite în 14 din 14 celule, dar pe date sintetice asta e 
        "repararea nu schimbă nimic. Partea informativă e m = 2, unde rămâne apariția de acum două "
        "perioade (ecou 0,01–0,14).", "seasonal_med3: ")
 figure(f"{ROOT}/figures/h4/h4_echo_m.png",
-       "Figura 3. Ecoul în funcție de m, pe remedieri (figures/h4/h4_echo_m.png).", 15.5)
+       "Figura 4. Ecoul în funcție de m, pe remedieri (figures/h4/h4_echo_m.png).", 15.5)
 para("Adăugat după rezultatele H4, nepre-înregistrat. Întrebarea: pierderea de la "
      "TimesFM și Moirai vine din umplerea golului sau din model? Pe cele 5 modele cu NaN nativ am "
      "umplut ultima apariție cu aceeași linie dreaptă pe care TimesFM o trasează intern (interp), "

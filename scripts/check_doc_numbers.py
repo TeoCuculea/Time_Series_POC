@@ -1,11 +1,14 @@
-"""Check the hand-written numbers of docs/make_doc.py against results/*.csv (report only).
+"""Check the numbers of the POC document against results/*.csv (report only).
 
-    python scripts/check_doc_numbers.py            # exit code 1 if a number differs or is not found
+    python scripts/check_doc_numbers.py [DOCX]     # default: docs/POC_ecoul_anomaliilor.docx
+                                                   # exit code 1 if a number differs or is not found
 
-The numbers are read from the make_doc.py source (string constants, via ast), so the check
-follows the text as it is now. Checked (all at burst P/2, 5σ, k = 1):
+The numbers are read from the generated docx (paragraphs + table cells), so the check covers
+what the reader sees, whether make_doc.py wrote the number by hand or from a CSV; regenerate
+the docx first (python docs/make_doc.py). Checked (all at burst P/2, 5σ, k = 1):
   - H1 table: echo mean and 95% CI per model and P            <- results/summary2_ci.csv
-  - H3 table: reduction per variant, model and P              <- results/h3_summary{,_moirai,_t5}.csv
+  - H3 table: reduction per variant, model and P ("—" = not reported, base echo < 0.2)
+                                                              <- results/h3_summary{,_moirai,_t5}.csv
   - H3, Moirai nan_mask echo (P = 24 / 48)                    <- results/h3_summary_moirai.csv
   - false-alarm cost, % MAE increase = mean(mae_<fill>) / mean(mae_full) − 1
                                                               <- results/mask_cost{,_moirai,_t5}.csv
@@ -13,7 +16,6 @@ follows the text as it is now. Checked (all at burst P/2, 5σ, k = 1):
 Tolerance: |doc − csv| > 0.005 is reported; percentages are compared as fractions
 (0.005 = 0.5 percentage points), so rounding to the printed digits never counts as a difference."""
 
-import ast
 import os
 import re
 import sys
@@ -39,14 +41,17 @@ def num(s):
 
 
 def doc_strings(path):
-    """All string constants of make_doc.py (implicit concatenation already joined by the parser)
-    and all lists made only of strings (the table rows)."""
-    tree = ast.parse(open(path, encoding="utf-8").read())
-    consts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
-    lists = [[e.value for e in n.elts] for n in ast.walk(tree)
-             if isinstance(n, ast.List) and n.elts
-             and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in n.elts)]
-    return "\n".join(consts), lists
+    """Text of the docx (all paragraphs, one per line) and its tables (lists of rows of cell texts)."""
+    from docx import Document
+    d = Document(path)
+    text = "\n".join(p.text for p in d.paragraphs)
+    tables = [[[c.text for c in row.cells] for row in t.rows] for t in d.tables]
+    return text, tables
+
+
+def pick(tables, word):
+    """Data rows of the tables whose header row contains `word` (the H1 / H3 table)."""
+    return [row for t in tables if any(word in h for h in t[0]) for row in t[1:]]
 
 
 def read(*names):
@@ -56,7 +61,8 @@ def read(*names):
 
 
 def main():
-    text, lists = doc_strings(f"{ROOT}/docs/make_doc.py")
+    path = sys.argv[1] if len(sys.argv) > 1 else f"{ROOT}/docs/POC_ecoul_anomaliilor.docx"
+    text, tables = doc_strings(path)
     out = []                                   # rows: item, doc value, csv value
 
     def add(item, doc, csv):
@@ -74,7 +80,7 @@ def main():
     s2 = s2[(s2.cfg == "burst_0.5") & (s2.amp == 5) & (s2.k == 1) & (s2.metric == "echo")]
     s2 = s2.set_index(["model", "period"])
     cell = re.compile(r"^(−?[\d,]+) \[(−?[\d,]+); (−?[\d,]+)\]$")
-    for row in lists:
+    for row in [r for t in tables if t[0] == ["Model", "P = 24", "P = 48"] for r in t[1:]]:
         if len(row) == 3 and row[0] in MODELS and all(cell.match(c) for c in row[1:]):
             for P, c in zip((24, 48), row[1:]):
                 r = s2.loc[(MODELS[row[0]], P)]
@@ -84,13 +90,15 @@ def main():
     # [2] H3 table: rows ["<label>, P = 24[ / 48]", 4 cells "a%[ / b%]"]
     h3 = read("h3_summary", "h3_summary_moirai", "h3_summary_t5")
     h3 = h3[(h3.amp == 5) & (h3.k == 1)].set_index(["model", "period", "variant"])
-    for row in lists:
+    for row in pick(tables, "nan_mask_center50"):
         m = re.match(r"^(.+), P = (24(?: / 48)?)$", row[0]) if len(row) == 5 else None
         if m and m.group(1) in MODELS:
             periods = [int(p) for p in m.group(2).split(" / ")]
             for how, c in zip(H3_VARIANTS, row[1:]):
-                for P, v in zip(periods, re.findall(r"(\d+)%", c)):
-                    add(f"H3 {m.group(1)}, P = {P}, {how} (reduction)", num(v) / 100,
+                for P, v in zip(periods, c.split(" / ")):
+                    if v.strip() == "—":
+                        continue                         # not reported: base echo < 0.2
+                    add(f"H3 {m.group(1)}, P = {P}, {how} (reduction)", num(v.strip().rstrip("%")) / 100,
                         h3.loc[(MODELS[m.group(1)], P, how), "reduction"])
 
     # [3] H3, Moirai: nan_mask echo below the clean twin
@@ -140,7 +148,7 @@ def main():
     for item, doc, csv in out:
         if doc is None:
             bad += 1
-            print(f"{item:<58} {'NOT FOUND in make_doc.py':>27}")
+            print(f"{item:<58} {'NOT FOUND in the docx':>27}")
             continue
         d = abs(doc - csv)
         flag = d > TOL + 1e-9
