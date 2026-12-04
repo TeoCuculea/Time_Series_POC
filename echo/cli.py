@@ -13,7 +13,7 @@ from .masking import h3_summary, h3_test, mask_cost_test
 from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
-                    plot_explain_gap, plot_main, plot_one, plot_persistence, plot_plausibility,
+                    plot_explain_gap, plot_h3, plot_main, plot_one, plot_persistence, plot_plausibility,
                     fig_path, plot_dose_abs, plot_h4, typical_seed, typical_seed_gap)
 
 EXAMPLES = """examples:
@@ -48,6 +48,15 @@ def h4_report():
     for how in ("nan_mask", "seasonal_med3"):
         print(f"{how}: {h4_verdict(summ, how)[0]}")
     return gate, summ
+
+
+def h3_figure():
+    """H3 figure from all results/h3*.csv (not the summaries): .venv models + _moirai + _t5."""
+    import glob
+    import pandas as pd
+    files = [f for f in sorted(glob.glob("results/h3*.csv")) if "summary" not in f]
+    if files:
+        print("saved:", plot_h3(pd.concat([pd.read_csv(f) for f in files], ignore_index=True)))
 
 
 def parse_args(argv=None):
@@ -201,6 +210,7 @@ def main(argv=None):
             print("saved:", *plot_plausibility(pd.read_csv(pl),
                                                out_pos=fig_path("plausibility", f"plaus_positions{a.suffix}.png"),
                                                out_dose=fig_path("plausibility", f"plaus_dose{a.suffix}.png")))
+        h3_figure()
         if os.path.exists("results/h4.csv"):
             h4_report()
         sys.exit(0)
@@ -337,6 +347,7 @@ def main(argv=None):
         summ = h3_summary(df)
         summ.to_csv(f"results/h3_summary{a.suffix}.csv", index=False)
         print(f"saved: results/h3{a.suffix}.csv, results/h3_summary{a.suffix}.csv")
+        h3_figure()
         sys.exit(0)
 
     if a.plaus:

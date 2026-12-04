@@ -68,7 +68,7 @@ without a model work only on CSVs and need no GPU.
 | `--grid2 --tsfm --n 100` | anomalies proportional to P (P/4, P/2, P, level) + uncertainty | `results/grid2.csv` |
 | `--main2` | figures by anomaly length (from `grid2.csv`) | `figures/grid/bylen_*`, `results/summary2_ci.csv` |
 | `--persist --tsfm` | persistence vs. phase; offset ±3 (patch) | `results/persist_*.csv`, `figures/persistence/persist_dh*.png` |
-| `--h3 --tsfm` | H3: echo after mask / interpolation / imputation | `results/h3*.csv` |
+| `--h3 --tsfm` | H3: echo after mask / interpolation / imputation; the H3 figure is redrawn from all `h3*.csv` (7 TSFMs + seasonal naive, computed on CPU as a reference) | `results/h3*.csv`, `figures/h3/h3_echo_remedy.png` |
 | `--maskcost --tsfm` | cost of a false alarm (3 ways of filling the gap) | `results/mask_cost.csv` |
 | `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/grid/exceed_echo.png` |
 | `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plausibility/plaus_*` |
@@ -77,7 +77,7 @@ without a model work only on CSVs and need no GPU.
 | `--h4-interp --tsfm small,base,c2,tirex,t5` | exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 | `results/explore_h4_interp*.csv` |
 | `--concat-grid2` | rebuild `grid2.csv` from its .venv models + the model rows of `grid2_t5.csv` and `grid2_moirai.csv` (idempotent; checks that their baseline rows equal those of `grid2.csv`) | `results/grid2.csv` |
 | `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
-| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report and the persistence / plausibility figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png` |
+| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report and the H3 / persistence / plausibility figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png` |
 
 Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
 `grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/` and `h4/`.

@@ -37,11 +37,12 @@ def h3_test(forecasters: dict[str, Forecaster], periods=(24, 48), amps=(3, 5, 10
                         med_a, q10_a, q90_a = split_q(f(rep, P))
                         for i in range(n_series):
                             e, _, ctrl = echo_ratio(med_a[i], med_c[i], lo, hi, inj[i])
-                            w = width_change(q10_a[i], q90_a[i], q10_c[i], q90_c[i],
-                                             lo, hi, inj[i])
+                            # baselines have no quantiles: no interval width
+                            w = (width_change(q10_a[i], q90_a[i], q10_c[i], q90_c[i], lo, hi, inj[i])[2]
+                                 if q10_a is not None else np.nan)
                             rows.append(dict(model=name, period=P, L=L, offset=off, amp=amp,
                                              k=k, variant=how, series=i, echo=e,
-                                             control=ctrl, width_abs_in=w[2]))
+                                             control=ctrl, width_abs_in=w))
     return rows
 
 
@@ -105,4 +106,17 @@ def mask_cost_test(forecasters: dict[str, Forecaster], periods=(24, 48), ks=(1, 
                         row[f"mae_{how}"] = np.abs(med[i] - truth[i]).mean()
                         row[f"width_{how}"] = (q90[i] - q10[i]).mean()
                     rows.append(row)
+    return rows
+
+
+def h3_reference(periods=(24, 48), amps=(3, 5, 10), ks=(1,), n_series=100):
+    """H3 rows of seasonal_naive (CPU, deterministic), as a reference for the H3 figure.
+
+    Same series and repairs as h3_test; seasonal_naive takes no NaN, so its nan_mask /
+    nan_mask_center50 echo is NaN (no marker in the figure)."""
+    from .baselines import batchify, seasonal_naive
+    rows = []
+    for P in periods:            # the baseline depends on P: one call per period
+        rows += h3_test({"seasonal_naive": batchify(seasonal_naive, P)}, periods=(P,), amps=amps, ks=ks,
+                        n_series=n_series)
     return rows

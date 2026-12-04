@@ -369,3 +369,16 @@ def test_concat_grid2_order_and_idempotent():
     assert list(out["period"].iloc[[0, 7, 8]]) == [24, 24, 48]
     assert concat_grid2(out, extra).equals(out)          # running it again changes nothing
     assert concat_grid2(out.iloc[::-1].reset_index(drop=True), extra)["model"].value_counts().eq(4).all()
+
+
+def test_h3_reference_seasonal_naive():
+    # seasonal_naive at k = 1: untreated copies the anomaly (1), seasonal removes it (≈ 0),
+    # NaN repairs give no echo (the baseline takes no NaN)
+    import pandas as pd
+    from echo.masking import h3_reference
+    df = pd.DataFrame(h3_reference(periods=(24,), amps=(5,), n_series=5))
+    m = df.groupby("variant")["echo"].mean()
+    assert np.isclose(m["untreated"], 1.0)
+    assert abs(m["seasonal"]) < 0.05           # noise only (5 series)
+    assert df[df["variant"].str.startswith("nan_mask")]["echo"].isna().all()
+    assert df["width_abs_in"].isna().all()
