@@ -16,10 +16,16 @@ row with a regex and compares every number in it with its CSV value:
   - 5.5 false-alarm cost (mean MAE ratio − 1)         <- mask_cost{,_moirai,_t5}.csv
   - 5.6 ΔR² range                                     <- plaus_position_r2.csv
   - 5.7 H4 table and exploratory table                <- h4_summary.csv, explore_h4_interp_summary.csv
+  - 5.7 H4 and exploratory paragraphs (E8 range, F / K counts, ratios, seasonal_med3 at m = 2)
+  - 5.1 baselines, 5.2 other bullets (P/4, Bolt, T5, TimesFM / TiRex, Spearman, level step)
+                                                      <- grid2.csv, parrot_agreement.csv
   - 6 "Stadiul ipotezelor" table (H1–H4 rows)         <- the files above
-Tolerance: |doc − csv| > 0.005 is reported; percentages are compared as fractions (0.005 = 0.5
-percentage points). Claims written "≈ 0" / "≈ 1" (no decimals) use 0.05. Bounds ("sub 0,3")
-check the extreme value; counts ("4 din 14") must be exact.
+  - 7 T5 sampling noise (±x on the mean, ~x on a series) <- t5_seed_variability.csv (--t5-seeds)
+Tolerance: |doc − csv| > max(0.005, half a unit of the last printed digit) is reported, so
+rounding to the printed digits never counts as a difference (0.005 for "0,30" or "97%", 0.05
+for "0,3"); percentages are compared as fractions. Claims written "≈ 0" / "≈ 1" (no decimals)
+use 0.05. Bounds ("sub 0,3", "≤ 0,21", "mai mult de 100%") check the extreme value; counts
+("4 din 14") must be exact.
 
 Coverage: every number in the docx that could be a result (decimal with a comma, percentage,
 low end of a percentage range, "N din M") is either covered by a check, a design constant /
@@ -104,7 +110,7 @@ class Checker:
     """Finds claims in the docx text and compares their numbers with CSV values.
 
     rows: (item, doc value, csv value, tolerance, kind); kind = "=" (value), "≈" (APPROX_TOL),
-    "≤" / "<" (bound on the extreme value), "#" (exact count); doc None = claim not found.
+    "≤" / "<" / ">" (bound on the extreme value), "#" (exact count); doc None = claim not found.
     covered: spans of the docx text checked by some row."""
 
     def __init__(self, text):
@@ -120,21 +126,33 @@ class Checker:
         self.covered.append(m.span(g))
 
     def value(self, item, m, g, csv, scale=1, tol=TOL, kind="="):
-        """Number in group g (divided by scale: 100 for %) vs. csv."""
+        """Number in group g (divided by scale: 100 for %) vs. csv; the tolerance is at least
+        half a unit of the last printed digit (0.05 for "0,3")."""
         if m:
             self._cover(m, g)
-            self.rows.append((item, num(m.group(g)) / scale, float(csv), tol, kind))
+            txt = m.group(g).rstrip("%")
+            half = 0.5 * 10 ** -(len(txt.split(",")[1]) if "," in txt else 0) / scale
+            self.rows.append((item, num(txt) / scale, float(csv), max(tol, half), kind))
 
     def range_(self, item, m, g_lo, g_hi, values, scale=1):
         """Range 'lo–hi' (groups g_lo, g_hi) vs. min / max of values."""
         self.value(f"{item}, min", m, g_lo, values.min(), scale)
         self.value(f"{item}, max", m, g_hi, values.max(), scale)
 
-    def bound(self, item, m, g, values, strict):
-        """'≤ x' / 'sub x': the largest value must not exceed x (+ TOL for ≤)."""
+    def bound(self, item, m, g, values, strict, scale=1, above=False):
+        """'≤ x' / 'sub x': the largest value must not exceed x (+ TOL for ≤);
+        above=True: 'mai mult de x', the smallest value must be > x."""
         if m:
             self._cover(m, g)
-            self.rows.append((item, num(m.group(g)), float(values.max()), TOL, "<" if strict else "≤"))
+            ext = values.min() if above else values.max()
+            kind = ">" if above else "<" if strict else "≤"
+            self.rows.append((item, num(m.group(g)) / scale, float(ext), TOL, kind))
+
+    def exact(self, item, m, g, n):
+        """An integer of the text (group g) vs. an exact count."""
+        if m:
+            self._cover(m, g)
+            self.rows.append((item, int(m.group(g)), n, 0, "#"))
 
     def count(self, item, m, g_n, g_of, n, of):
         """'N din M' (groups g_n, g_of) vs. exact counts."""
@@ -155,6 +173,8 @@ class Checker:
             return True
         if kind == "<":
             return not csv < doc
+        if kind == ">":
+            return not csv > doc
         if kind == "≤":
             return csv > doc + tol + 1e-9
         return abs(doc - csv) > tol + 1e-9
@@ -299,6 +319,99 @@ def checks(c):
             for i, col in enumerate(("E1", "E1_lo", "E1_hi", "ratio8", "ratio8_lo", "ratio8_hi")):
                 c.value(f"explore table {label}, P = {P}, interp {col}", m, i + 1, ex.loc[(key, P), col])
             c.value(f"explore table {label}, P = {P}, nan_mask ratio8", m, 7, h4.loc[(key, P, "nan_mask"), "ratio8"])
+
+    # [L] 5.7 paragraphs after the H4 table
+    un = lambda k, P, col: h4.loc[(k, P, "untreated"), col]
+    nm = lambda k, P, col: h4.loc[(k, P, "nan_mask"), col]
+    m = c.find("H4 paragraph", rf"tiparul recurent \(E8 = {G}–{G}\), iar unele filtrează deja evenimentul unic "
+                               rf"\(E1 ≤ {G} la TiRex la P = 24, la Chronos-2 și T5 la P = 48; TimesFM {G} la ambele\)")
+    c.range_("H4 untreated E8, 7 TSFMs", m, 1, 2, pd.Series([un(k, P, "E8") for k in tsfm for P in (24, 48)]))
+    c.bound("H4 untreated E1 ≤ x: TiRex 24, Chronos-2 48, T5 48 (largest)", m, 3,
+            pd.Series([un("tirex", 24, "E1"), un("chronos_2", 48, "E1"), un("chronos_t5_small", 48, "E1")]), False)
+    for P in (24, 48):
+        c.value(f"H4 untreated E1, TimesFM, P = {P}", m, 4, un("timesfm_2p5", P, "E1"))
+    m = c.find("H4 nan_mask bullet", rf"F e îndeplinit în toate cele {G} celule \(Moirai la P = 48 la limită: E1 = {G}\)\. "
+                                     rf".*?\(K pică în {G} din {G} celule\).*?TimesFM \(interpolare liniară, raport {G} / {G}\) "
+                                     rf"și Moirai \(media cauzală, {G} / {G}\)\. Cu NaN nativ, raportul e {G}–{G}\.")
+    cells = [(k, P) for k in tsfm for P in (24, 48)]
+    c.exact("H4 nan_mask: cells with F", m, 1, int(sum(bool(nm(k, P, "F")) for k, P in cells)))
+    c.value("H4 nan_mask E1, Moirai, P = 48", m, 2, nm(mo, 48, "E1"))
+    c.count("H4 nan_mask: K fails", m, 3, 4, int(sum(not nm(k, P, "K") for k, P in cells)), len(cells))
+    for j, (key, P) in enumerate([("timesfm_2p5", 24), ("timesfm_2p5", 48), (mo, 24), (mo, 48)]):
+        c.value(f"H4 nan_mask ratio8, {key}, P = {P}", m, 5 + j, nm(key, P, "ratio8"))
+    r8 = pd.Series([nm(k, P, "ratio8") for k in NATIVE_NAN for P in (24, 48)])
+    c.range_("H4 nan_mask ratio8, native-NaN models", m, 9, 10, r8)
+    m = c.find("H4 seasonal_med3 bullet", rf"F și K îndeplinite în {G} din {G} celule.*?apariția de acum două perioade "
+                                          rf"\(ecou {G}–{G}\)")
+    sm = lambda k, P, col: h4.loc[(k, P, "seasonal_med3"), col]
+    c.count("H4 seasonal_med3: cells with F and K", m, 1, 2,
+            int(sum(bool(sm(k, P, "F")) and bool(sm(k, P, "K")) for k, P in cells)), len(cells))
+    c.range_("H4 seasonal_med3 E2, 7 TSFMs", m, 3, 4, pd.Series([sm(k, P, "E2") for k, P in cells]))
+
+    # [M] 5.7 exploratory paragraph
+    m = c.find("explore paragraph", rf"E1 ≈ 0 \(≤ {G}\) la {G} din {G} celule\. Excepția e TiRex la P = 48 \({G}; fără "
+                                    rf"remediere {G}, cu NaN {G}\)\..*?\(raport {G}–{G}, față de {G}–{G} cu NaN\)\. "
+                                    rf"Pierderea lui TimesFM cu nan_mask \({G} / {G}\)")
+    e1 = ex["E1"]
+    c.bound("explore E1 ≤ x, the 9 cells without TiRex P = 48 (largest)", m, 1, e1.drop(("tirex", 48)), False)
+    c.count("explore: cells with E1 ≤ 0,05 (printed)", m, 2, 3, int((e1.round(2) <= 0.05).sum()), len(e1))
+    c.value("explore E1 with interp, TiRex, P = 48", m, 4, e1[("tirex", 48)])
+    c.value("H4 untreated E1, TiRex, P = 48", m, 5, un("tirex", 48, "E1"))
+    c.value("H4 nan_mask E1, TiRex, P = 48", m, 6, nm("tirex", 48, "E1"))
+    c.range_("explore ratio8 with interp, 10 cells", m, 7, 8, ex["ratio8"])
+    c.range_("H4 nan_mask ratio8, native-NaN models (explore paragraph)", m, 9, 10, r8)
+    for j, P in enumerate((24, 48)):
+        c.value(f"H4 nan_mask ratio8, TimesFM, P = {P} (explore paragraph)", m, 11 + j, nm("timesfm_2p5", P, "ratio8"))
+
+    # [N] 5.1 baselines, at the H1 configuration (burst P/2, 5σ, k = 1), both P
+    m = c.find("5.1 baselines", rf"seasonal naive {G}, media pe fază {G}, mediana pe fază ≈ {G}\.")
+    for j, key in enumerate(("seasonal_naive", "seasonal_mean", "seasonal_median")):
+        for P in (24, 48):
+            c.value(f"5.1 {key}, burst P/2, 5σ, P = {P}", m, j + 1, echo(key, P)["mean"])
+
+    # [O] 5.2 other bullets (k = 1; "all amplitudes" = 3, 5, 10σ)
+    b1 = g2m.xs(1, level="k")["echo"]
+    sel = lambda models, lf: b1[b1.index.get_level_values("model").isin(models)].xs(lf, level="len_frac")
+    m = c.find("5.2 duration bullet", rf"anomaliile de P/4 au ecou ≤ {G} la toate modelele; de la P/2 în sus, "
+                                      rf"Chronos-Bolt are ecou {G}–{G}, iar la burst P {G}–{G}\.")
+    c.bound("P/4: largest echo, 7 TSFMs, all amplitudes, both P", m, 1, sel(tsfm, 0.25), False)
+    bolt = ["chronos_bolt_small", "chronos_bolt_base"]
+    c.range_("Bolt (small, base), burst P/2, all amplitudes, both P", m, 2, 3, sel(bolt, 0.5))
+    c.range_("Bolt (small, base), burst P, all amplitudes, both P", m, 4, 5, sel(bolt, 1.0))
+    m = c.find("5.2 T5 bullet", rf"Chronos T5: sub prag la burst P/2 \({G} / {G}\), peste el doar la burst P, P = 24 \({G}\)")
+    c.value("T5, burst P/2, 5σ, P = 24", m, 1, echo("chronos_t5_small", 24)["mean"])
+    c.value("T5, burst P/2, 5σ, P = 48", m, 2, echo("chronos_t5_small", 48)["mean"])
+    c.value("T5, burst P, 5σ, P = 24", m, 3, echo("chronos_t5_small", 24, "burst_1.0")["mean"])
+    m = c.find("5.2 TimesFM / TiRex bullet", rf"TimesFM și TiRex: ecou ≤ {G} la burst P/2, indiferent de amplitudine")
+    c.bound("TimesFM, TiRex, burst P/2, all amplitudes, both P (largest)", m, 1, sel(["timesfm_2p5", "tirex"], 0.5), False)
+    pa = read("parrot_agreement").set_index(["model", "parrot", "period", "len_frac"])
+    m = c.find("5.2 Spearman", rf"Chronos-2 la P = 24: {G} \[{G}; {G}\]\)")
+    r = pa.loc[("chronos_2", "context_parrot", 24, 0.5)]
+    for j, col in enumerate(("spearman", "ci_lo", "ci_hi")):
+        c.value(f"Spearman Chronos-2 vs context parroting, burst P/2, P = 24, {col}", m, j + 1, r[col])
+    gl = read("grid2")
+    lv = gl[(gl.kind == "level") & (gl.k == 1)].groupby(["model", "amp", "period"]).echo.mean()
+    m = c.find("5.2 level step", rf"\({G}–{G} la 5σ și 10σ; {G}–{G} la 3σ\).*?dă ≈ {G}\.")
+    cp = lv["context_parrot"]
+    c.range_("level P, context parroting, 5σ and 10σ, both P", m, 1, 2, cp.loc[[5, 10]])
+    c.range_("level P, context parroting, 3σ, both P", m, 3, 4, cp.loc[3])
+    c.value("level P, parroting fullP, mean over amplitudes and P", m, 5, lv["parrot_fullP"].mean())
+
+    # [P] 5.5: Moirai nan_mask reduction above 100%
+    m = c.find("Moirai > 100%", rf"masca NaN \(nan_mask\) reduce ecoul cu mai mult de {G}%")
+    c.bound("H3 Moirai nan_mask reduction, both P (smallest)", m, 1,
+            h3.loc[(mo, slice(None), "nan_mask"), "reduction"], False, scale=100, above=True)
+
+    # [Q] 7 T5 sampling noise: definitions in echo.grid.seed_spread
+    sys.path.insert(0, ROOT)
+    from echo.grid import seed_spread
+    m = c.find("T5 sampling noise", rf"media ecoului e stabilă \(±{G}\), dar o serie individuală variază cu ~{G}\.")
+    if os.path.exists(f"{ROOT}/results/t5_seed_variability.csv"):
+        spread, _ = seed_spread(read("t5_seed_variability"))
+        c.value("T5 mean echo across 3 seeds: largest half-range", m, 1, spread["mean_halfrange"])
+        c.value("T5 single series: mean SD across 3 seeds", m, 2, spread["series_sd"])
+    elif m:
+        c.rows.append(("T5 sampling noise: results/t5_seed_variability.csv missing", None, None, TOL, "="))
 
     # [K] 6 "Stadiul ipotezelor" table
     short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Moirai", mo)]
