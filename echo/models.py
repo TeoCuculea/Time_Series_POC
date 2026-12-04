@@ -106,6 +106,18 @@ def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_sampl
             outs.append(q.numpy())
         return np.concatenate(outs)
 
+    def samples(batch_ctx, h, seed=seed, num_samples=num_samples):
+        """The raw sampled trajectories (batch, num_samples, h): same seed and chunks as
+        forecast, so their median / quantiles are exactly those of forecast."""
+        check_context(np.shape(batch_ctx)[-1], limit, model_id)
+        chunk = max(1, max_seqs // num_samples)
+        torch.manual_seed(seed)
+        ctx = torch.tensor(np.asarray(batch_ctx), dtype=torch.float32)
+        outs = [pipe.predict(ctx[i:i + chunk], prediction_length=h, num_samples=num_samples).numpy()
+                for i in range(0, len(ctx), chunk)]
+        return np.concatenate(outs)
+
+    forecast.samples = samples          # exploratory use only (echo/explore_t5.py)
     return forecast
 
 

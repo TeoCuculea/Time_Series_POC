@@ -15,7 +15,7 @@ from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
                     plot_explain_gap, plot_h3, plot_main, plot_one, plot_persistence, plot_plausibility,
-                    fig_path, plot_dose_abs, plot_h4, typical_seed, typical_seed_gap)
+                    fig_path, plot_dose_abs, plot_h4, plot_t5_samples, typical_seed, typical_seed_gap)
 
 EXAMPLES = """examples:
   python echo_poc.py                          baselines only
@@ -95,6 +95,9 @@ def parse_args(argv=None):
     run_.add_argument("--t5-seeds", action="store_true",
                       help="Chronos T5 under several sampling seeds (--seeds), burst P/2 and P, 5 sigma, k = 1 "
                            "-> results/t5_seed_variability.csv + spread of the mean / of a single series")
+    run_.add_argument("--t5-samples", action="store_true",
+                      help="exploratory: the persistence twins through all 20 T5 sample paths -> "
+                           "results/explore_t5_samples*.csv / .npz, figures/persistence/t5_samples.png")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",
                       help="explanatory figures (figures/explain/): forecasts of the given models are "
@@ -218,8 +221,29 @@ def main(argv=None):
                                                out_pos=fig_path("plausibility", f"plaus_positions{a.suffix}.png"),
                                                out_dose=fig_path("plausibility", f"plaus_dose{a.suffix}.png")))
         h3_figure()
+        if os.path.exists("results/explore_t5_samples.npz"):
+            from .explore_t5 import load_show
+            print("saved:", plot_t5_samples(load_show("results/explore_t5_samples.npz")))
         if os.path.exists("results/h4.csv"):
             h4_report()
+        sys.exit(0)
+
+    if a.t5_samples:
+        # EXPLORATORY (not pre-registered): why does the T5 echo grow with the gap at P = 24?
+        import os
+        import pandas as pd
+        from .explore_t5 import load_show, save_show, t5_samples_summary, t5_samples_test
+        name, loader = TSFM_MODELS["t5"]
+        rows, show = t5_samples_test(loader().samples, n_series=a.n)
+        df = pd.DataFrame(rows)
+        os.makedirs("results", exist_ok=True)
+        df.to_csv("results/explore_t5_samples.csv", index=False)
+        summ = t5_samples_summary(df)
+        summ.to_csv("results/explore_t5_samples_summary.csv", index=False)
+        save_show(show, "results/explore_t5_samples.npz")
+        print("saved: results/explore_t5_samples.csv, _summary.csv, .npz")
+        print(summ.round(3).to_string(index=False))
+        print("saved:", plot_t5_samples(load_show("results/explore_t5_samples.npz")))
         sys.exit(0)
 
     if a.t5_seeds:

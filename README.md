@@ -71,6 +71,7 @@ without a model work only on CSVs and need no GPU.
 | `--h3 --tsfm` | H3: echo after mask / interpolation / imputation; the H3 figure is redrawn from all `h3*.csv` (7 TSFMs + seasonal naive, computed on CPU as a reference) | `results/h3*.csv`, `figures/h3/h3_echo_remedy.png` |
 | `--maskcost --tsfm` | cost of a false alarm (3 ways of filling the gap) | `results/mask_cost.csv` |
 | `--t5-seeds [--seeds 0,1,2]` | Chronos T5 under several sampling seeds (same series; burst P/2 and P, 5σ, k = 1, P = 24 and 48; seed 0 = `grid2.csv`): spread of the mean echo and of a single series | `results/t5_seed_variability.csv` |
+| `--t5-samples` | exploratory (not pre-registered): the persistence twins through all 20 T5 sample paths; echo on the medians vs. on the sample means, spread of the paths | `results/explore_t5_samples*.csv`, `.npz`, `figures/persistence/t5_samples.png` |
 | `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/grid/exceed_echo.png` |
 | `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plausibility/plaus_*` |
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
@@ -195,6 +196,13 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     line removes the pattern for native-NaN models too (ratio 0.05–0.85). T5 on H3 / false-alarm
     cost / persistence (`*_t5.csv`) behaves like Bolt with NaN. Parroting: no series-level
     agreement with any TSFM.
+16. **Document checks, T5 sampling** (4 Dec 2026). `scripts/check_doc_numbers.py` checks every
+    result-like number of the docx (4 corrected). `--t5-seeds`: 3 sampling seeds; the mean
+    echo moves by ≤ ±0.01 (P = 24), a single series by ~0.03. `--t5-samples` (exploratory):
+    the T5 echo at P = 24 grows with the gap (0.15 → 0.23 from gap 0 to P/2); the same on the
+    sample means (0.18 → 0.25), and the spread of the 20 paths in the window does not grow
+    late in the horizon, so the median does not explain it: more series copy at all
+    (7% → 19% with echo > 0.5).
 
 ## The hypotheses, where we stand
 

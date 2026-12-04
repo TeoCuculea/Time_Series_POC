@@ -397,3 +397,20 @@ def test_seed_spread_definitions():
     assert np.isclose(spread["mean_halfrange"], 0.05)
     assert np.isclose(spread["series_sd"], 0.025)
     assert len(tab) == 2
+
+
+def test_t5_samples_test_with_a_fake_sampler(tmp_path):
+    # a sampler that copies the last period (seasonal naive) in every path: echo 1 on the
+    # medians and on the means, no spread across paths; the figure data round-trips
+    from echo.explore_t5 import load_show, save_show, t5_samples_test
+
+    def samples(batch, h):
+        last = np.asarray(batch)[:, -h:]
+        return np.repeat(last[:, None, :], 4, axis=1)
+    rows, show = t5_samples_test(samples, periods=(24,), n_series=3, n_show=2)
+    assert len(rows) == 4 * 3
+    for r in rows:
+        assert np.isclose(r["echo_median"], 1) and np.isclose(r["echo_mean"], 1) and r["sample_sd"] == 0
+    save_show(show, tmp_path / "s.npz")
+    back = load_show(tmp_path / "s.npz")
+    assert list(back) == ["P24_gap0", "P24_gap12"] and back["P24_gap12"]["anom"].shape == (2, 4, 24)
