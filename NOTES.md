@@ -51,8 +51,9 @@ to be checked once more on the model card before the final citation.
 - The forecast comes from `num_samples` random trajectories; the seed is reset
   on every call, so the clean and the anomalous twin get the same random
   sequence (the noise partly cancels out in the difference).
-- 20 samples (default): the mean echo varies by ±0.002 across seeds;
-  on a single series, the spread across seeds is ~0.03.
+- 20 samples (default): across 3 sampling seeds the mean echo varies by at most
+  ±0.01 (P = 24; ±0.001 at P = 48), a single series by ~0.03 (SD across seeds);
+  `--t5-seeds`, `results/t5_seed_variability.csv`.
 - Memory: series × samples generated at once ≤ 1500 (otherwise OOM on 16 GB).
 
 ## TiRex: NXAI Community License

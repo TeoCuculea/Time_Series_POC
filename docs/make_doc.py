@@ -315,8 +315,8 @@ doc.add_heading("5.2 Ecoul (H1)", level=2)
 para("Burst de P/2, amplitudine 5σ, k = 1 (media pe 100 de serii, IC 95%):")
 table(["Model", "P = 24", "P = 48"], h1_rows(),
       [5.5, 4.5, 4.5], bold_first_col=True)
-bullet("anomaliile de P/4 au ecou ≤ 0,21 la toate modelele; de la P/2 în sus, "
-       "Chronos-Bolt are ecou 0,3–0,6, iar la burst P 0,6–1,1.",
+bullet("anomaliile de P/4 au ecou ≤ 0,21 la toate modelele, cu excepția Moirai la P = 48, 3σ (0,33); de la P/2 în sus, "
+       "Chronos-Bolt are ecou 0,3–0,6, iar la burst P 0,4–1,1.",
        "Durata contează mai mult decât amplitudinea: ")
 bullet("ecou 0,27–0,59 la P = 24, dar ≈ 0 la P = 48. La P = 24 ecoul e bimodal: "
        "31% dintre serii au ecou > 0,5, restul aproape 0.", "Chronos-2: ")
@@ -335,7 +335,7 @@ bullet("dacă bimodalitatea ar veni din context parroting, modelul ar trebui să
        "Verificare pe context parroting: ")
 bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel nou, "
        "nu memorie de fază; folosit ca referință. Confirmare: parroting-ul original dă și el ≈ 1 "
-       "aici (0,99–1,01 la 5σ și 10σ; 0,70–0,78 la 3σ), pentru că găsește fragmentul cel mai "
+       "aici (0,99–1,00 la 5σ și 10σ; 0,70–0,78 la 3σ), pentru că găsește fragmentul cel mai "
        "asemănător în interiorul anomaliei și o continuă; varianta fullP, obligată să copieze o "
        "perioadă întreagă de dinaintea anomaliei, dă ≈ 0,08.", "Treapta de nivel de lungime P: ")
 figure(f"{ROOT}/figures/grid/bylen_echo_k1.png",
@@ -528,8 +528,8 @@ bullet("Plauzibilitatea (5.6) a fost rulată doar pe cele 5 modele de bază, fă
 bullet("Moirai rulează într-un mediu separat, cu versiuni de pachete netestate de autori; "
        "verificările de dinainte de grilă au trecut (eroare sub seasonal naive, cuantile "
        "ordonate, rezultat determinist).")
-bullet("Chronos T5 este stocastic (20 de eșantioane): media ecoului e stabilă (±0,002), "
-       "dar o serie individuală variază cu ~0,03.")
+bullet("Chronos T5 este stocastic (20 de eșantioane): media ecoului variază cu cel mult ±0,01 între "
+       "seed-uri (P = 24; ±0,001 la P = 48), iar o serie individuală cu ~0,03.")
 
 # ---------------------------------------------------------------- 7
 doc.add_heading("8. Pași următori", level=1)

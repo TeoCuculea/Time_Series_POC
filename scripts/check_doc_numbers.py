@@ -372,12 +372,16 @@ def checks(c):
     # [O] 5.2 other bullets (k = 1; "all amplitudes" = 3, 5, 10σ)
     b1 = g2m.xs(1, level="k")["echo"]
     sel = lambda models, lf: b1[b1.index.get_level_values("model").isin(models)].xs(lf, level="len_frac")
-    m = c.find("5.2 duration bullet", rf"anomaliile de P/4 au ecou ≤ {G} la toate modelele; de la P/2 în sus, "
-                                      rf"Chronos-Bolt are ecou {G}–{G}, iar la burst P {G}–{G}\.")
-    c.bound("P/4: largest echo, 7 TSFMs, all amplitudes, both P", m, 1, sel(tsfm, 0.25), False)
+    m = c.find("5.2 duration bullet", rf"anomaliile de P/4 au ecou ≤ {G} la toate modelele, cu excepția Moirai la "
+                                      rf"P = 48, 3σ \({G}\); de la P/2 în sus, Chronos-Bolt are ecou {G}–{G}, "
+                                      rf"iar la burst P {G}–{G}\.")
+    p4 = sel(tsfm, 0.25)
+    c.bound("P/4: largest echo, 7 TSFMs, all amplitudes, both P, without Moirai P = 48 3σ", m, 1,
+            p4.drop((mo, 48, 3)), False)
+    c.value("P/4: Moirai, P = 48, 3σ", m, 2, p4[(mo, 48, 3)])
     bolt = ["chronos_bolt_small", "chronos_bolt_base"]
-    c.range_("Bolt (small, base), burst P/2, all amplitudes, both P", m, 2, 3, sel(bolt, 0.5))
-    c.range_("Bolt (small, base), burst P, all amplitudes, both P", m, 4, 5, sel(bolt, 1.0))
+    c.range_("Bolt (small, base), burst P/2, all amplitudes, both P", m, 3, 4, sel(bolt, 0.5))
+    c.range_("Bolt (small, base), burst P, all amplitudes, both P", m, 5, 6, sel(bolt, 1.0))
     m = c.find("5.2 T5 bullet", rf"Chronos T5: sub prag la burst P/2 \({G} / {G}\), peste el doar la burst P, P = 24 \({G}\)")
     c.value("T5, burst P/2, 5σ, P = 24", m, 1, echo("chronos_t5_small", 24)["mean"])
     c.value("T5, burst P/2, 5σ, P = 48", m, 2, echo("chronos_t5_small", 48)["mean"])
@@ -405,11 +409,14 @@ def checks(c):
     # [Q] 7 T5 sampling noise: definitions in echo.grid.seed_spread
     sys.path.insert(0, ROOT)
     from echo.grid import seed_spread
-    m = c.find("T5 sampling noise", rf"media ecoului e stabilă \(±{G}\), dar o serie individuală variază cu ~{G}\.")
+    m = c.find("T5 sampling noise", rf"media ecoului variază cu cel mult ±{G} între seed-uri \(P = 24; ±{G} la "
+                                    rf"P = 48\), iar o serie individuală cu ~{G}\.")
     if os.path.exists(f"{ROOT}/results/t5_seed_variability.csv"):
-        spread, _ = seed_spread(read("t5_seed_variability"))
-        c.value("T5 mean echo across 3 seeds: largest half-range", m, 1, spread["mean_halfrange"])
-        c.value("T5 single series: mean SD across 3 seeds", m, 2, spread["series_sd"])
+        spread, tab = seed_spread(read("t5_seed_variability"))
+        half = tab.groupby("period")["mean_halfrange"].max()
+        c.value("T5 mean echo across 3 seeds: largest half-range, P = 24", m, 1, half[24])
+        c.value("T5 mean echo across 3 seeds: largest half-range, P = 48", m, 2, half[48])
+        c.value("T5 single series: mean SD across 3 seeds", m, 3, spread["series_sd"])
     elif m:
         c.rows.append(("T5 sampling noise: results/t5_seed_variability.csv missing", None, None, TOL, "="))
 
