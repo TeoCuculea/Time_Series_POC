@@ -28,7 +28,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` |
 | `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
 | `NOTES.md` | versions, licences, run settings that may matter |
-| `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx (H1 table, H3 reductions, false-alarm costs, ΔR²) with `results/*.csv`; lists differences > 0.005 (exit code 1) |
+| `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/*.csv` (tables of 5.2 / 5.5 / 5.7, bimodal models, persistence, interval widening, false-alarm cost, ΔR², the hypothesis status table); lists differences > 0.005 (exit code 1) and the result-like numbers no check covers |
 | `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`); the H1, H3 and H4 tables and the false-alarm cost paragraph are read from `results/*.csv` |
 
 Old imports still work: `from echo_poc import make_series`.

@@ -3,18 +3,27 @@
     python scripts/check_doc_numbers.py [DOCX]     # default: docs/POC_ecoul_anomaliilor.docx
                                                    # exit code 1 if a number differs or is not found
 
-The numbers are read from the generated docx (paragraphs + table cells), so the check covers
-what the reader sees, whether make_doc.py wrote the number by hand or from a CSV; regenerate
-the docx first (python docs/make_doc.py). Checked (all at burst P/2, 5σ, k = 1):
-  - H1 table: echo mean and 95% CI per model and P            <- results/summary2_ci.csv
-  - H3 table: reduction per variant, model and P ("—" = not reported, base echo < 0.2)
-                                                              <- results/h3_summary{,_moirai,_t5}.csv
-  - H3, Moirai nan_mask echo (P = 24 / 48)                    <- results/h3_summary_moirai.csv
-  - false-alarm cost, % MAE increase = mean(mae_<fill>) / mean(mae_full) − 1
-                                                              <- results/mask_cost{,_moirai,_t5}.csv
-  - ΔR² range (position after amplitude)                      <- results/plaus_position_r2.csv
-Tolerance: |doc − csv| > 0.005 is reported; percentages are compared as fractions
-(0.005 = 0.5 percentage points), so rounding to the printed digits never counts as a difference."""
+The numbers are read from the generated docx (paragraphs + table rows, in document order), so
+the check covers what the reader sees, whether make_doc.py wrote the number by hand or from a
+CSV; regenerate the docx first (python docs/make_doc.py). Each check finds a sentence or table
+row with a regex and compares every number in it with its CSV value:
+  - 5.2 H1 table (mean + 95% CI)                      <- summary2_ci.csv
+  - 5.2 bimodal models (Chronos-2, Moirai): echo ranges, frac_high, k = 2   <- grid2.csv
+  - 5.3 persistence (echo by distance, patch shifts)  <- persist_series{,_moirai,_t5}.csv
+  - 5.3 Moirai at k = 2                               <- grid2.csv
+  - 5.4 interval widening (width_abs_in)              <- summary2_ci.csv
+  - 5.5 H3 table + Moirai nan_mask echo               <- h3_summary{,_moirai,_t5}.csv
+  - 5.5 false-alarm cost (mean MAE ratio − 1)         <- mask_cost{,_moirai,_t5}.csv
+  - 5.6 ΔR² range                                     <- plaus_position_r2.csv
+  - 5.7 H4 table and exploratory table                <- h4_summary.csv, explore_h4_interp_summary.csv
+  - 6 "Stadiul ipotezelor" table (H1–H4 rows)         <- the files above
+Tolerance: |doc − csv| > 0.005 is reported; percentages are compared as fractions (0.005 = 0.5
+percentage points). Claims written "≈ 0" / "≈ 1" (no decimals) use 0.05. Bounds ("sub 0,3")
+check the extreme value; counts ("4 din 14") must be exact.
+
+Coverage: every number in the docx that could be a result (decimal with a comma, percentage,
+low end of a percentage range, "N din M") is either covered by a check, a design constant /
+threshold (EXCLUDE, with the reason), or listed as not covered."""
 
 import os
 import re
@@ -23,138 +32,356 @@ import sys
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOL = 0.005
+TOL = 0.005          # rounding to the printed digits never exceeds it
+APPROX_TOL = 0.05    # for "≈ 0" / "≈ 1"
 
-# Labels of make_doc.py -> model names in the CSVs (9 labels: 7 TSFMs, 2 parroting variants)
-MODELS = {"Chronos-Bolt small": "chronos_bolt_small", "Chronos-Bolt base": "chronos_bolt_base",
-          "Chronos-2": "chronos_2", "TimesFM 2.5": "timesfm_2p5", "TiRex": "tirex",
-          "Chronos T5 small": "chronos_t5_small", "Moirai 2.0 small": "moirai_2_small",
-          "Moirai 2.0": "moirai_2_small", "context parroting": "context_parrot",
-          "context parroting fullP": "parrot_fullP"}
-# Columns of the H3 table, in order (4 variants)
-H3_VARIANTS = ["nan_mask", "nan_mask_center50", "interp", "seasonal"]
+NUM = r"[−-]?\d+(?:,\d+)?"
+G = f"({NUM})"       # one number, captured
+
+# Labels in the docx -> model names in the CSVs (7 TSFMs, 2 parroting variants)
+NAMES = [("Chronos-Bolt small", "chronos_bolt_small"), ("Chronos-Bolt base", "chronos_bolt_base"),
+         ("Chronos-2", "chronos_2"), ("TimesFM 2.5", "timesfm_2p5"), ("TiRex", "tirex"),
+         ("Chronos T5 small", "chronos_t5_small"), ("Moirai 2.0 small", "moirai_2_small")]
+PARROTS = [("context parroting", "context_parrot"), ("context parroting fullP", "parrot_fullP")]
+NATIVE_NAN = ["chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small"]
+H3_COLS = ["nan_mask", "nan_mask_center50", "interp", "seasonal"]     # the 4 repairs of the H3 table
+
+# Numbers that could be results: percentage, low end of a percentage range, decimal, "N din M"
+RESULT_TOKEN = re.compile(r"(?<![\w,])(?:\d+ din \d+|[−-]?\d+(?:,\d+)?%|\d+(?:,\d+)?(?=–[\d,]+%)|[−-]?\d+,\d+)")
+# Design constants, thresholds and notation: (regex whose groups are the numbers, reason)
+EXCLUDE = [
+    (r"(?:IC|încredere) (95%)", "design: CI level"),
+    (r"armonică \((0,3)\) \+ zgomot \((0,1)\)", "design: series"),
+    (r"poziția în ciclu: (0,2)·P", "design: anomaly position"),
+    (r"q(0,1)–q(0,9)", "notation: the q0.1–q0.9 interval"),
+    (r"media pe fază \((0,125)\)", "theory: per-phase mean = 1/8"),
+    (r"ecou ≥ (0,3) la cel puțin (2 din 5)", "H1 criterion"),
+    (r"reducere ≥ (50%)", "H3 criterion"),
+    (r"pragul (?:H1 )?\(?(0,3)", "H1 threshold"),
+    (r"ecou > (0,5)", "frac_high threshold"),
+    (r"peste (0,5)", "frac_high threshold"),
+    (r"\[(−0,15); (0,15)\]", "H4 rule F"),
+    (r"cel puțin (0,8)", "H4 rule K"),
+    (r"e sub (0,2), deci", "H3 rule: reduction reported only above 0.2"),
+]
 
 
 def num(s):
-    """'0,30' / '−0,03' / '97' -> float (Romanian decimal comma, U+2212 minus)."""
-    return float(s.replace("−", "-").replace(",", "."))
+    """'0,30' / '−0,03' / '97%' -> float (decimal comma, U+2212 minus, % sign dropped)."""
+    return float(s.replace("−", "-").replace(",", ".").rstrip("%"))
 
 
-def doc_strings(path):
-    """Text of the docx (all paragraphs, one per line) and its tables (lists of rows of cell texts)."""
+def load_doc(path):
+    """Docx as text: one line per paragraph / table row (cells joined by ' | '), in document
+    order, plus the section heading of every line."""
     from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
     d = Document(path)
-    text = "\n".join(p.text for p in d.paragraphs)
-    tables = [[[c.text for c in row.cells] for row in t.rows] for t in d.tables]
-    return text, tables
-
-
-def pick(tables, word):
-    """Data rows of the tables whose header row contains `word` (the H1 / H3 table)."""
-    return [row for t in tables if any(word in h for h in t[0]) for row in t[1:]]
+    lines, heads, head = [], [], ""
+    for el in d.element.body.iterchildren():
+        tag = el.tag.split("}")[1]
+        if tag == "p":
+            p = Paragraph(el, d)
+            if p.style.name.startswith("Heading"):
+                head = p.text
+            lines.append(p.text)
+            heads.append(head)
+        elif tag == "tbl":
+            for row in Table(el, d).rows:
+                lines.append(" | ".join(c.text for c in row.cells))
+                heads.append(head)
+    return "\n".join(lines), heads
 
 
 def read(*names):
-    """Concatenate results/<name>.csv for the names that exist."""
+    """results/<name>.csv for the names that exist, concatenated."""
     files = [f"{ROOT}/results/{n}.csv" for n in names]
     return pd.concat([pd.read_csv(f) for f in files if os.path.exists(f)], ignore_index=True)
 
 
-def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else f"{ROOT}/docs/POC_ecoul_anomaliilor.docx"
-    text, tables = doc_strings(path)
-    out = []                                   # rows: item, doc value, csv value
+class Checker:
+    """Finds claims in the docx text and compares their numbers with CSV values.
 
-    def add(item, doc, csv):
-        out.append((item, doc, csv))
+    rows: (item, doc value, csv value, tolerance, kind); kind = "=" (value), "≈" (APPROX_TOL),
+    "≤" / "<" (bound on the extreme value), "#" (exact count); doc None = claim not found.
+    covered: spans of the docx text checked by some row."""
 
-    def find(item, pattern):
-        """Groups of the first match of pattern in the doc text (None + 'not found' row if absent)."""
-        m = re.search(pattern, text)
+    def __init__(self, text):
+        self.text, self.rows, self.covered = text, [], []
+
+    def find(self, item, pattern):
+        m = re.search(pattern, self.text, re.M)
         if m is None:
-            out.append((item, None, None))
+            self.rows.append((item, None, None, TOL, "="))
         return m
 
-    # [1] H1 table: rows [label, "m [lo; hi]" at P = 24, same at P = 48]
-    s2 = read("summary2_ci")
-    s2 = s2[(s2.cfg == "burst_0.5") & (s2.amp == 5) & (s2.k == 1) & (s2.metric == "echo")]
-    s2 = s2.set_index(["model", "period"])
-    cell = re.compile(r"^(−?[\d,]+) \[(−?[\d,]+); (−?[\d,]+)\]$")
-    for row in [r for t in tables if t[0] == ["Model", "P = 24", "P = 48"] for r in t[1:]]:
-        if len(row) == 3 and row[0] in MODELS and all(cell.match(c) for c in row[1:]):
-            for P, c in zip((24, 48), row[1:]):
-                r = s2.loc[(MODELS[row[0]], P)]
-                for part, v in zip(("mean", "ci_lo", "ci_hi"), cell.match(c).groups()):
-                    add(f"H1 {row[0]}, P = {P}, {part}", num(v), r[part])
+    def _cover(self, m, g):
+        self.covered.append(m.span(g))
 
-    # [2] H3 table: rows ["<label>, P = 24[ / 48]", 4 cells "a%[ / b%]"]
+    def value(self, item, m, g, csv, scale=1, tol=TOL, kind="="):
+        """Number in group g (divided by scale: 100 for %) vs. csv."""
+        if m:
+            self._cover(m, g)
+            self.rows.append((item, num(m.group(g)) / scale, float(csv), tol, kind))
+
+    def range_(self, item, m, g_lo, g_hi, values, scale=1):
+        """Range 'lo–hi' (groups g_lo, g_hi) vs. min / max of values."""
+        self.value(f"{item}, min", m, g_lo, values.min(), scale)
+        self.value(f"{item}, max", m, g_hi, values.max(), scale)
+
+    def bound(self, item, m, g, values, strict):
+        """'≤ x' / 'sub x': the largest value must not exceed x (+ TOL for ≤)."""
+        if m:
+            self._cover(m, g)
+            self.rows.append((item, num(m.group(g)), float(values.max()), TOL, "<" if strict else "≤"))
+
+    def count(self, item, m, g_n, g_of, n, of):
+        """'N din M' (groups g_n, g_of) vs. exact counts."""
+        if m:
+            self._cover(m, g_n), self._cover(m, g_of)
+            self.rows.append((f"{item} (N)", int(m.group(g_n)), n, 0, "#"))
+            self.rows.append((f"{item} (M)", int(m.group(g_of)), of, 0, "#"))
+
+    def approx(self, item, m, target, values):
+        """'≈ target' written without decimals: every value within APPROX_TOL (no docx span)."""
+        if m:
+            worst = values.iloc[(values - target).abs().argmax()]
+            self.rows.append((item, float(target), float(worst), APPROX_TOL, "≈"))
+
+    @staticmethod
+    def failed(doc, csv, tol, kind):
+        if doc is None:
+            return True
+        if kind == "<":
+            return not csv < doc
+        if kind == "≤":
+            return csv > doc + tol + 1e-9
+        return abs(doc - csv) > tol + 1e-9
+
+
+def checks(c):
+    """All the checks, section by section."""
+    esc = re.escape
+    # [A] CSV tables used below
+    s2 = read("summary2_ci")
+    s2 = s2[(s2.amp == 5) & (s2.k == 1)].set_index(["model", "period", "cfg", "metric"])
+    echo = lambda m, P, cfg="burst_0.5": s2.loc[(m, P, cfg, "echo")]
+    g2 = read("grid2")
+    g2 = g2[g2.kind == "burst"].assign(high=lambda d: d.echo > 0.5)
+    g2m = g2.groupby(["model", "period", "len_frac", "amp", "k"])[["echo", "high"]].mean()
+    ps = read("persist_series", "persist_series_moirai", "persist_series_t5")
+    dist = ps[ps.test == "distance"].groupby(["model", "period", "gap"]).echo_phase.mean()
+    patch = ps[ps.test == "patch"].groupby(["model", "period", "shift"]).echo_phase.mean()
     h3 = read("h3_summary", "h3_summary_moirai", "h3_summary_t5")
     h3 = h3[(h3.amp == 5) & (h3.k == 1)].set_index(["model", "period", "variant"])
-    for row in pick(tables, "nan_mask_center50"):
-        m = re.match(r"^(.+), P = (24(?: / 48)?)$", row[0]) if len(row) == 5 else None
-        if m and m.group(1) in MODELS:
-            periods = [int(p) for p in m.group(2).split(" / ")]
-            for how, c in zip(H3_VARIANTS, row[1:]):
-                for P, v in zip(periods, c.split(" / ")):
-                    if v.strip() == "—":
-                        continue                         # not reported: base echo < 0.2
-                    add(f"H3 {m.group(1)}, P = {P}, {how} (reduction)", num(v.strip().rstrip("%")) / 100,
-                        h3.loc[(MODELS[m.group(1)], P, how), "reduction"])
+    h4 = read("h4_summary").set_index(["model", "period", "remedy"])
+    ex = read("explore_h4_interp_summary").set_index(["model", "period"])
+    tsfm = [k for _, k in NAMES]
+    mo = "moirai_2_small"
 
-    # [3] H3, Moirai: nan_mask echo below the clean twin
-    m = find("H3 Moirai nan_mask echo", r"ecou (−?[\d,]+) la P = 24 și (−?[\d,]+) la P = 48")
-    if m:
-        for P, v in zip((24, 48), m.groups()):
-            add(f"H3 Moirai, P = {P}, nan_mask echo", num(v), h3.loc[("moirai_2_small", P, "nan_mask"), "echo"])
+    # [B] 5.2 H1 table: "label | m [lo; hi] | m [lo; hi]"
+    for label, key in NAMES + PARROTS:
+        m = c.find(f"H1 table {label}", rf"^{esc(label)} \| {G} \[{G}; {G}\] \| {G} \[{G}; {G}\]$")
+        for P, base in ((24, 1), (48, 4)):
+            r = echo(key, P)
+            for j, part in enumerate(("mean", "ci_lo", "ci_hi")):
+                c.value(f"H1 table {label}, P = {P}, {part}", m, base + j, r[part])
 
-    # [4] False-alarm cost at k = 1: mean(mae_<fill>) / mean(mae_full) − 1, per model and P
+    # [C] 5.2 bimodal models: Chronos-2 and Moirai bullets
+    m = c.find("Chronos-2 bullet", rf"Chronos-2: ecou {G}–{G} la P = 24, dar ≈ 0 la P = 48\. .*?: {G}% dintre serii")
+    c.range_("Chronos-2, burst P/2, P = 24, echo over 3/5/10σ", m, 1, 2,
+             g2m.loc[("chronos_2", 24, 0.5, slice(None), 1), "echo"])
+    c.approx("Chronos-2, burst P/2, P = 48, echo ≈ 0 over 3/5/10σ", m, 0,
+             g2m.loc[("chronos_2", 48, 0.5, slice(None), 1), "echo"])
+    c.value("Chronos-2, burst P/2, 5σ, P = 24, frac_high", m, 3, g2m.loc[("chronos_2", 24, 0.5, 5, 1), "high"], 100)
+    m = c.find("Moirai bullet", rf"Moirai 2\.0: ecou {G} la P = 24, peste prag, și {G} la P = 48; la burst P {G} / {G}\. "
+                                rf".*?la burst P, P = 24, {G}% dintre serii.*?La k = 2, ecoul e {G} la P = 24, dar {G}–{G} la P = 48")
+    c.value("Moirai, burst P/2, 5σ, P = 24, echo", m, 1, echo(mo, 24)["mean"])
+    c.value("Moirai, burst P/2, 5σ, P = 48, echo", m, 2, echo(mo, 48)["mean"])
+    c.value("Moirai, burst P, 5σ, P = 24, echo", m, 3, echo(mo, 24, "burst_1.0")["mean"])
+    c.value("Moirai, burst P, 5σ, P = 48, echo", m, 4, echo(mo, 48, "burst_1.0")["mean"])
+    c.value("Moirai, burst P, 5σ, P = 24, frac_high", m, 5, g2m.loc[(mo, 24, 1.0, 5, 1), "high"], 100)
+
+    def k2(P):
+        """Moirai echo at k = 2, 5σ, burst P/2 and P."""
+        s = g2m.loc[(mo, P, slice(None), 5, 2), "echo"]
+        return s[s.index.get_level_values("len_frac").isin([0.5, 1.0])]
+    c.value("Moirai, k = 2, P = 24, echo (largest |.| of burst P/2, P)", m, 6, k2(24).iloc[k2(24).abs().argmax()])
+    c.range_("Moirai, k = 2, P = 48, echo over burst P/2, P", m, 7, 8, k2(48))
+
+    # [D] 5.3 persistence: echo in the phase window by distance to the origin, patch shifts
+    m = c.find("Bolt small persistence", rf"Bolt small, P = 48, ecoul scade {G} → {G} → {G} → {G}")
+    for j, gap in enumerate((0, 6, 12, 24)):
+        c.value(f"persistence Bolt small, P = 48, gap {gap}", m, j + 1, dist[("chronos_bolt_small", 48, gap)])
+    m = c.find("Moirai persistence", rf"distanța față de origine \({G}–{G} la P = 24, {G}–{G} la P = 48.*?"
+                                      rf"când anomalia e cu două perioade în urmă, e {G} la P = 24")
+    c.range_("persistence Moirai, P = 24, over the distances", m, 1, 2, dist[(mo, 24)])
+    c.range_("persistence Moirai, P = 48, over the distances", m, 3, 4, dist[(mo, 48)])
+    c.value("Moirai, k = 2, burst P/2, 5σ, P = 24, echo", m, 5, g2m.loc[(mo, 24, 0.5, 5, 2), "echo"])
+    m = c.find("T5 persistence", rf"Chronos T5 are la P = 24 un ecou în fereastra de fază de {G}–{G} .*?"
+                                  rf"\(≈ {G}\).*?ecoul variază între {G} și {G} la mutări de ±3 pași")
+    c.range_("persistence T5, P = 24, over the distances", m, 1, 2, dist[("chronos_t5_small", 24)])
+    c.value("persistence T5, P = 48, mean of the distances", m, 3, dist[("chronos_t5_small", 48)].mean())
+    c.range_("patch test T5, P = 24, over the shifts ±3", m, 4, 5, patch[("chronos_t5_small", 24)])
+
+    # [E] 5.4 interval widening (width_abs_in), P = 24 / P = 48
+    short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Chronos-2", "chronos_2"),
+             ("TiRex", "tirex"), ("TimesFM", "timesfm_2p5")]
+    m = c.find("widening", "în unități de anomalie: " + ", ".join(rf"{esc(l)} {G} / {G}" for l, _ in short)
+               + r" \(P = 24 / P = 48\)")
+    for j, (label, key) in enumerate(short):
+        for i, P in enumerate((24, 48)):
+            c.value(f"widening {label}, P = {P}", m, 2 * j + i + 1,
+                    s2.loc[(key, P, "burst_0.5", "width_abs_in"), "mean"])
+
+    # [F] 5.5 H3 table: "label, P = 24 / 48 | a% / b% | ..." ("—" = not reported)
+    cell = r"(\d+%|—) / (\d+%|—)"
+    for label, key in NAMES:
+        m = c.find(f"H3 table {label}", rf"^{esc(label)}, P = 24 / 48 \| " + r" \| ".join([cell] * 4) + "$")
+        for j, how in enumerate(H3_COLS):
+            for i, P in enumerate((24, 48)):
+                g = 2 * j + i + 1
+                r = h3.loc[(key, P, how)]
+                if m and (m.group(g) == "—") != (not r["valid"]):
+                    c.rows.append((f"H3 table {label}, P = {P}, {how}: '—' vs valid", None, None, TOL, "="))
+                elif m and m.group(g) != "—":
+                    c.value(f"H3 table {label}, P = {P}, {how}", m, g, r["reduction"], 100)
+    m = c.find("Moirai nan_mask echo", rf"ecou {G} la P = 24 și {G} la P = 48\)")
+    for i, P in enumerate((24, 48)):
+        c.value(f"H3 Moirai, P = {P}, nan_mask echo", m, i + 1, h3.loc[(mo, P, "nan_mask"), "echo"])
+
+    # [G] 5.5 false-alarm cost at k = 1: mean(mae_<fill>) / mean(mae_full) − 1
     mc = read("mask_cost", "mask_cost_moirai", "mask_cost_t5")
     mc = mc[mc.k == 1].groupby(["model", "period"]).mean(numeric_only=True)
     cost = {how: mc[f"mae_{how}"] / mc["mae_full"] - 1 for how in ("nan_mask", "interp", "seasonal")}
-    chronos_tirex = ["chronos_bolt_small", "chronos_bolt_base", "chronos_2", "chronos_t5_small", "tirex"]
-    pc = r"\+([\d,]+)%"                       # one percentage
-    rng = r"\+([\d,]+)–([\d,]+)%"             # a range of percentages
+    nan = cost["nan_mask"]
+    m = c.find("cost paragraph", rf"inclusiv T5: \+{G}% / \+{G}%\) și TiRex pierd puțin \(\+{G}–{G}%\), "
+                                 rf"dar TimesFM pierde \+{G}–{G}%.*?Moirai pierde \+{G}% / \+{G}%.*?"
+                                 rf"costă la toate modelele \(\+{G}–{G}%\).*?costă doar \+{G}–{G}%")
+    c.value("cost nan_mask, T5, P = 24", m, 1, nan[("chronos_t5_small", 24)], 100)
+    c.value("cost nan_mask, T5, P = 48", m, 2, nan[("chronos_t5_small", 48)], 100)
+    c.range_("cost nan_mask, Chronos (incl. T5) + TiRex", m, 3, 4,
+             nan[nan.index.get_level_values(0).isin(NATIVE_NAN)], 100)
+    c.range_("cost nan_mask, TimesFM", m, 5, 6, nan["timesfm_2p5"], 100)
+    c.value("cost nan_mask, Moirai, P = 24", m, 7, nan[(mo, 24)], 100)
+    c.value("cost nan_mask, Moirai, P = 48", m, 8, nan[(mo, 48)], 100)
+    c.range_("cost interp, 7 TSFMs", m, 9, 10, cost["interp"], 100)
+    c.range_("cost seasonal, 7 TSFMs", m, 11, 12, cost["seasonal"], 100)
 
-    def add_range(item, m, values, scale=100):
-        """Range 'lo–hi' of the doc vs. min / max of the CSV values (scale: 100 for %, 1 otherwise)."""
-        if m:
-            add(f"{item}, min", num(m.group(1)) / scale, values.min())
-            add(f"{item}, max", num(m.group(2)) / scale, values.max())
+    # [H] 5.6 ΔR² range
+    m = c.find("ΔR²", rf"ΔR² = {G}–{G}")
+    c.range_("ΔR² (position after amplitude)", m, 1, 2, read("plaus_position_r2")["delta_r2"])
 
-    m = find("cost T5 nan_mask", r"inclusiv T5: " + pc + " / " + pc)
-    if m:
-        for P, v in zip((24, 48), m.groups()):
-            add(f"cost nan_mask, Chronos T5, P = {P}", num(v) / 100, cost["nan_mask"][("chronos_t5_small", P)])
-    add_range("cost nan_mask, Chronos (incl. T5) + TiRex",
-              find("cost Chronos + TiRex", r"pierd puțin \(" + rng + r"\)"),
-              cost["nan_mask"][cost["nan_mask"].index.get_level_values(0).isin(chronos_tirex)])
-    add_range("cost nan_mask, TimesFM", find("cost TimesFM", r"TimesFM pierde " + rng),
-              cost["nan_mask"]["timesfm_2p5"])
-    m = find("cost Moirai nan_mask", r"Moirai pierde " + pc + " / " + pc)
-    if m:
-        for P, v in zip((24, 48), m.groups()):
-            add(f"cost nan_mask, Moirai, P = {P}", num(v) / 100, cost["nan_mask"][("moirai_2_small", P)])
-    add_range("cost interp, all 7 TSFMs", find("cost interp", r"costă la toate modelele \(" + rng + r"\)"),
-              cost["interp"])
-    add_range("cost seasonal, all 7 TSFMs", find("cost seasonal", r"costă doar " + rng), cost["seasonal"])
+    # [I] 5.7 H4 table: "label, P | E1 / E2 / E4 / E8 (untreated) | same (nan_mask) | ratio [lo; hi] | K"
+    e4 = " / ".join([G] * 4)
+    for label, key in NAMES:
+        for P in (24, 48):
+            m = c.find(f"H4 table {label}, P = {P}",
+                       rf"^{esc(label)}, P = {P} \| {e4} \| {e4} \| {G} \[{G}; {G}\] \| (da|nu)$")
+            for j, how in enumerate(("untreated", "nan_mask")):
+                for i, e in enumerate((1, 2, 4, 8)):
+                    c.value(f"H4 table {label}, P = {P}, {how} E{e}", m, 4 * j + i + 1,
+                            h4.loc[(key, P, how), f"E{e}"])
+            for i, col in enumerate(("ratio8", "ratio8_lo", "ratio8_hi")):
+                c.value(f"H4 table {label}, P = {P}, nan_mask {col}", m, 9 + i, h4.loc[(key, P, "nan_mask"), col])
+            if m:
+                c.rows.append((f"H4 table {label}, P = {P}, K (da = 1)", int(m.group(12) == "da"),
+                               int(h4.loc[(key, P, "nan_mask"), "K"]), 0, "#"))
 
-    # [5] ΔR² range: position after amplitude
-    add_range("ΔR² (position after amplitude)", find("ΔR²", r"ΔR² = ([\d,]+)–([\d,]+)"),
-              read("plaus_position_r2")["delta_r2"], scale=1)
+    # [J] 5.7 exploratory table: "label, P | E1 [lo; hi] | ratio [lo; hi] | ratio with nan_mask"
+    for label, key in NAMES:
+        if key not in NATIVE_NAN:
+            continue
+        for P in (24, 48):
+            m = c.find(f"explore table {label}, P = {P}",
+                       rf"^{esc(label)}, P = {P} \| {G} \[{G}; {G}\] \| {G} \[{G}; {G}\] \| {G}$")
+            for i, col in enumerate(("E1", "E1_lo", "E1_hi", "ratio8", "ratio8_lo", "ratio8_hi")):
+                c.value(f"explore table {label}, P = {P}, interp {col}", m, i + 1, ex.loc[(key, P), col])
+            c.value(f"explore table {label}, P = {P}, nan_mask ratio8", m, 7, h4.loc[(key, P, "nan_mask"), "ratio8"])
 
-    # Report: every check, then the differences (> TOL) and the patterns not found
+    # [K] 6 "Stadiul ipotezelor" table
+    short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Moirai", mo)]
+    m = c.find("status H1", r"^H1 \| .*?\(P = 24 / 48\): "
+               + ", ".join(rf"{esc(l)} {G} / {G}(?: \([^)]*\))?" for l, _ in short)
+               + rf"; Chronos-2 {G} / {G}\. Chronos T5 \({G} / {G}\), TimesFM și TiRex rămân sub {G}\.")
+    for j, (label, key) in enumerate(short + [("Chronos-2", "chronos_2"), ("Chronos T5", "chronos_t5_small")]):
+        for i, P in enumerate((24, 48)):
+            c.value(f"status H1 {label}, P = {P}", m, 2 * j + i + 1, echo(key, P)["mean"])
+    below = pd.Series([echo(k, P)["mean"] for k in ("chronos_t5_small", "timesfm_2p5", "tirex") for P in (24, 48)])
+    c.bound("status H1: T5, TimesFM, TiRex below the threshold (largest echo)", m, 11, below, strict=True)
+    m = c.find("status H2", rf"^H2 \| .*?doar {G}% peste 0,5")
+    c.value("status H2: Bolt small, burst P/2, 5σ, P = 24, frac_high", m, 1,
+            g2m.loc[("chronos_bolt_small", 24, 0.5, 5, 1), "high"], 100)
+    m = c.find("status H3", rf"^H3 \| .*?reduce ecoul cu {G}–{G}%, .*?\(nan_mask_center50\) cu {G}–{G}%, "
+                            rf".*?\(seasonal\) ~{G}%")
+    nat = [k for k in NATIVE_NAN if k != "tirex"]                      # TiRex has no valid H3 cell
+    red = lambda how: h3[h3["valid"] & h3.index.get_level_values(0).isin(nat)
+                         & (h3.index.get_level_values(2) == how)]["reduction"]
+    c.range_("status H3 nan_mask, native-NaN models", m, 1, 2, red("nan_mask"), 100)
+    c.range_("status H3 nan_mask_center50, native-NaN models", m, 3, 4, red("nan_mask_center50"), 100)
+    s = red("seasonal")
+    c.value("status H3 seasonal ~100% (value farthest from 1)", m, 5, s.iloc[(s - 1).abs().argmax()], 100)
+    m = c.find("status H4", rf"^H4 \| .*?\(E8 ≈ 1\)\..*?\(raport {G}–{G}\); K pică în {G} din {G} celule")
+    u8 = pd.Series([h4.loc[(k, P, "untreated"), "E8"] for k in tsfm for P in (24, 48)])
+    c.approx("status H4: untreated E8 ≈ 1, 7 TSFMs", m, 1, u8)
+    r8 = pd.Series([h4.loc[(k, P, "nan_mask"), "ratio8"] for k in NATIVE_NAN for P in (24, 48)])
+    c.range_("status H4 nan_mask ratio8, native-NaN models", m, 1, 2, r8)
+    kf = [h4.loc[(k, P, "nan_mask"), "K"] for k in tsfm for P in (24, 48)]
+    c.count("status H4: K fails", m, 3, 4, int(sum(not x for x in kf)), len(kf))
+
+
+def coverage(text, heads, covered):
+    """Result-like numbers of the docx: (covered, excluded with reason, not covered)."""
+    excl = []
+    for pat, why in EXCLUDE:
+        for m in re.finditer(pat, text):
+            excl += [(m.span(g), why) for g in range(1, (m.lastindex or 0) + 1)]
+    inside = lambda span, spans: any(a < span[1] and span[0] < b for a, b in spans)
+    cov, ex, left = [], [], []
+    for t in RESULT_TOKEN.finditer(text):
+        if inside(t.span(), covered):
+            cov.append(t)
+            continue
+        why = [w for s, w in excl if inside(t.span(), [s])]
+        if why:
+            ex.append((t.group(), why[0]))
+        else:
+            a = text.rfind("\n", 0, t.start()) + 1
+            ctx = text[max(a, t.start() - 45):t.end() + 25].split("\n")[0]
+            left.append((heads[text.count("\n", 0, t.start())], t.group(), ctx))
+    return cov, ex, left
+
+
+def main():
+    path = sys.argv[1] if len(sys.argv) > 1 else f"{ROOT}/docs/POC_ecoul_anomaliilor.docx"
+    text, heads = load_doc(path)
+    c = Checker(text)
+    checks(c)
+
     bad = 0
-    print(f"{'check':<58} {'doc':>9} {'csv':>9} {'|Δ|':>7}")
-    for item, doc, csv in out:
+    print(f"{'check':<66} {'kind':>4} {'doc':>8} {'csv':>8} {'|Δ|':>7}")
+    for item, doc, csv, tol, kind in c.rows:
         if doc is None:
             bad += 1
-            print(f"{item:<58} {'NOT FOUND in the docx':>27}")
+            print(f"{item:<66} NOT FOUND in the docx")
             continue
-        d = abs(doc - csv)
-        flag = d > TOL + 1e-9
+        flag = Checker.failed(doc, csv, tol, kind)
         bad += flag
-        print(f"{item:<58} {doc:>9.4f} {csv:>9.4f} {d:>7.4f}{'  <-- DIFF' if flag else ''}")
-    print(f"\n{len(out)} checks, {bad} differences > {TOL} or not found")
+        print(f"{item:<66} {kind:>4} {doc:>8.4f} {csv:>8.4f} {abs(doc - csv):>7.4f}{'  <-- DIFF' if flag else ''}")
+    n_approx = sum(r[4] == "≈" for r in c.rows)
+    print(f"\n{len(c.rows)} checks ({len(c.rows) - n_approx} on numbers of the docx, {n_approx} '≈' claims), "
+          f"{bad} differences or not found")
+
+    cov, ex, left = coverage(text, heads, c.covered)
+    print(f"\nResult-like numbers in the docx: {len(cov) + len(ex) + len(left)} in total, {len(cov)} checked, "
+          f"{len(ex)} design constants / thresholds, {len(left)} not covered")
+    for why in dict.fromkeys(w for _, w in ex):
+        print(f"  excluded ({why}): {', '.join(t for t, w in ex if w == why)}")
+    if left:
+        print("\nNot covered by any check:")
+        for head, tok, ctx in left:
+            print(f"  [{head}] {tok:<8} ...{ctx}...")
     return 1 if bad else 0
 
 
