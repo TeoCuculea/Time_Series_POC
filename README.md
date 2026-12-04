@@ -210,7 +210,10 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     each, no gap) via `scripts/fetch_smard.py`; design pre-registered in `docs/REAL_design.md`
     before any run. `--realA` without a TSFM: 465 candidate windows, 296 eligible, sample of 100
     (35 ISO-week clusters); gate A on the baselines passes 32 of 32 (deviations ~1e-16).
-    No TSFM run yet.
+    Experiment A (7 TSFMs, `--realA`): **replicates** by the pre-registered rule (6 of 6, none
+    contradicts; high − low group D = 0.29 [0.26; 0.32], 35 clusters). With σ = mad (robustness,
+    not in the verdict; σ_mad ≈ 0.5 σ_std) Bolt base and TimesFM cross 0.3 and the same rule
+    would give 4 of 6, 2 contradicting.
 
 ## The hypotheses, where we stand
 
