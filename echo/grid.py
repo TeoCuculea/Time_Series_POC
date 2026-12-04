@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .data import AnomalyConfig, inject, layout, make_series, make_twins
+from .data import AnomalyConfig, inject, layout, make_series, make_twins, proportional_configs
 from .metrics import echo_ratio, exceedance, split_q, width_change
 from .models import Forecaster
 
@@ -164,3 +164,38 @@ def concat_grid2(base, extra=None):
     if out["_cfg"].isna().any():
         raise ValueError("concat_grid2: extra rows with a configuration not in base")
     return out.sort_values("_cfg", kind="stable").drop(columns="_cfg").reset_index(drop=True)
+
+
+def seed_runs(forecast, name, seeds=(0, 1, 2), periods=(24, 48), fracs=(0.5, 1.0), amp=5, k=1, n_series=100):
+    """grid2 rows of a sampling model (Chronos T5) under several sampling seeds.
+
+    forecast(batch, h, seed=s): the model; same series and anomalies as --grid2, only
+    burst lengths `fracs` (2: P/2, P), one amplitude and one k. Seed 0 is the seed of
+    grid2.csv. Rows: seed, model, period, len_frac, series, echo."""
+    rows = []
+    for s in seeds:
+        f = lambda batch, h, s=s: forecast(batch, h, seed=s)
+        for P in periods:
+            cfg = proportional_configs(P, [("burst", fr) for fr in fracs])
+            for r in run({name: f}, period=P, configs=cfg, amps=(amp,), ks=(k,), n_series=n_series):
+                rows.append(dict(seed=s, model=name, period=P, len_frac=r["len_frac"],
+                                 series=r["series"], echo=r["echo"]))
+    return rows
+
+
+def seed_spread(df):
+    """How much the echo moves with the sampling seed (definitions fixed before the run).
+
+    mean_halfrange = per (period, len_frac): (max − min) / 2 of the mean echo over the
+    series across seeds; the largest of the configurations ("±x" on the mean).
+    series_sd = per (period, len_frac, series): SD across seeds (ddof = 1); its mean over
+    all series and configurations ("~x" on a single series).
+    Returns (dict with both numbers, table per configuration)."""
+    import pandas as pd
+    keys = ["period", "len_frac"]
+    means = df.groupby(keys + ["seed"])["echo"].mean().unstack("seed")
+    sd = df.groupby(keys + ["series"])["echo"].std(ddof=1)
+    tab = pd.DataFrame({"mean_halfrange": (means.max(axis=1) - means.min(axis=1)) / 2,
+                        "series_sd_mean": sd.groupby(keys).mean(),
+                        "series_sd_median": sd.groupby(keys).median()}).reset_index()
+    return dict(mean_halfrange=float(tab["mean_halfrange"].max()), series_sd=float(sd.mean())), tab

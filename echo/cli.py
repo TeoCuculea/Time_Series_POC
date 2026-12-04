@@ -7,7 +7,8 @@ from .data import proportional_configs
 from .baselines import (batchify, context_parrot, context_parrot_fullP, seasonal_mean,
                         seasonal_median, seasonal_naive)
 from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
-from .grid import GRID2_EXTRA, add_exceedance, concat_grid2, parrot_agreement, run, summarize
+from .grid import (GRID2_EXTRA, add_exceedance, concat_grid2, parrot_agreement, run, seed_runs,
+                   seed_spread, summarize)
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
 from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
@@ -91,6 +92,9 @@ def parse_args(argv=None):
     run_.add_argument("--h4-interp", action="store_true",
                       help="exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 "
                            "-> results/explore_h4_interp*.csv")
+    run_.add_argument("--t5-seeds", action="store_true",
+                      help="Chronos T5 under several sampling seeds (--seeds), burst P/2 and P, 5 sigma, k = 1 "
+                           "-> results/t5_seed_variability.csv + spread of the mean / of a single series")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",
                       help="explanatory figures (figures/explain/): forecasts of the given models are "
@@ -104,6 +108,7 @@ def parse_args(argv=None):
     opt.add_argument("--csv", help="input CSV for --main / --main2 / --exceed")
     opt.add_argument("--out", help="output CSV for --grid / --grid2 / --concat-grid2")
     opt.add_argument("--n", type=int, default=100, help="series per combination (default 100)")
+    opt.add_argument("--seeds", default="0,1,2", help="sampling seeds for --t5-seeds (default 0,1,2; 0 = grid2.csv)")
     opt.add_argument("--period", type=int, default=24, help="period for --plot and the default run")
     opt.add_argument("--seed", type=int, help="series seed for --plot (default 0) / --explain "
                      "(default: the typical series, echo closest to the Bolt small mean)")
@@ -213,6 +218,21 @@ def main(argv=None):
         h3_figure()
         if os.path.exists("results/h4.csv"):
             h4_report()
+        sys.exit(0)
+
+    if a.t5_seeds:
+        # sampling noise of T5: same series and anomalies, only the sampling seed changes
+        import os
+        import pandas as pd
+        name, loader = TSFM_MODELS["t5"]
+        df = pd.DataFrame(seed_runs(loader(), name, seeds=[int(s) for s in a.seeds.split(",")], n_series=a.n))
+        os.makedirs("results", exist_ok=True)
+        df.to_csv("results/t5_seed_variability.csv", index=False)
+        spread, tab = seed_spread(df)
+        print(f"saved: results/t5_seed_variability.csv ({len(df)} rows)")
+        print(tab.round(4).to_string(index=False))
+        print(f"mean echo: ±{spread['mean_halfrange']:.4f} (largest half-range across seeds); "
+              f"single series: SD across seeds {spread['series_sd']:.4f} (mean)")
         sys.exit(0)
 
     def baselines(P):

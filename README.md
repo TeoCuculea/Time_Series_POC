@@ -28,7 +28,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` |
 | `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
 | `NOTES.md` | versions, licences, run settings that may matter |
-| `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/*.csv` (tables of 5.2 / 5.5 / 5.7, bimodal models, persistence, interval widening, false-alarm cost, ΔR², the hypothesis status table); lists differences > 0.005 (exit code 1) and the result-like numbers no check covers |
+| `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/*.csv` (every result-like number: tables, 5.1–5.7 paragraphs, the hypothesis status table, T5 sampling noise); lists differences > max(0.005, half a printed digit) (exit code 1) and the result-like numbers no check covers |
 | `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`); the H1, H3 and H4 tables and the false-alarm cost paragraph are read from `results/*.csv` |
 
 Old imports still work: `from echo_poc import make_series`.
@@ -70,6 +70,7 @@ without a model work only on CSVs and need no GPU.
 | `--persist --tsfm` | persistence vs. phase; offset ±3 (patch) | `results/persist_*.csv`, `figures/persistence/persist_dh*.png` |
 | `--h3 --tsfm` | H3: echo after mask / interpolation / imputation; the H3 figure is redrawn from all `h3*.csv` (7 TSFMs + seasonal naive, computed on CPU as a reference) | `results/h3*.csv`, `figures/h3/h3_echo_remedy.png` |
 | `--maskcost --tsfm` | cost of a false alarm (3 ways of filling the gap) | `results/mask_cost.csv` |
+| `--t5-seeds [--seeds 0,1,2]` | Chronos T5 under several sampling seeds (same series; burst P/2 and P, 5σ, k = 1, P = 24 and 48; seed 0 = `grid2.csv`): spread of the mean echo and of a single series | `results/t5_seed_variability.csv` |
 | `--exceed` | plausibility A: interval exceedance (from `grid2.csv`) | `results/grid2_exceed.csv`, `figures/grid/exceed_echo.png` |
 | `--plaus --tsfm` | plausibility B: 8 positions × within/beyond range × drop | `results/plausibility*.csv`, `figures/plausibility/plaus_*` |
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |

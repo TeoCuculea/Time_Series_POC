@@ -382,3 +382,18 @@ def test_h3_reference_seasonal_naive():
     assert abs(m["seasonal"]) < 0.05           # noise only (5 series)
     assert df[df["variant"].str.startswith("nan_mask")]["echo"].isna().all()
     assert df["width_abs_in"].isna().all()
+
+
+def test_seed_spread_definitions():
+    # 2 configurations x 2 series x 3 seeds: half-range of the mean, mean SD of a series
+    import pandas as pd
+    from echo.grid import seed_spread
+    rows = [dict(seed=s, period=24, len_frac=lf, series=i, echo=e)
+            for lf, vals in ((0.5, {0: (0.0, 0.2), 1: (0.1, 0.2), 2: (0.2, 0.2)}),
+                             (1.0, {0: (1.0, 1.0), 1: (1.0, 1.0), 2: (1.0, 1.0)}))
+            for s, pair in vals.items() for i, e in enumerate(pair)]
+    spread, tab = seed_spread(pd.DataFrame(rows))
+    # P/2: means 0.1, 0.15, 0.2 -> half-range 0.05; SDs 0.1 and 0 (P/2), 0 and 0 (P) -> mean 0.025
+    assert np.isclose(spread["mean_halfrange"], 0.05)
+    assert np.isclose(spread["series_sd"], 0.025)
+    assert len(tab) == 2
