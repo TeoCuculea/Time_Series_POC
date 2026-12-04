@@ -16,6 +16,7 @@ row with a regex and compares every number in it with its CSV value:
   - 5.5 H3 table + Moirai nan_mask echo               <- h3_summary{,_moirai,_t5}.csv
   - 5.5 false-alarm cost (mean MAE ratio − 1)         <- mask_cost{,_moirai,_t5}.csv
   - 5.6 ΔR² range                                     <- plaus_position_r2.csv
+  - 5.6 exploratory ρ per amp. (echo vs. exceed_frac) <- grid2_exceed.csv (formula of plot_exceed)
   - 5.7 H4 table and exploratory table                <- h4_summary.csv, explore_h4_interp_summary.csv
   - 5.7 H4 and exploratory paragraphs (E8 range, F / K counts, ratios, seasonal_med3 at m = 2)
   - 5.1 baselines, 5.2 other bullets (P/4, Bolt, T5, TimesFM / TiRex, Spearman, level step)
@@ -36,6 +37,7 @@ import os
 import re
 import sys
 
+import numpy as np
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -303,6 +305,21 @@ def checks(c):
     # [H] 5.6 ΔR² range
     m = c.find("ΔR²", rf"ΔR² = {G}–{G}")
     c.range_("ΔR² (position after amplitude)", m, 1, 2, read("plaus_position_r2")["delta_r2"])
+
+    # [H2] 5.6 exploratory: Spearman echo vs. exceed_frac at fixed amplitude ("ρ per amp." in
+    # figures/grid/exceed_echo.png), recomputed from grid2_exceed.csv exactly as plot_exceed does
+    gx = read("grid2_exceed")
+    gx = gx[(gx.kind == "burst") & (gx.len_frac == 0.5) & (gx.k == 1)]
+
+    def rho_amp(key, P):
+        g = gx[(gx.model == key) & (gx.period == P)]
+        return np.nanmean([ga["exceed_frac"].corr(ga["echo"], method="spearman") for _, ga in g.groupby("amp")])
+    m = c.find("5.6 exploratory ρ per amp.", rf"TiRex P = 48 \({G}\), Moirai P = 48 \({G}\), TimesFM P = 24 \({G}\), "
+                                            rf"Bolt small P = 24 \({G}\)\. .*?\(TiRex P = 24: {G}; Bolt small P = 48: "
+                                            rf"\+{G}; Bolt base P = 24: \+{G}\)")
+    for j, (key, P) in enumerate([("tirex", 48), (mo, 48), ("timesfm_2p5", 24), ("chronos_bolt_small", 24),
+                                  ("tirex", 24), ("chronos_bolt_small", 48), ("chronos_bolt_base", 24)]):
+        c.value(f"ρ per amp. (echo vs. exceed_frac), {key}, P = {P}", m, j + 1, rho_amp(key, P))
 
     # [I] 5.7 H4 table: "label, P | E1 / E2 / E4 / E8 (untreated) | same (nan_mask) | ratio [lo; hi] | K"
     e4 = " / ".join([G] * 4)

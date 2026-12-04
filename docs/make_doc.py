@@ -409,6 +409,13 @@ para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalu
      "După ce se ține cont de amplitudine, poziția în ciclu "
      "explică foarte puțin (ΔR² = 0,004–0,07): ecoul depinde de mărimea anomaliei, "
      "nu de faptul că iese din interval.")
+para("Adăugat după rezultate. Pragul brusc e respins, dar la amplitudine fixă corelația "
+     "ecou–exceed_frac (Spearman, media pe 3σ, 5σ, 10σ; burst P/2, k = 1) e negativă în unele celule: "
+     "TiRex P = 48 (−0,76), Moirai P = 48 (−0,53), TimesFM P = 24 (−0,48), Bolt small P = 24 (−0,39). "
+     "Semnul nu se păstrează între P la același model (TiRex P = 24: −0,01; Bolt small P = 48: +0,38; "
+     "Bolt base P = 24: +0,38), iar la amplitudine fixă exceed_frac depinde și de poziția în ciclu. "
+     "O formă treptată a plauzibilității nu poate fi exclusă în aceste celule, dar nu e o proprietate "
+     "stabilă a vreunui model.", bold_lead="Exploratoriu. ")
 para("Nu am testat de ce modelele noi filtrează mai tare anomaliile mari. Două explicații plauzibile "
      "din literatură: TiRex e antrenat cu vârfuri adăugate artificial (spike augmentation), iar Chronos-2 "
      "își transformă intrarea cu arcsinh, care atenuează valorile foarte mari.", bold_lead="Ipoteză. ")
