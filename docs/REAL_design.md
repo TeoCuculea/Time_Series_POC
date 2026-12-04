@@ -278,3 +278,36 @@ values on any data, so only they enter the gate.
   - the verdict.
 - **Docx:** the pilot section of the POC docx is generated from these CSVs (docs/make_doc.py)
   and checked by scripts/check_doc_numbers.py, like the rest of the document.
+
+## Amendment 1 (before any TSFM run on real data) — 4 Dec 2026
+
+**1. Amprion has no August window because of extreme hours, not because of 15 Aug.**
+Section 3 gave the wrong reason. 15 Aug 2026 is a Saturday, and as a holiday it removes only
+the 2 windows whose 9 days contain it (origins 20 and 21 Aug). All 8 Amprion August candidates
+are excluded by the extreme-hour rule: Amprion has extreme hours on 5–7 Aug and 19–21 Aug, and
+every August window contains at least one of them. The rules do not change.
+
+**2. 296 eligible windows, not 293.** The 293 of section 3 was measured during exploration on
+data ending 2026-12-03 14:00. The design fixes the range to 2026-12-03 23:00. The 9 later hours
+enter the region-wide MAD of the extreme-hour rule and move TransnetBW's threshold slightly.
+Three TransnetBW windows that were just above it are now just below it and become eligible:
+origins 5 Mar, 6 Mar and 26 Nov. With the data cut at 14:00, the code reproduces 293 exactly.
+
+Counts in the code (`--realA`):
+- 465 candidates;
+- excluded: 125 for holidays, 20 for DST, 0 for missing values, and 29 more only for
+  extremes;
+- 296 eligible.
+
+The sample of 100 (`results/real_windows.csv`, seed 0) is drawn from these 296.
+
+**3. The verdict rule for B, made precise.** Section 8 said "(i) and (ii) both hold for at
+least 4 of the 5 models", which leaves open what happens when some models are n/a. It is
+replaced by:
+- **applicable models:** the native-NaN models (Bolt small, Bolt base, Chronos-2, TiRex, T5)
+  with E8(untreated) ≥ 0.5;
+- **B replicates** if (i) and (ii) hold for every applicable model, with at most one failing;
+- **B does not replicate** if two or more applicable models fail;
+- **B is inconclusive** if fewer than 3 models are applicable.
+
+Conditions (i) and (ii) themselves do not change.
