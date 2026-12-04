@@ -376,8 +376,11 @@ def plot_persistence(curves, out=fig_path("persistence", "persist_dh.png")):
     periods = sorted(cv["period"].unique())
     # sequential blue ramp (a single hue, light -> dark)
     ramp = ["#86b6ef", "#3987e5", "#1c5cab", "#0d366b"]
-    fig, axes = plt.subplots(len(models), len(periods), figsize=(11, 2.6 * len(models)),
-                             sharey=True, squeeze=False)
+    # header (title + subtitle) and footer (legend) in inches, so that they do not move
+    # into the panels when there are few rows (1 row: Moirai / T5 alone)
+    head_in, foot_in, row_in = 0.6, 0.45, 2.6
+    H = row_in * len(models) + head_in + foot_in
+    fig, axes = plt.subplots(len(models), len(periods), figsize=(11, H), sharey=True, squeeze=False)
     for r, m in enumerate(models):
         for c, P in enumerate(periods):
             ax = axes[r, c]
@@ -409,13 +412,14 @@ def plot_persistence(curves, out=fig_path("persistence", "persist_dh.png")):
             ax.set_axisbelow(True)
     fig.suptitle("Persistence or phase copying? P/2 burst, 5σ, k=1, with varying distance "
                  "to the origin (mean over 100 series ± 95% CI)",
-                 fontsize=11, color=C_INK, x=0.01, ha="left")
-    fig.text(0.01, 0.935, "Top bars = each gap's phase window. Phase copying: "
+                 fontsize=11, color=C_INK, x=0.01, y=1 - 0.12 / H, ha="left", va="top")
+    fig.text(0.01, 1 - 0.45 / H, "Top bars = each gap's phase window. Phase copying: "
              "the curve follows the bar. Persistence: the curve stays on the left and shrinks with the gap.",
-             fontsize=8, color=C_MUTED)
+             fontsize=8, color=C_MUTED, va="top")
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=9)
-    fig.tight_layout(rect=(0, 0.04, 1, 0.92))
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=9,
+               bbox_to_anchor=(0.5, 0.05 / H))
+    fig.tight_layout(rect=(0, foot_in / H, 1, 1 - head_in / H))
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fig.savefig(out, dpi=150)
     plt.close(fig)

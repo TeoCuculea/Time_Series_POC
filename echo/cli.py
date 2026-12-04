@@ -208,9 +208,11 @@ def main(argv=None):
             position_r2(upward_rows(df)).to_csv(f"results/plaus_position_r2{a.suffix}.csv", index=False)
             print(f"saved: results/plausibility_summary / _excluded / plaus_position_r2{a.suffix}.csv")
             print("saved:", plot_dose_abs(df, out=fig_path("plausibility", f"plaus_dose_abs{a.suffix}.png"))[0])
-        pc = f"results/persist_curves{a.suffix}.csv"
-        if os.path.exists(pc):
-            print("saved:", plot_persistence(pd.read_csv(pc), out=fig_path("persistence", f"persist_dh{a.suffix}.png")))
+        # persistence figures: every persist_curves*.csv (no suffix, _moirai, _t5), whatever --suffix is
+        import glob
+        for pc in sorted(glob.glob("results/persist_curves*.csv")):
+            sfx = os.path.basename(pc)[len("persist_curves"):-len(".csv")]
+            print("saved:", plot_persistence(pd.read_csv(pc), out=fig_path("persistence", f"persist_dh{sfx}.png")))
         if os.path.exists(pl):
             print("saved:", *plot_plausibility(pd.read_csv(pl),
                                                out_pos=fig_path("plausibility", f"plaus_positions{a.suffix}.png"),
