@@ -14,7 +14,7 @@ import re
 RESULT_DIRS = {
     "grid": "results/grid",                  # grid2*, summary2_ci, grid2_exceed, parrot_agreement, t5_seed_variability
     "persistence": "results/persistence",    # persist_*, explore_t5_samples*
-    "plausibility": "results/plausibility",  # plausibility*, plaus_position_r2*
+    "plausibility": "results/plausibility",  # plausibility*, plaus_position_r2*, plaus_rule
     "h3": "results/h3",                      # h3*, mask_cost*
     "h4": "results/h4",                      # h4*, explore_h4_interp*
     "explain": "results/explain",            # explain*.npz
@@ -25,7 +25,7 @@ RESULT_DIRS = {
 RESULT_FILES = (
     ("grid", r"grid2.*|summary2_ci.*|parrot_agreement.*|t5_seed_variability.*"),
     ("persistence", r"persist_.*|explore_t5_samples.*"),
-    ("plausibility", r"plausibility.*|plaus_position_r2.*"),
+    ("plausibility", r"plausibility.*|plaus_position_r2.*|plaus_rule.*"),
     ("h3", r"h3.*|mask_cost.*"),
     ("h4", r"h4.*|explore_h4_interp.*"),
     ("explain", r"explain.*\.npz"),

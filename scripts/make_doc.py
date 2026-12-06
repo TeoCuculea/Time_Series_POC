@@ -422,10 +422,34 @@ figure(f"{ROOT}/figures/h3/h3_echo_remedy.png",
        "fără remediere) și nu acceptă NaN (figures/h3/h3_echo_remedy.png).", 16)
 para(cost_text())
 
+
+POS_RO = {"trough": "pe vale", "slope": "pe pantă"}
+RULE_FIRST = ("tirex", 48, "slope")      # the cell named by the hand evaluation of 22 Nov, named first
+
+
+def plaus_rule_text():
+    """5.6: the decision rule from plaus_rule.csv (docs/PLAUS_design.md). The models meeting it must be 0 in
+    both readings (another verdict needs new wording); cells meeting all 3 conditions with CI, named, and
+    the count when only condition 3 is read on the mean."""
+    r = read_csvs("plaus_rule")
+    yes = lambda col: r[col].astype(str) == "True"
+    cells, models = r["level"] == "cell", r["level"] == "model"
+    n_mod = {rd: int((models & yes(f"met_{rd}")).sum()) for rd in ("mean", "ci")}
+    assert n_mod == {"mean": 0, "ci": 0}, f"plausibility rule met by {n_mod} models: 5.6 needs new wording"
+    ci = r[cells & yes("met_ci")]
+    keys = sorted(((m, int(P), lab) for m, P, lab in zip(ci.model, ci.period, ci.label)), key=lambda k: k != RULE_FIRST)
+    assert len(keys) == 2 and keys[0] == RULE_FIRST, f"cells {keys}: the erratum sentence names 2, {RULE_FIRST} first"
+    named = "; ".join(f"{SHORT[m]}, P = {P}, {POS_RO[lab]}" for m, P, lab in keys)
+    n3 = int((cells & yes("cond1") & yes("cond2_ci") & yes("cond3_mean")).sum())
+    return (f"Regula de decizie, fixată înainte de rulare (docs/PLAUS_design.md), nu e îndeplinită de niciun "
+            f"model, deci ipoteza e respinsă. Pe celule individuale, toate trei condițiile țin în {len(keys)} din "
+            f"{int(cells.sum())} ({named}), sau în {n3} dacă condiția 3 se citește doar pe medie. Evaluarea "
+            f"inițială, făcută de mână, omisese al doilea caz (erată, 6 dec.). ")
+
+
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
 para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalul normal al seriei "
-     "și le ignoră pe cele care ies din el. Regula de decizie, cu trei condiții, a fost fixată "
-     "înainte de rulare și a fost îndeplinită într-un singur caz (TiRex, P = 48, pe pantă). "
+     "și le ignoră pe cele care ies din el. " + plaus_rule_text() +
      "După ce se ține cont de amplitudine, poziția în ciclu "
      "explică foarte puțin (ΔR² = 0,004–0,07): ecoul depinde de mărimea anomaliei, "
      "nu de faptul că iese din interval.")

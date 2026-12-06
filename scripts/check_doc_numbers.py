@@ -16,6 +16,8 @@ row with a regex and compares every number in it with its CSV value:
   - 5.5 H3 table + Moirai nan_mask echo               <- h3_summary{,_moirai,_t5}.csv
   - 5.5 false-alarm cost (mean MAE ratio − 1)         <- results/h3/mask_cost/
   - 5.6 ΔR² range                                     <- plaus_position_r2.csv
+  - 5.6 decision rule: models meeting it (both readings), cells with CI (count and the cells named),
+    cells with condition 3 on the mean               <- plaus_rule.csv (docs/PLAUS_design.md)
   - 5.6 exploratory ρ per amp. (echo vs. exceed_frac) <- grid2_exceed.csv (formula of plot_exceed)
   - 5.7 H4 table and exploratory table                <- h4_summary.csv, explore_h4_interp_summary.csv
   - 5.7 H4 and exploratory paragraphs (E8 range, E2 untreated range and cells ≥ 0.5 with their
@@ -327,6 +329,32 @@ def checks(c):
     # [H] 5.6 ΔR² range
     m = c.find("ΔR²", rf"ΔR² = {G}–{G}")
     c.range_("ΔR² (position after amplitude)", m, 1, 2, rule_rows(read("plaus_position_r2"))["delta_r2"])
+
+    # [H1] 5.6 decision rule (docs/PLAUS_design.md): plaus_rule.csv, unit = the model
+    pr = read("plaus_rule")
+    yes = lambda col: pr[col].astype(str) == "True"
+    cells, models = pr["level"] == "cell", pr["level"] == "model"
+    m = c.find("5.6 plausibility rule", r"Regula de decizie, fixată înainte de rulare \(docs/PLAUS_design\.md\), nu e "
+                                        rf"îndeplinită de niciun model, deci ipoteza e respinsă\. Pe celule individuale, toate "
+                                        rf"trei condițiile țin în {G} din {G} \(([^)]*)\), sau în {G} dacă condiția 3 se "
+                                        r"citește doar pe medie\.")
+    if m:
+        for rd in ("mean", "ci"):
+            c.rows.append((f"5.6 rule: models meeting it, reading {rd} (doc: niciun = 0)", 0,
+                           int((models & yes(f"met_{rd}")).sum()), 0, "#"))
+    c.count("5.6 rule: cells meeting all 3 conditions with CI", m, 1, 2, int((cells & yes("met_ci")).sum()),
+            int(cells.sum()))
+    if m:
+        pos = {"pe vale": "trough", "pe pantă": "slope"}
+        got = set()
+        for part in m.group(3).split("; "):
+            lab, P, where = part.split(", ")
+            got.add(({v: k for k, v in SHORT.items()}[lab], int(P.removeprefix("P = ")), pos[where]))
+        want = {(a, int(b), d) for a, b, d in pr[cells & yes("met_ci")][["model", "period", "label"]].values}
+        c.rows.append(("5.6 rule: the cells named (1 = as the CSV)", int(got == want), 1, 0, "#"))
+    c.exact("5.6 rule: cells with condition 3 on the mean (condition 2 with CI)", m, 4,
+            int((cells & yes("cond1") & yes("cond2_ci") & yes("cond3_mean")).sum()))
+    c.exact("5.6 rule: cells with conditions 2 and 3 on the mean", m, 4, int((cells & yes("met_mean")).sum()))
 
     # [H2] 5.6 exploratory: Spearman echo vs. exceed_frac at fixed amplitude ("ρ per amp." in
     # figures/grid/exceed_echo.png), recomputed from grid2_exceed.csv exactly as plot_exceed does

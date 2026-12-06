@@ -1297,6 +1297,22 @@
     }
    ],
    [
+    "cli.plausibility_rule",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plaus_rule.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
     "cli.plot_dose_abs",
     [
      "<DataFrame>"
@@ -4336,6 +4352,22 @@
     }
    ],
    [
+    "cli.plausibility_rule",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plaus_rule.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
     "cli.plot_dose_abs",
     [
      "<DataFrame>"
@@ -5234,6 +5266,22 @@
     }
    ],
    [
+    "cli.plausibility_rule",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plaus_rule.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
     "cli.plot_dose_abs",
     [
      "<DataFrame>"
@@ -6126,6 +6174,22 @@
     "DataFrame.to_csv",
     [
      "results/plausibility/plaus_position_r2.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plausibility_rule",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plaus_rule.csv"
     ],
     {
      "index": false

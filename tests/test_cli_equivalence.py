@@ -145,6 +145,7 @@ RETURNS = {
     (cli, "plausibility_summary"): lambda *a, **k: (dummy(), dummy()),
     (cli, "plausibility_test"): lambda *a, **k: [{"model": "m"}],
     (cli, "position_r2"): lambda *a, **k: dummy(),
+    (cli, "plausibility_rule"): lambda *a, **k: dummy(),
     (cli, "upward_rows"): lambda *a, **k: dummy(),
     (cli, "explain_forecasts"): lambda *a, **k: None,
     (cli, "load_explain"): lambda *a, **k: AllKeys(),
@@ -342,7 +343,7 @@ RAW_RUNS = [
 ]
 # a per-model file (never baselines.csv) or the pilot windows
 RAW_FILE = r"results/\w+/\w+/(?!baselines\.csv)\w+\.csv|results/real/real_windows\.csv"
-DERIVED = ("gate", "summary", "verdict", "explore", "report", "position_r2", "deviation")
+DERIVED = ("gate", "summary", "verdict", "explore", "report", "position_r2", "deviation", "plausibility_rule")
 
 
 @pytest.mark.parametrize("argv", RAW_RUNS, ids=[" ".join(a[:3]) for a in RAW_RUNS])

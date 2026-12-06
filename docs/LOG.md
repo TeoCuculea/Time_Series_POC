@@ -265,3 +265,22 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 - Dated notes in `docs/H4_design.md` and `docs/REAL_design.md` (paths only).
 - Summaries, gates, verdicts, figures and the docx are identical byte for byte (`rebuild`, `check_doc_numbers`:
   753 checks, 0 differences).
+
+## 6 Dec 2026 — plausibility: the decision rule computed in code; erratum
+
+- The rule of plausibility B was fixed before the run on 22 Nov 2026 but existed only in that conversation;
+  `docs/PLAUS_design.md` records it word for word (transcribed on 6 Dec), with the confirmation, the
+  interpretation (unit = the model, as the text says: all three conditions in its 4 cells, P = 24 / 48 ×
+  trough / slope; condition 1 with CI; conditions 2 and 3 reported on the mean and with CI) and an erratum.
+- `plausibility_rule` (`echo/plausibility.py`) → `results/plausibility/plaus_rule.csv` (cells, models,
+  extension clause; both readings; `RULE_MODELS`), rebuilt by `summaries`.
+- Result, same data as on 22 Nov: no model meets the rule, in either reading, so the hypothesis is
+  rejected and the extension clause is not met. Cells meeting all three conditions: 2 of 20 with CI
+  (TiRex, P = 48, slope; TimesFM 2.5, P = 24, trough), 3 on the mean (also TiRex, P = 48, trough).
+- Erratum: the hand evaluation of 22 Nov (and item 7 of the log of 22 Nov above, left as written) counted
+  one cell, TiRex, P = 48, slope; it missed TimesFM 2.5, P = 24, trough. The verdict at the level of the
+  model does not change.
+- docx 5.6: the sentence „îndeplinită într-un singur caz (TiRex, P = 48, pe pantă)” is replaced by one
+  generated from `plaus_rule.csv` (the rest of 5.6 unchanged); `scripts/check_doc_numbers.py` checks it
+  (7 new checks: 760, 0 differences). Tests: `tests/test_plausibility_models.py` (conditions, readings,
+  unit = the model, the result on the committed summary, an added model changes nothing).

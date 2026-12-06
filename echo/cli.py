@@ -12,7 +12,7 @@ from .grid import add_exceedance, parrot_agreement, read_grid2, run, seed_runs, 
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
 from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
-from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
+from .plausibility import plausibility_rule, plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
                     plot_explain_gap, plot_h3, plot_one, plot_persistence, plot_plausibility,
                     fig_path, plot_dose_abs, plot_h4, plot_t5_samples, typical_seed, typical_seed_gap)
@@ -218,8 +218,8 @@ def persist_figures():
 
 
 def plaus_outputs(figures=True):
-    """Plausibility summary / excluded / position R² and figures, from all the models of
-    results/plausibility/plausibility/ (the 5 models of the rule: RULE_MODELS, echo/plausibility.py)."""
+    """Plausibility summary / excluded / position R², the decision rule (plaus_rule.csv, RULE_MODELS) and
+    figures, from all the models of results/plausibility/plausibility/ (the rule: docs/PLAUS_design.md)."""
     df = read_results("plausibility")
     if df is None:
         return
@@ -227,7 +227,8 @@ def plaus_outputs(figures=True):
     summ.to_csv(res_path("plausibility_summary.csv"), index=False)
     excl.to_csv(res_path("plausibility_excluded.csv"), index=False)
     position_r2(upward_rows(df)).to_csv(res_path("plaus_position_r2.csv"), index=False)
-    print(f"saved: {res_path('plausibility_summary.csv')} / _excluded / plaus_position_r2.csv")
+    plausibility_rule(summ).to_csv(res_path("plaus_rule.csv"), index=False)
+    print(f"saved: {res_path('plausibility_summary.csv')} / _excluded / plaus_position_r2.csv / plaus_rule.csv")
     if figures:
         print("saved:", plot_dose_abs(df, out=fig_path("plausibility", "plaus_dose_abs.png"))[0])
         print("saved:", *plot_plausibility(df, out_pos=fig_path("plausibility", "plaus_positions.png"),
@@ -246,7 +247,7 @@ def old_parser():
                      help="TSFM echo vs. context parroting echo, series by series (results/grid/grid2/) "
                           f"-> {res_path('parrot_agreement.csv')}")
     cmd.add_argument("--summaries", action="store_true",
-                     help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2, H4 report, "
+                     help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2, plaus_rule, H4 report, "
                           "the real-data pilot A and B reports (results/real/, figures/real/real_vs_synth.png) "
                           "and the persistence / plausibility figures from the per-series CSVs "
                           "(one CSV per model; every group of models at once)")

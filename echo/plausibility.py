@@ -119,6 +119,55 @@ def rule_rows(tab):
     return tab[tab["model"].isin(RULE_MODELS)]
 
 
+RULE_PERIODS = (24, 48)
+RULE_LABELS = ("trough", "slope")                         # 2 positions of the rule: trough, slope
+RULE_NEW = ("chronos_2", "timesfm_2p5", "tirex")          # extension clause: the newer models
+
+
+def plausibility_rule(summ):
+    """The pre-registered decision rule (docs/PLAUS_design.md) on the summary contrasts, for RULE_MODELS.
+
+    summ: plausibility_summary(...)[0]. Per cell (model × P × trough / slope):
+      cond1     : in_out_echo, lower CI bound > 0
+      cond2_*   : in_out_shift; _mean: mean ≥ 0, _ci: lower CI bound > 0
+      cond3_*   : kink; _mean: mean > 0, _ci: lower CI bound > 0
+      met_*     : cond1 and cond2_* and cond3_*   (2 readings: mean, ci)
+    Model rows: met_* = met in all its 4 cells (P = 24, 48 × trough, slope); cond* = held in all 4.
+    Extension row: met_* = the rule met for at least one of RULE_NEW. A missing contrast = not met.
+    Returns one table, level = cell / model / extension, in RULE_MODELS order."""
+    import pandas as pd
+    s = summ.set_index(["model", "period", "label", "contrast"])
+
+    def get(m, P, lab, contrast, col):
+        key = (m, P, lab, contrast)
+        return float(s.loc[key, col]) if key in s.index else np.nan
+
+    cells = []
+    for m in RULE_MODELS:
+        for P in RULE_PERIODS:
+            for lab in RULE_LABELS:
+                r = dict(level="cell", model=m, period=P, label=lab,
+                         echo_ci_lo=get(m, P, lab, "in_out_echo", "ci_lo"),
+                         shift_mean=get(m, P, lab, "in_out_shift", "mean"),
+                         shift_ci_lo=get(m, P, lab, "in_out_shift", "ci_lo"),
+                         kink_mean=get(m, P, lab, "kink", "mean"),
+                         kink_ci_lo=get(m, P, lab, "kink", "ci_lo"))
+                r.update(cond1=r["echo_ci_lo"] > 0, cond2_mean=r["shift_mean"] >= 0, cond2_ci=r["shift_ci_lo"] > 0,
+                         cond3_mean=r["kink_mean"] > 0, cond3_ci=r["kink_ci_lo"] > 0)
+                for rd in ("mean", "ci"):
+                    r[f"met_{rd}"] = r["cond1"] and r[f"cond2_{rd}"] and r[f"cond3_{rd}"]
+                cells.append(r)
+    cells = pd.DataFrame(cells)
+    flags = ["cond1", "cond2_mean", "cond2_ci", "cond3_mean", "cond3_ci", "met_mean", "met_ci"]
+    models = cells.groupby("model", sort=False)[flags].all().reset_index().assign(level="model")
+    ext = dict(level="extension", model=" / ".join(RULE_NEW))
+    for rd in ("mean", "ci"):
+        ext[f"met_{rd}"] = bool(models.loc[models["model"].isin(RULE_NEW), f"met_{rd}"].any())
+    out = pd.concat([cells, models, pd.DataFrame([ext])], ignore_index=True)
+    return out[["level", "model", "period", "label", "echo_ci_lo", "shift_mean", "shift_ci_lo", "kink_mean",
+                "kink_ci_lo"] + flags].astype({"period": "Int64"})
+
+
 def plausibility_summary(df, min_amp=0.5, n_boot=2000):
     """The contrasts from the decision rule, per (model, P, position label).
 
