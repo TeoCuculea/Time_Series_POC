@@ -235,6 +235,11 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     (untreated and nan_mask at m = 2, seasonal_med3 at m = 1 and 2), predictions, how (ii) is
     read, extended gate. Extended gate on the baselines: 21 of 21. With seasonal_med3 at m = 1,
     naive gives −0.08 for Thursday origins (a Sunday among days −2..−4) and 0.00 for Friday ones.
+20. **Experiment B, TSFM run** (6 Dec 2026). `--realB --tsfm small,base,c2,timesfm,tirex,t5`
+    (.venv, ~1.5 min) and `--realB --tsfm moirai --suffix _moirai` (.venv-moirai, ~0.5 min).
+    Gate B 28 of 28 (m = 1 untreated == A for every model, |diff| 0). Pre-registered verdict:
+    **B replicates** (5 of 5 native-NaN models applicable, 5 pass (i) and (ii)). Exploratory
+    arm in `real_B_explore.csv`. Not interpreted yet.
 
 ## The hypotheses, where we stand
 

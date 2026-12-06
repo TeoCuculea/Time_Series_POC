@@ -502,7 +502,7 @@ def real_B_verdict(summ):
     else:
         word = "REPLICATES" if fails <= 1 else "does NOT replicate"
     text = (f"B {word}: {len(app)} of {len(B_NATIVE)} native-NaN models applicable "
-            f"(E8 untreated ≥ {B_E8_MIN}), {len(app) - fails} pass (i) and (ii), {fails} fail")
+            f"(E8 untreated >= {B_E8_MIN}), {len(app) - fails} pass (i) and (ii), {fails} fail")
     return res, text
 
 
