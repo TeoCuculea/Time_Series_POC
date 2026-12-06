@@ -76,7 +76,7 @@ EXCLUDE = [
     (r"reducere ≥ (50%)", "H3 criterion"),
     (r"pragul (?:H1 )?\(?(0,3)", "H1 threshold"),
     (r"Pragul de (0,3) din H1 e o convenție", "H1 threshold: a convention"),
-    (r"cu E2 ≥ (0,5) în", "H4 m = 2: the 'follows the pattern' bar of rule B"),
+    (r"cu E2 ≥ (0,5) \(pragul „urmează tiparul” din regula B\) în", "H4 m = 2: the 'follows the pattern' bar of rule B"),
     (r"ecou > (0,5)", "frac_high threshold"),
     (r"peste (0,5)", "frac_high threshold"),
     (r"\[(−0,15); (0,15)\]", "H4 rule F"),
@@ -394,6 +394,7 @@ def checks(c):
             int(sum(bool(sm(k, P, "F")) and bool(sm(k, P, "K")) for k, P in cells)), len(cells))
     c.range_("H4 seasonal_med3 E2, 7 TSFMs", m, 3, 4, pd.Series([sm(k, P, "E2") for k, P in cells]))
     m = c.find("H4 m = 2 sentence", rf"tratează deja m = 2 ca tipar: fără remediere, E2 e între {G} și {G}, cu E2 ≥ 0,5 "
+                                    rf"\(pragul „urmează tiparul” din regula B\) "
                                     rf"în {G} din {G} celule(?: \(excepția: ([^)]*)\))?\. Cu seasonal_med3, E2 rămâne "
                                     rf"cel mult {G}\.")
     e2u = pd.Series([un(k, P, "E2") for k, P in cells])

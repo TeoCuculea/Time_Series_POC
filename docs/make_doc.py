@@ -483,7 +483,7 @@ def h4_m2_text():
     med3 = max(s.loc[(key, P, "seasonal_med3"), "E2"] for key, _, P in cells)
     exc = f" (excepția: {', '.join(low)})" if low else ""
     return (f"Majoritatea modelelor tratează deja m = 2 ca tipar: fără remediere, E2 e între {f2(min(e2))} și "
-            f"{f2(max(e2))}, cu E2 ≥ 0,5 în {len(e2) - len(low)} din {len(e2)} celule{exc}. "
+            f"{f2(max(e2))}, cu E2 ≥ 0,5 (pragul „urmează tiparul” din regula B) în {len(e2) - len(low)} din {len(e2)} celule{exc}. "
             f"Cu seasonal_med3, E2 rămâne cel mult {f2(med3)}.")
 
 
