@@ -9,6 +9,7 @@ from .data import proportional_configs
 from .metrics import group_seed, mean_ci_table
 
 TZ = "Europe/Berlin"
+RESULTS = "results/real"                      # all pilot outputs (real_windows, real_A*, later real_B*)
 # 5 regions, in the fixed order used by the sample draw
 REGIONS = ("DE", "50Hertz", "Amprion", "TenneT", "TransnetBW")
 P, N_CTX_DAYS = 24, 8                        # period (1 local day), context = 8 days = 192 h
@@ -221,13 +222,15 @@ A_LOW = ("tirex", "timesfm_2p5")
 A_THRESHOLD = 0.3
 
 
-def real_A_verdict(df, n_boot=5000):
-    """Verdict A (design section 7) on burst P/2, 5σ, k = 1, σ = std.
+def real_A_verdict(df, n_boot=5000, sd_method="std"):
+    """Verdict A (design section 7) on burst P/2, 5σ, k = 1.
 
-    Returns (table, text, D): per model mean, CI, n_clusters, real class, contradicts,
-    replicates; D = high-group mean − low-group mean with a paired cluster-bootstrap CI."""
+    sd_method: σ of the injection, 2 values: "std" (the pre-registered verdict), "mad" (the
+    same rule on the robustness rows, reported only). Returns (table, text, D): per model mean,
+    CI, n_clusters, real class, contradicts, replicates; D = high-group mean − low-group mean
+    with a paired cluster-bootstrap CI."""
     import pandas as pd
-    cell = df[(df["sd_method"] == "std") & (df["len_frac"] == 0.5) & (df["amp"] == 5) & (df["k"] == 1)]
+    cell = df[(df["sd_method"] == sd_method) & (df["len_frac"] == 0.5) & (df["amp"] == 5) & (df["k"] == 1)]
     missing = [m for m in A_SYNTH if m not in set(cell["model"])]
     if missing:
         return None, f"verdict A not available: no rows for {missing}", None
@@ -258,14 +261,15 @@ def real_A_verdict(df, n_boot=5000):
         j = g["week"].map(pos).values
         sums[m] = np.bincount(j, weights=g["echo"].values, minlength=len(weeks))
         cnts[m] = np.bincount(j, minlength=len(weeks)).astype(float)
-    rng = np.random.default_rng(group_seed("real_A", "D"))
+    rng = np.random.default_rng(group_seed("real_A", "D") if sd_method == "std" else group_seed("real_A", "D", sd_method))
     idx = rng.integers(0, len(weeks), size=(n_boot, len(weeks)))
     boot = {m: sums[m][idx].sum(1) / cnts[m][idx].sum(1) for m in sums}
     full = {m: sums[m].sum() / cnts[m].sum() for m in sums}
     d = np.mean([full[m] for m in A_HIGH]) - np.mean([full[m] for m in A_LOW])
     db = np.mean([boot[m] for m in A_HIGH], axis=0) - np.mean([boot[m] for m in A_LOW], axis=0)
-    D = dict(D=d, ci_lo=np.quantile(db, 0.025), ci_hi=np.quantile(db, 0.975), n_clusters=len(weeks))
-    text = (f"A {'REPLICATES' if ok else 'does NOT replicate'}: {int(res['replicates'].sum())} of 6 replicate, "
+    D = dict(sd_method=sd_method, D=d, ci_lo=np.quantile(db, 0.025), ci_hi=np.quantile(db, 0.975), n_clusters=len(weeks))
+    text = ("" if sd_method == "std" else f"[robustness, sigma = {sd_method}, not the verdict] ") + (
+            f"A {'REPLICATES' if ok else 'does NOT replicate'}: {int(res['replicates'].sum())} of 6 replicate, "
             f"{int(res['contradicts'].sum())} contradict; D = {d:.3f} [{D['ci_lo']:.3f}; {D['ci_hi']:.3f}] "
             f"({'holds' if D['ci_lo'] > 0 else 'does not hold'}), {len(weeks)} clusters")
     return res, text, D

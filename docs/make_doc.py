@@ -1,8 +1,9 @@
 """Generate docs/POC_ecoul_anomaliilor.docx (Romanian POC status document).
 
 Read from results/*.csv when the document is generated: the H1 table (summary2_ci.csv),
-the H3 table (h3_summary*.csv), the false-alarm cost paragraph (mask_cost*.csv) and the
-H4 tables (h4_summary.csv, explore_h4_interp_summary.csv). The other numbers in the text
+the H3 table (h3_summary*.csv), the false-alarm cost paragraph (mask_cost*.csv), the
+H4 tables (h4_summary.csv, explore_h4_interp_summary.csv) and the whole real-data pilot
+section 5.8 (results/real/real_A_*.csv + summary2_ci.csv; figure figures/real/real_vs_synth.png). The other numbers in the text
 are written by hand (taken from results/*.csv on 2 Dec 2026); after new runs, update them
 here, regenerate, then check with scripts/check_doc_numbers.py.
 Needs python-docx (in requirements-lock.txt). Run from the repo root:
@@ -508,6 +509,120 @@ para("Două lucruri reies din tabel. (1) Evenimentul unic e eliminat de interp a
      "recentă, iar modelul vede un tipar care sare o perioadă. Cu NaN, modelul știe că valoarea lipsește și se sprijină pe celelalte 7 apariții. "
      "La Moirai, care umple cu media cauzală, testul e doar indirect. Rezultat descriptiv, fără regulă "
      "de decizie.")
+
+# ---------------------------------------------------------------- 5.8 real-data pilot
+REAL = f"{ROOT}/results/real"          # pilot outputs (results/real/real_A_*.csv)
+# Verdict A order: high group, low group (docs/REAL_design.md, section 7), then T5 (reported only)
+REAL_ORDER = ("moirai_2_small", "chronos_bolt_base", "chronos_2", "chronos_bolt_small",
+              "timesfm_2p5", "tirex", "chronos_t5_small")
+CLASS_RO = {"above": "peste", "below": "sub", "undecided": "nedecisă"}   # class vs. 0.3, 3 values
+
+
+def real_tables():
+    """The pilot CSVs: summary (cluster CIs), verdict std / mad, D per σ, gate; + synthetic H1 row."""
+    import pandas as pd
+    s = pd.read_csv(f"{REAL}/real_A_summary.csv")
+    v = {sd: pd.read_csv(f"{REAL}/real_A_verdict{'' if sd == 'std' else '_mad'}.csv").set_index("model")
+         for sd in ("std", "mad")}
+    g = pd.read_csv(f"{REAL}/real_A_group.csv").set_index("sd_method")
+    gate = pd.read_csv(f"{REAL}/real_A_gate.csv")
+    syn = read_csvs("summary2_ci")
+    syn = syn[(syn.cfg == "burst_0.5") & (syn.amp == 5) & (syn.k == 1) & (syn.period == 24)
+              & (syn.metric == "echo")].set_index("model")
+    return s, v, g, gate, syn
+
+
+def real_echo(s, model, sd="std", amp=5, k=1, len_frac=0.5, metric="echo"):
+    """One row of real_A_summary.csv (mean, ci_lo, ci_hi, n_clusters)."""
+    r = s[(s.model == model) & (s.sd_method == sd) & (s.len_frac == len_frac) & (s.amp == amp)
+          & (s.k == k) & (s.metric == metric)]
+    return r.iloc[0]
+
+
+def ci(r):
+    return f"{f2(r['mean'])} [{f2(r['ci_lo'])}; {f2(r['ci_hi'])}]"
+
+
+def real_rows():
+    """Rows of the pilot table: synthetic (P = 24) | real σ std | class synthetic → real | real σ mad."""
+    s, v, _, _, syn = real_tables()
+    label = dict(NAMES)
+    rows = []
+    for m in REAL_ORDER:
+        cls = (f"{CLASS_RO[v['std'].loc[m, 'synthetic']]} → {CLASS_RO[v['std'].loc[m, 'real']]}"
+               if m in v["std"].index else "— (raportat)")
+        rows.append([label[m], ci(syn.loc[m]), ci(real_echo(s, m)), cls, ci(real_echo(s, m, "mad"))])
+    return rows
+
+
+def real_texts():
+    """The pilot paragraphs whose numbers come from the CSVs."""
+    s, v, g, gate, _ = real_tables()
+    n_cl = int(real_echo(s, "tirex")["n_clusters"])
+    cnt = lambda sd, col: int(v[sd][col].sum())
+    D = lambda sd: f"{f2(g.loc[sd, 'D'])} [{f2(g.loc[sd, 'ci_lo'])}; {f2(g.loc[sd, 'ci_hi'])}]"
+    contra = v["mad"][v["mad"]["contradicts"]].index
+    label = dict(NAMES)
+    mae = s[s.metric == "mae_clean"].set_index("model")["mean"]
+    ratio = (mae / mae["seasonal_naive"])[[m for m in REAL_ORDER]]
+    bb = [real_echo(s, "chronos_bolt_base", amp=a)["mean"] for a in (3, 5)]
+    tf = [real_echo(s, "timesfm_2p5", amp=a)["mean"] for a in (3, 5)]
+    p1, p2 = real_echo(s, "context_parrot"), real_echo(s, "context_parrot", k=2)
+    c1 = real_echo(s, "context_parrot", metric="control")
+    intro = ("Întrebarea: ecoul măsurat pe date sintetice apare și pe o serie reală? Date: consumul orar "
+             "de electricitate din rețea (SMARD, seria 410, Bundesnetzagentur, CC BY 4.0) pentru Germania și "
+             "cele 4 zone ale operatorilor de transport, ianuarie–noiembrie 2026. Am ales 100 de ferestre "
+             "(8 zile de context, prognoză pe ziua următoare, P = 24), câte 2 pe regiune și lună, fără "
+             "sărbători, zile cu schimbarea orei și valori extreme. Fereastra reală e geamăna curată; "
+             "anomalia se injectează în ea. Intervalele de încredere sunt bootstrap pe săptămâni ISO "
+             f"({n_cl} de clustere), pentru că regiunile se suprapun (Germania e suma zonelor). Designul și "
+             "regula de decizie au fost fixate înainte de rulare (docs/REAL_design.md, cu un amendament "
+             "scris tot înainte de rularea modelelor). Poarta de dinainte a trecut: baseline-urile dau "
+             f"valorile exacte ({int(gate.ok.sum())} din {len(gate)} de verificări).")
+    rule = ("Regula, pe celula burst P/2, 5σ, k = 1: fiecare model primește o clasă față de pragul 0,3 "
+            "(peste sau sub dacă tot intervalul de încredere e de acea parte, altfel nedecisă). Un model "
+            "contrazice dacă intervalul real e în întregime de partea opusă clasei sintetice; replică dacă "
+            "media reală e de aceeași parte și nu contrazice. Pentru Bolt small (nedecis pe sintetic) "
+            "contează doar să nu fie în întregime sub prag. A replică dacă niciun model nu contrazice și "
+            "cel puțin 5 din 6 replică. Chronos T5 e raportat, dar nu intră în regulă.")
+    verdict = (f"{cnt('std', 'replicates')} din 6 modele replică și {cnt('std', 'contradicts')} din 6 contrazic. "
+               "Diferența dintre grupul mare (Bolt small, Bolt base, Moirai, Chronos-2) și cel mic (TiRex, "
+               f"TimesFM) e D = {D('std')}. Ordinea grupurilor se păstrează, dar valorile se mută: Bolt base și "
+               "Chronos-2 coboară spre prag (Chronos-2 devine nedecis), iar Moirai și T5 urcă.")
+    mad = ("σ calculat din MAD (diferențe sezoniere) e mai mic decât abaterea standard a contextului, deci "
+           f"anomaliile sunt mai mici în valoare absolută. Cu aceeași regulă: {cnt('mad', 'replicates')} din 6 "
+           f"replică și {cnt('mad', 'contradicts')} din 6 contrazic ("
+           + ", ".join(f"{label[m]} {ci(real_echo(s, m, 'mad'))}" for m in contra)
+           + f"); D = {D('mad')}. Își schimbă clasa exact modelele de lângă prag: la Bolt base ecoul crește "
+           f"cu amplitudinea ({f2(bb[0])} la 3σ, {f2(bb[1])} la 5σ), la TimesFM scade ({f2(tf[0])} la 3σ, "
+           f"{f2(tf[1])} la 5σ). Verdictul A depinde deci, la aceste două modele, de mărimea absolută a "
+           "anomaliei, ca și pe sintetic (5.6).")
+    other = (f"Toate TSFM-urile prognozează mai bine decât seasonal naive pe aceste ferestre (MAE-ul "
+             f"prognozei curate e {f2(ratio.min())}–{f2(ratio.max())} din cel al seasonal naive), deci ecoul "
+             "nu vine din prognoze slabe. Context parroting nu e o referință bună aici: interogarea lui "
+             "(ultimele 10 ore ale contextului) conține la k = 1 coada anomaliei, care mută potrivirea, așa "
+             f"că ecoul devine diferența dintre două zile reale ({ci(p1)}, cu o abatere de {f2(c1['mean'])} și în afara "
+             "ferestrei de fază). La k = 2, potrivirea alunecă spre ziua cu anomalia "
+             f"({ci(p2)}).")
+    ok = cnt("std", "contradicts") == 0 and cnt("std", "replicates") >= 5       # rule A, design section 7
+    lead = f"Verdict (pre-înregistrat, σ std): A {'replică' if ok else 'nu replică'}. "
+    return intro, rule, lead, verdict, mad, other
+
+
+doc.add_heading("5.8 Date reale: pilot pe consumul de electricitate din Germania", level=2)
+_intro, _rule, _lead, _verdict, _mad, _other = real_texts()
+para(_intro)
+para(_rule)
+para("Ecoul la burst P/2, 5σ, k = 1 (media și IC 95%; pe sintetic peste 100 de serii, pe real "
+     "bootstrap pe clustere):")
+table(["Model", "Sintetic, P = 24", "Real, σ std", "Clasa (sintetic → real)", "Real, σ MAD"], real_rows(),
+      [3.6, 3.2, 3.2, 3.2, 3.2], bold_first_col=True)
+para(_verdict, bold_lead=_lead)
+para(_mad, bold_lead="Robustețe (raportată, nu intră în verdict). ")
+figure(f"{ROOT}/figures/real/real_vs_synth.png",
+       "Figura 5. Ecoul pe date reale lângă cel sintetic (P = 24), burst P/2, 5σ, k = 1, cu IC 95%: "
+       "stânga σ std (verdictul), dreapta σ MAD (robustețe) (figures/real/real_vs_synth.png).", 16)
+para(_other)
 
 # ---------------------------------------------------------------- 5
 doc.add_heading("6. Stadiul ipotezelor", level=1)

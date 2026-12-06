@@ -23,7 +23,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `echo/persistence.py` | persistence vs. phase copying, patch boundaries |
 | `echo/masking.py` | H3 (masking the anomaly), the cost of a false alarm |
 | `echo/plausibility.py` | anomaly within / beyond the series' range, dose–response |
-| `echo/real.py` | real-data pilot (`docs/REAL_design.md`): SMARD loading, holiday table, extreme-hour rule, candidate windows + exclusions, the balanced sample, experiment A rows, gate, summary (cluster CIs) and verdict |
+| `echo/real.py` | real-data pilot (`docs/REAL_design.md`): SMARD loading, holiday table, extreme-hour rule, candidate windows + exclusions, the balanced sample, experiment A rows, gate, summary (cluster CIs) and verdict (σ = std; the same rule on σ = mad is reported only); its outputs go to `results/real/` (`RESULTS`) |
 | `echo/plots.py` | all figures |
 | `echo/cli.py` | command-line options (`python echo_poc.py --help`) |
 | `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` |
@@ -79,13 +79,13 @@ without a model work only on CSVs and need no GPU.
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
 | `--h4 --tsfm small,base,c2,timesfm,tirex,t5` (and `--h4 --tsfm moirai --suffix _moirai` from `.venv-moirai`) | H4: burst repeated in the last m = 1, 2, 4, 8 periods × remedy (design: `docs/H4_design.md`); gate, summary and figure from all `h4*.csv` | `results/h4*.csv`, `results/h4_gate.csv`, `results/h4_summary.csv`, `figures/h4/h4_echo_m.png` |
 | `--h4-interp --tsfm small,base,c2,tirex,t5` | exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 | `results/explore_h4_interp*.csv` |
-| `--realA` (baselines only = gate on CPU; then `--realA --tsfm small,base,c2,timesfm,tirex,t5`, and `--realA --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment A (design: `docs/REAL_design.md`): the 100 windows, burst P/2 and P × 3σ, 5σ × k = 1, 2 × σ std / mad; gate, summary with cluster CIs and verdict from all `real_A*.csv` | `results/real_windows.csv`, `results/real_A*.csv`, `real_A_gate.csv`, `real_A_summary.csv`, `real_A_verdict.csv` |
+| `--realA` (baselines only = gate on CPU; then `--realA --tsfm small,base,c2,timesfm,tirex,t5`, and `--realA --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment A (design: `docs/REAL_design.md`): the 100 windows, burst P/2 and P × 3σ, 5σ × k = 1, 2 × σ std / mad; gate, summary with cluster CIs, verdict (std; mad reported only) and figure from all `results/real/real_A*.csv` | `results/real/`: `real_windows.csv`, `real_A*.csv`, `real_A_gate.csv`, `real_A_summary.csv`, `real_A_verdict.csv`, `real_A_verdict_mad.csv`, `real_A_group.csv` (D per σ); `figures/real/real_vs_synth.png` |
 | `--concat-grid2` | rebuild `grid2.csv` from its .venv models + the model rows of `grid2_t5.csv` and `grid2_moirai.csv` (idempotent; checks that their baseline rows equal those of `grid2.csv`) | `results/grid2.csv` |
 | `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
-| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report and the H3 / persistence / plausibility figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png` |
+| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report, real-data pilot A report and the H3 / persistence / plausibility / pilot figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `results/real/real_A_*.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png`, `figures/real/real_vs_synth.png` |
 
 Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
-`grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/` and `h4/`.
+`grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/`, `h4/` and `real/`.
 The mapping is `FIG_DIRS` in `echo/plots.py`.
 
 Bootstrap CIs: every group gets its own seed, computed from its key (model, P,
@@ -214,6 +214,13 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     contradicts; high − low group D = 0.29 [0.26; 0.32], 35 clusters). With σ = mad (robustness,
     not in the verdict; σ_mad ≈ 0.5 σ_std) Bolt base and TimesFM cross 0.3 and the same rule
     would give 4 of 6, 2 contradicting.
+18. **Pilot outputs in their own folder; pilot figure and docx section** (6 Dec 2026). All
+    pilot outputs moved (`git mv`) to `results/real/` (later also `real_B*`), figures to
+    `figures/real/`. `figures/real/real_vs_synth.png`: per model, the synthetic echo (P = 24)
+    next to the real one at the verdict cell, with CIs, the 0.3 line, σ = std and σ = mad side
+    by side; drawn from the CSVs by `--realA` and `--summaries`. The same rule on σ = mad is
+    now saved too (`real_A_verdict_mad.csv`, D per σ in `real_A_group.csv`). New docx section
+    5.8, generated from these CSVs and checked by `scripts/check_doc_numbers.py`.
 
 ## The hypotheses, where we stand
 

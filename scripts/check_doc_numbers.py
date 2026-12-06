@@ -22,6 +22,9 @@ row with a regex and compares every number in it with its CSV value:
   - 5.1 baselines, 5.2 other bullets (P/4, Bolt, T5, TimesFM / TiRex, Spearman, level step)
                                                       <- grid2.csv, parrot_agreement.csv
   - 6 "Stadiul ipotezelor" table (H1–H4 rows)         <- the files above
+  - 5.8 real-data pilot: clusters, gate count, table (synthetic / real std / class / real mad),
+    verdict counts and D, mad robustness, clean-MAE ratio, parroting   <- results/real/real_A_*.csv,
+    summary2_ci.csv (classes recomputed from the CIs)
   - 7 T5 sampling noise (±x on the mean, ~x on a series) <- t5_seed_variability.csv (--t5-seeds)
 Tolerance: |doc − csv| > max(0.005, half a unit of the last printed digit) is reported, so
 rounding to the printed digits never counts as a difference (0.005 for "0,30" or "97%", 0.05
@@ -72,6 +75,7 @@ EXCLUDE = [
     (r"\[(−0,15); (0,15)\]", "H4 rule F"),
     (r"cel puțin (0,8)", "H4 rule K"),
     (r"e sub (0,2), deci", "H3 rule: reduction reported only above 0.2"),
+    (r"cel puțin (5 din 6) replică", "pilot rule A"),
 ]
 
 
@@ -107,6 +111,11 @@ def read(*names):
     """results/<name>.csv for the names that exist, concatenated."""
     files = [f"{ROOT}/results/{n}.csv" for n in names]
     return pd.concat([pd.read_csv(f) for f in files if os.path.exists(f)], ignore_index=True)
+
+
+def read_real(name):
+    """results/real/<name>.csv (real-data pilot)."""
+    return pd.read_csv(f"{ROOT}/results/real/{name}.csv")
 
 
 class Checker:
@@ -447,6 +456,74 @@ def checks(c):
         c.value("T5 single series: mean SD across 3 seeds", m, 3, spread["series_sd"])
     elif m:
         c.rows.append(("T5 sampling noise: results/t5_seed_variability.csv missing", None, None, TOL, "="))
+
+    # [R] 5.8 real-data pilot (experiment A): results/real/real_A_*.csv + summary2_ci.csv
+    rs = read_real("real_A_summary")
+
+    def rr(model, sd="std", amp=5, k=1, metric="echo"):
+        r = rs[(rs.model == model) & (rs.sd_method == sd) & (rs.len_frac == 0.5) & (rs.amp == amp)
+               & (rs.k == k) & (rs.metric == metric)]
+        return r.iloc[0]
+    vd = {sd: read_real(f"real_A_verdict{'' if sd == 'std' else '_mad'}").set_index("model") for sd in ("std", "mad")}
+    grp = read_real("real_A_group").set_index("sd_method")
+    gate = read_real("real_A_gate")
+    cls = lambda r: "peste" if r["ci_lo"] > 0.3 else "sub" if r["ci_hi"] < 0.3 else "nedecisă"
+    syn_ro = {"above": "peste", "below": "sub", "undecided": "nedecisă"}
+    m = c.find("5.8 intro", rf"săptămâni ISO \({G} de clustere\).*?valorile exacte \({G} din {G} de verificări\)")
+    c.exact("5.8 clusters (ISO weeks)", m, 1, int(rs["n_clusters"].max()))
+    c.count("5.8 gate A checks passed", m, 2, 3, int(gate["ok"].sum()), len(gate))
+    ci3 = rf"{G} \[{G}; {G}\]"
+    for label, key in NAMES:
+        m = c.find(f"5.8 table {label}", rf"^{esc(label)} \| {ci3} \| {ci3} \| (.+?) \| {ci3}$")
+        for j, (src, part) in enumerate([(echo(key, 24), p) for p in ("mean", "ci_lo", "ci_hi")]
+                                        + [(rr(key), p) for p in ("mean", "ci_lo", "ci_hi")]):
+            c.value(f"5.8 table {label}, {'synthetic P = 24' if j < 3 else 'real std'} {part}", m, j + 1, src[part])
+        for j, part in enumerate(("mean", "ci_lo", "ci_hi")):
+            c.value(f"5.8 table {label}, real mad {part}", m, 8 + j, rr(key, "mad")[part])
+        if m:
+            want = (f"{syn_ro[vd['std'].loc[key, 'synthetic']]} → {cls(rr(key))}" if key in vd["std"].index
+                    else "— (raportat)")
+            c.rows.append((f"5.8 table {label}, class '{m.group(7)}' (1 = as recomputed)", int(m.group(7) == want),
+                           1, 0, "#"))
+    m = c.find("5.8 verdict", rf"A (replică|nu replică)\. {G} din {G} modele replică și {G} din {G} contrazic\. "
+                              rf".*?D = {ci3}\.")
+    v = vd["std"]
+    rep_, con_ = int(v["replicates"].sum()), int(v["contradicts"].sum())
+    if m:
+        c.rows.append(("5.8 verdict word (1 = as the rule gives)", int((m.group(1) == "replică")
+                       == (con_ == 0 and rep_ >= 5)), 1, 0, "#"))
+    c.count("5.8 verdict std: replicate", m, 2, 3, rep_, len(v))
+    c.count("5.8 verdict std: contradict", m, 4, 5, con_, len(v))
+    for j, col in enumerate(("D", "ci_lo", "ci_hi")):
+        c.value(f"5.8 D (high − low), std, {col}", m, 6 + j, grp.loc["std", col])
+    v = vd["mad"]
+    contra = list(v[v["contradicts"]].index)
+    lab = dict((k, l) for l, k in NAMES)
+    m = c.find("5.8 mad paragraph", rf"Cu aceeași regulă: {G} din {G} replică și {G} din {G} contrazic \("
+               + ", ".join(rf"{esc(lab[k])} {ci3}" for k in contra) + rf"\); D = {ci3}\. .*?"
+               rf"\({G} la 3σ, {G} la 5σ\), la TimesFM scade \({G} la 3σ, {G} la 5σ\)")
+    c.count("5.8 mad: replicate", m, 1, 2, int(v["replicates"].sum()), len(v))
+    c.count("5.8 mad: contradict", m, 3, 4, int(v["contradicts"].sum()), len(v))
+    g = 5
+    for k in contra:
+        for part in ("mean", "ci_lo", "ci_hi"):
+            c.value(f"5.8 mad {k} {part}", m, g, rr(k, "mad")[part])
+            g += 1
+    for col in ("D", "ci_lo", "ci_hi"):
+        c.value(f"5.8 D (high − low), mad, {col}", m, g, grp.loc["mad", col])
+        g += 1
+    for key in ("chronos_bolt_base", "timesfm_2p5"):
+        for amp in (3, 5):
+            c.value(f"5.8 {key}, std, {amp}σ", m, g, rr(key, amp=amp)["mean"])
+            g += 1
+    mae = rs[rs.metric == "mae_clean"].set_index("model")["mean"]
+    m = c.find("5.8 MAE + parroting", rf"MAE-ul prognozei curate e {G}–{G} din cel al seasonal naive.*?"
+                                      rf"zile reale \({ci3}, cu o abatere de {G} și în afara.*?anomalia \({ci3}\)")
+    c.range_("5.8 clean MAE / seasonal naive, 7 TSFMs", m, 1, 2, (mae / mae["seasonal_naive"])[tsfm])
+    for j, part in enumerate(("mean", "ci_lo", "ci_hi")):
+        c.value(f"5.8 context parroting, k = 1, {part}", m, 3 + j, rr("context_parrot")[part])
+        c.value(f"5.8 context parroting, k = 2, {part}", m, 7 + j, rr("context_parrot", k=2)[part])
+    c.value("5.8 context parroting, k = 1, control", m, 6, rr("context_parrot", metric="control")["mean"])
 
     # [K] 6 "Stadiul ipotezelor" table
     short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Moirai", mo)]
