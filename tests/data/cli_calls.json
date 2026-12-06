@@ -1,0 +1,5130 @@
+{
+ "default": {
+  "argv": [],
+  "calls": [
+   [
+    "cli.run",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>"
+     }
+    ],
+    {
+     "period": 24
+    }
+   ],
+   [
+    "cli.summarize",
+    [
+     [
+      {
+       "model": "m"
+      }
+     ]
+    ],
+    {}
+   ]
+  ]
+ },
+ "plot": {
+  "argv": [
+   "--plot",
+   "--chronos",
+   "small",
+   "--kind",
+   "burst",
+   "--len",
+   "0.5",
+   "--period",
+   "48"
+  ],
+  "calls": [
+   [
+    "cli.make_chronos",
+    [
+     "amazon/chronos-bolt-small"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "seasonal_naive"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 1,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "seasonal_naive"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 2,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "seasonal_mean"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 1,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "seasonal_mean"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 2,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "seasonal_median"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 1,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "seasonal_median"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 2,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "context_parrot"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 1,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "context_parrot"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 2,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "parrot_fullP"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 1,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<fn>",
+     "parrot_fullP"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 2,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<model amazon/chronos-bolt-small>",
+     "chronos_bolt_small"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 1,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ],
+   [
+    "cli.plot_one",
+    [
+     "<model amazon/chronos-bolt-small>",
+     "chronos_bolt_small"
+    ],
+    {
+     "period": 48,
+     "kind": "burst",
+     "amp": 5,
+     "k": 2,
+     "seed": 0,
+     "burst_len": 24,
+     "offset": 10
+    }
+   ]
+  ]
+ },
+ "grid": {
+  "argv": [
+   "--grid",
+   "--chronos"
+  ],
+  "calls": [
+   [
+    "cli.make_chronos",
+    [
+     "amazon/chronos-bolt-small"
+    ],
+    {}
+   ],
+   [
+    "cli.make_chronos",
+    [
+     "amazon/chronos-bolt-base"
+    ],
+    {}
+   ],
+   [
+    "cli.make_chronos",
+    [
+     "amazon/chronos-2"
+    ],
+    {}
+   ],
+   [
+    "cli.run",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "chronos_bolt_small": "<model amazon/chronos-bolt-small>",
+      "chronos_bolt_base": "<model amazon/chronos-bolt-base>",
+      "chronos_2": "<model amazon/chronos-2>"
+     }
+    ],
+    {
+     "period": 24
+    }
+   ],
+   [
+    "cli.run",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "chronos_bolt_small": "<model amazon/chronos-bolt-small>",
+      "chronos_bolt_base": "<model amazon/chronos-bolt-base>",
+      "chronos_2": "<model amazon/chronos-2>"
+     }
+    ],
+    {
+     "period": 48
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/grid.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.summarize",
+    [
+     [
+      {
+       "model": "m"
+      },
+      {
+       "model": "m"
+      }
+     ]
+    ],
+    {}
+   ]
+  ]
+ },
+ "main": {
+  "argv": [
+   "--main"
+  ],
+  "calls": [
+   [
+    "cli.plot_main",
+    [
+     "results/grid.csv"
+    ],
+    {
+     "k": 1
+    }
+   ],
+   [
+    "cli.plot_main",
+    [
+     "results/grid.csv"
+    ],
+    {
+     "k": 2
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/summary_ci.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "grid2": {
+  "argv": [
+   "--grid2",
+   "--tsfm",
+   "--n",
+   "100"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "cli.run",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>"
+     }
+    ],
+    {
+     "period": 24,
+     "configs": [
+      "AnomalyConfig(kind='burst', L=6, offset=5)",
+      "AnomalyConfig(kind='burst', L=12, offset=5)",
+      "AnomalyConfig(kind='burst', L=24, offset=0)",
+      "AnomalyConfig(kind='level', L=24, offset=0)"
+     ],
+     "n_series": 100
+    }
+   ],
+   [
+    "cli.run",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>"
+     }
+    ],
+    {
+     "period": 48,
+     "configs": [
+      "AnomalyConfig(kind='burst', L=12, offset=10)",
+      "AnomalyConfig(kind='burst', L=24, offset=10)",
+      "AnomalyConfig(kind='burst', L=48, offset=0)",
+      "AnomalyConfig(kind='level', L=48, offset=0)"
+     ],
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.summarize",
+    [
+     [
+      {
+       "model": "m"
+      },
+      {
+       "model": "m"
+      }
+     ]
+    ],
+    {}
+   ]
+  ]
+ },
+ "main2": {
+  "argv": [
+   "--main2"
+  ],
+  "calls": [
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 1,
+     "metric": "echo"
+    }
+   ],
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 2,
+     "metric": "echo"
+    }
+   ],
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 1,
+     "metric": "echo_q90"
+    }
+   ],
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 2,
+     "metric": "echo_q90"
+    }
+   ],
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 1,
+     "metric": "width_in"
+    }
+   ],
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 2,
+     "metric": "width_in"
+    }
+   ],
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 1,
+     "metric": "width_abs_in"
+    }
+   ],
+   [
+    "cli.plot_by_length",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "k": 2,
+     "metric": "width_abs_in"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/summary2_ci.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "persist": {
+  "argv": [
+   "--persist",
+   "--tsfm"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "cli.persistence_test",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>"
+     }
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "cli.patch_test",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>"
+     }
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/persist_series.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/persist_curves.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     [
+      {
+       "model": "m"
+      }
+     ]
+    ],
+    {
+     "out": "figures/persistence/persist_dh.png"
+    }
+   ]
+  ]
+ },
+ "persist-moirai": {
+  "argv": [
+   "--persist",
+   "--tsfm",
+   "moirai",
+   "--suffix",
+   "_moirai"
+  ],
+  "calls": [
+   [
+    "load moirai",
+    [],
+    {}
+   ],
+   [
+    "cli.persistence_test",
+    [
+     {
+      "moirai_2_small": "<model moirai_2_small>"
+     }
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "cli.patch_test",
+    [
+     {
+      "moirai_2_small": "<model moirai_2_small>"
+     }
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/persist_series_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/persist_curves_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     [
+      {
+       "model": "m"
+      }
+     ]
+    ],
+    {
+     "out": "figures/persistence/persist_dh_moirai.png"
+    }
+   ]
+  ]
+ },
+ "h3": {
+  "argv": [
+   "--h3",
+   "--tsfm"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "cli.h3_test",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>"
+     }
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_h3",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ]
+  ]
+ },
+ "maskcost": {
+  "argv": [
+   "--maskcost",
+   "--tsfm"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "cli.mask_cost_test",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>"
+     }
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/mask_cost.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "t5-seeds": {
+  "argv": [
+   "--t5-seeds",
+   "--seeds",
+   "0,1,2"
+  ],
+  "calls": [
+   [
+    "load t5",
+    [],
+    {}
+   ],
+   [
+    "cli.seed_runs",
+    [
+     "<model chronos_t5_small>",
+     "chronos_t5_small"
+    ],
+    {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/t5_seed_variability.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.seed_spread",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ]
+  ]
+ },
+ "t5-samples": {
+  "argv": [
+   "--t5-samples"
+  ],
+  "calls": [
+   [
+    "load t5",
+    [],
+    {}
+   ],
+   [
+    "explore_t5.t5_samples_test",
+    [
+     "<model chronos_t5_small.samples>"
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/explore_t5_samples.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "explore_t5.t5_samples_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/explore_t5_samples_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "explore_t5.save_show",
+    [
+     {},
+     "results/explore_t5_samples.npz"
+    ],
+    {}
+   ],
+   [
+    "explore_t5.load_show",
+    [
+     "results/explore_t5_samples.npz"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_t5_samples",
+    [
+     {}
+    ],
+    {}
+   ]
+  ]
+ },
+ "exceed": {
+  "argv": [
+   "--exceed"
+  ],
+  "calls": [
+   [
+    "pd.read_csv",
+    [
+     "results/grid2.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.add_exceedance",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/grid2_exceed.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_exceed",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ]
+  ]
+ },
+ "plaus": {
+  "argv": [
+   "--plaus",
+   "--tsfm"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "cli.plausibility_test",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>"
+     }
+    ],
+    {
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plausibility_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility_excluded.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_plausibility",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out_pos": "figures/plausibility/plaus_positions.png",
+     "out_dose": "figures/plausibility/plaus_dose.png"
+    }
+   ]
+  ]
+ },
+ "explain": {
+  "argv": [
+   "--explain",
+   "--tsfm",
+   "small,tirex"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "cli.typical_seed",
+    [],
+    {
+     "period": 24
+    }
+   ],
+   [
+    "cli.typical_seed_gap",
+    [],
+    {
+     "period": 24
+    }
+   ],
+   [
+    "cli.explain_forecasts",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "tirex": "<model tirex>"
+     },
+     [
+      7,
+      21
+     ]
+    ],
+    {
+     "period": 24,
+     "out": "results/explain.npz"
+    }
+   ],
+   [
+    "cli.load_explain",
+    [
+     [
+      "results/explain.npz",
+      "results/explain_moirai.npz"
+     ]
+    ],
+    {}
+   ],
+   [
+    "cli.plot_explain_echo",
+    [
+     {},
+     7,
+     [
+      "chronos_bolt_small",
+      "moirai_2_small",
+      "tirex"
+     ]
+    ],
+    {}
+   ],
+   [
+    "cli.plot_explain_gap",
+    [
+     {},
+     21,
+     [
+      "chronos_bolt_small",
+      "moirai_2_small"
+     ]
+    ],
+    {}
+   ]
+  ]
+ },
+ "explain-moirai": {
+  "argv": [
+   "--explain",
+   "--tsfm",
+   "moirai",
+   "--suffix",
+   "_moirai"
+  ],
+  "calls": [
+   [
+    "load moirai",
+    [],
+    {}
+   ],
+   [
+    "cli.typical_seed",
+    [],
+    {
+     "period": 24
+    }
+   ],
+   [
+    "cli.typical_seed_gap",
+    [],
+    {
+     "period": 24
+    }
+   ],
+   [
+    "cli.explain_forecasts",
+    [
+     {
+      "moirai_2_small": "<model moirai_2_small>"
+     },
+     [
+      7,
+      21
+     ]
+    ],
+    {
+     "period": 24,
+     "out": "results/explain_moirai.npz"
+    }
+   ],
+   [
+    "cli.load_explain",
+    [
+     [
+      "results/explain.npz",
+      "results/explain_moirai.npz"
+     ]
+    ],
+    {}
+   ],
+   [
+    "cli.plot_explain_echo",
+    [
+     {},
+     7,
+     [
+      "chronos_bolt_small",
+      "moirai_2_small",
+      "tirex"
+     ]
+    ],
+    {}
+   ],
+   [
+    "cli.plot_explain_gap",
+    [
+     {},
+     21,
+     [
+      "chronos_bolt_small",
+      "moirai_2_small"
+     ]
+    ],
+    {}
+   ]
+  ]
+ },
+ "h4-gate": {
+  "argv": [
+   "--h4"
+  ],
+  "calls": [
+   [
+    "cli.h4_test",
+    [
+     {}
+    ],
+    {
+     "n_series": 100,
+     "baselines": true
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.h4_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_h4",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "nan_mask"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "seasonal_med3"
+    ],
+    {}
+   ]
+  ]
+ },
+ "h4": {
+  "argv": [
+   "--h4",
+   "--tsfm",
+   "small,base,c2,timesfm,tirex,t5"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "load t5",
+    [],
+    {}
+   ],
+   [
+    "cli.h4_test",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>",
+      "chronos_t5_small": "<model chronos_t5_small>"
+     }
+    ],
+    {
+     "n_series": 100,
+     "baselines": true
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.h4_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_h4",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "nan_mask"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "seasonal_med3"
+    ],
+    {}
+   ]
+  ]
+ },
+ "h4-moirai": {
+  "argv": [
+   "--h4",
+   "--tsfm",
+   "moirai",
+   "--suffix",
+   "_moirai"
+  ],
+  "calls": [
+   [
+    "load moirai",
+    [],
+    {}
+   ],
+   [
+    "cli.h4_test",
+    [
+     {
+      "moirai_2_small": "<model moirai_2_small>"
+     }
+    ],
+    {
+     "n_series": 100,
+     "baselines": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.h4_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_h4",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "nan_mask"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "seasonal_med3"
+    ],
+    {}
+   ]
+  ]
+ },
+ "h4-interp": {
+  "argv": [
+   "--h4-interp",
+   "--tsfm",
+   "small,base,c2,tirex,t5"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "load t5",
+    [],
+    {}
+   ],
+   [
+    "cli.h4_test",
+    [
+     {
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "tirex": "<model tirex>",
+      "chronos_t5_small": "<model chronos_t5_small>"
+     }
+    ],
+    {
+     "ms": [
+      1,
+      8
+     ],
+     "remedies": [
+      "untreated",
+      "interp"
+     ],
+     "n_series": 100,
+     "baselines": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/explore_h4_interp.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.explore_interp_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/explore_h4_interp_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "realA-gate": {
+  "argv": [
+   "--realA"
+  ],
+  "calls": [
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.real_A_rows",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>"
+     },
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<ndarray [1, 24]>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_A_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "std"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "mad"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict_mad.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_group.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/summary2_ci.csv"
+    ],
+    {}
+   ],
+   [
+    "plots.plot_real_vs_synth",
+    [
+     "<DataFrame>",
+     "<DataFrame>",
+     {
+      "std": "<DataFrame>",
+      "mad": "<DataFrame>"
+     },
+     "<DataFrame>"
+    ],
+    {}
+   ]
+  ]
+ },
+ "realA": {
+  "argv": [
+   "--realA",
+   "--tsfm",
+   "small,base,c2,timesfm,tirex,t5"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "load t5",
+    [],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.real_A_rows",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>",
+      "chronos_t5_small": "<model chronos_t5_small>"
+     },
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<ndarray [1, 24]>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_A_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "std"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "mad"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict_mad.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_group.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/summary2_ci.csv"
+    ],
+    {}
+   ],
+   [
+    "plots.plot_real_vs_synth",
+    [
+     "<DataFrame>",
+     "<DataFrame>",
+     {
+      "std": "<DataFrame>",
+      "mad": "<DataFrame>"
+     },
+     "<DataFrame>"
+    ],
+    {}
+   ]
+  ]
+ },
+ "realA-moirai": {
+  "argv": [
+   "--realA",
+   "--tsfm",
+   "moirai",
+   "--suffix",
+   "_moirai"
+  ],
+  "calls": [
+   [
+    "load moirai",
+    [],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.real_A_rows",
+    [
+     {
+      "moirai_2_small": "<model moirai_2_small>"
+     },
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<ndarray [1, 24]>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_A_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "std"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "mad"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict_mad.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_group.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/summary2_ci.csv"
+    ],
+    {}
+   ],
+   [
+    "plots.plot_real_vs_synth",
+    [
+     "<DataFrame>",
+     "<DataFrame>",
+     {
+      "std": "<DataFrame>",
+      "mad": "<DataFrame>"
+     },
+     "<DataFrame>"
+    ],
+    {}
+   ]
+  ]
+ },
+ "concat-grid2": {
+  "argv": [
+   "--concat-grid2"
+  ],
+  "calls": [
+   [
+    "pd.read_csv",
+    [
+     "results/grid2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/grid2_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/grid2_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.concat_grid2",
+    [
+     "<DataFrame>",
+     {
+      "chronos_t5_small": "<DataFrame>",
+      "moirai_2_small": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/grid2.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "parrotcorr": {
+  "argv": [
+   "--parrotcorr"
+  ],
+  "calls": [
+   [
+    "pd.read_csv",
+    [
+     "results/grid2.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.parrot_agreement",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/parrot_agreement.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "realB-gate": {
+  "argv": [
+   "--realB"
+  ],
+  "calls": [
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.real_B_rows",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>"
+     },
+     "<DataFrame>",
+     "<ndarray [1, 192]>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_gate",
+    [
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_nan_deviation",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_nan_deviation.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "plots.plot_real_B",
+    [
+     "<DataFrame>",
+     "B: a, b"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_explore",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_explore.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "realB": {
+  "argv": [
+   "--realB",
+   "--tsfm",
+   "small,base,c2,timesfm,tirex,t5"
+  ],
+  "calls": [
+   [
+    "load small",
+    [],
+    {}
+   ],
+   [
+    "load base",
+    [],
+    {}
+   ],
+   [
+    "load c2",
+    [],
+    {}
+   ],
+   [
+    "load timesfm",
+    [],
+    {}
+   ],
+   [
+    "load tirex",
+    [],
+    {}
+   ],
+   [
+    "load t5",
+    [],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.real_B_rows",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "chronos_bolt_small": "<model chronos_bolt_small>",
+      "chronos_bolt_base": "<model chronos_bolt_base>",
+      "chronos_2": "<model chronos_2>",
+      "timesfm_2p5": "<model timesfm_2p5>",
+      "tirex": "<model tirex>",
+      "chronos_t5_small": "<model chronos_t5_small>"
+     },
+     "<DataFrame>",
+     "<ndarray [1, 192]>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_gate",
+    [
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_nan_deviation",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_nan_deviation.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "plots.plot_real_B",
+    [
+     "<DataFrame>",
+     "B: a, b"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_explore",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_explore.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "realB-moirai": {
+  "argv": [
+   "--realB",
+   "--tsfm",
+   "moirai",
+   "--suffix",
+   "_moirai"
+  ],
+  "calls": [
+   [
+    "load moirai",
+    [],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.real_B_rows",
+    [
+     {
+      "moirai_2_small": "<model moirai_2_small>"
+     },
+     "<DataFrame>",
+     "<ndarray [1, 192]>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_gate",
+    [
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_nan_deviation",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_nan_deviation.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "plots.plot_real_B",
+    [
+     "<DataFrame>",
+     "B: a, b"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_explore",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_explore.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "summaries": {
+  "argv": [
+   "--summaries"
+  ],
+  "calls": [
+   [
+    "pd.read_csv",
+    [
+     "results/h3.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plausibility_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility_excluded.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.upward_rows",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.position_r2",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plaus_position_r2.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_dose_abs",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/plausibility/plaus_dose_abs.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_moirai.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_t5.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_plausibility",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out_pos": "figures/plausibility/plaus_positions.png",
+     "out_dose": "figures/plausibility/plaus_dose.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_h3",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "explore_t5.load_show",
+    [
+     "results/explore_t5_samples.npz"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_t5_samples",
+    [
+     {}
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.h4_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_h4",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "nan_mask"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "seasonal_med3"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_A_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "std"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "mad"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict_mad.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_group.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/summary2_ci.csv"
+    ],
+    {}
+   ],
+   [
+    "plots.plot_real_vs_synth",
+    [
+     "<DataFrame>",
+     "<DataFrame>",
+     {
+      "std": "<DataFrame>",
+      "mad": "<DataFrame>"
+     },
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_gate",
+    [
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_nan_deviation",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_nan_deviation.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "plots.plot_real_B",
+    [
+     "<DataFrame>",
+     "B: a, b"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_explore",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_explore.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "summaries-moirai": {
+  "argv": [
+   "--summaries",
+   "--suffix",
+   "_moirai"
+  ],
+  "calls": [
+   [
+    "pd.read_csv",
+    [
+     "results/h3_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3_summary_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_moirai.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_t5.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_h3",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "explore_t5.load_show",
+    [
+     "results/explore_t5_samples.npz"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_t5_samples",
+    [
+     {}
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.h4_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_h4",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "nan_mask"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "seasonal_med3"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_A_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "std"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "mad"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict_mad.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_group.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/summary2_ci.csv"
+    ],
+    {}
+   ],
+   [
+    "plots.plot_real_vs_synth",
+    [
+     "<DataFrame>",
+     "<DataFrame>",
+     {
+      "std": "<DataFrame>",
+      "mad": "<DataFrame>"
+     },
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_gate",
+    [
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_nan_deviation",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_nan_deviation.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "plots.plot_real_B",
+    [
+     "<DataFrame>",
+     "B: a, b"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_explore",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_explore.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "summaries-t5": {
+  "argv": [
+   "--summaries",
+   "--suffix",
+   "_t5"
+  ],
+  "calls": [
+   [
+    "pd.read_csv",
+    [
+     "results/h3_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3_summary_t5.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_moirai.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persist_curves_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_t5.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3_t5.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_h3",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "explore_t5.load_show",
+    [
+     "results/explore_t5_samples.npz"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_t5_samples",
+    [
+     {}
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.h4_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h4_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_h4",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "nan_mask"
+    ],
+    {}
+   ],
+   [
+    "cli.h4_verdict",
+    [
+     "<DataFrame>",
+     "seasonal_med3"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_A_gate",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "std"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_A_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "sd_method": "mad"
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_verdict_mad.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_A_group.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/summary2_ci.csv"
+    ],
+    {}
+   ],
+   [
+    "plots.plot_real_vs_synth",
+    [
+     "<DataFrame>",
+     "<DataFrame>",
+     {
+      "std": "<DataFrame>",
+      "mad": "<DataFrame>"
+     },
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "DE"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "50Hertz"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "Amprion"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TenneT"
+    ],
+    {}
+   ],
+   [
+    "real.load_region",
+    [
+     "TransnetBW"
+    ],
+    {}
+   ],
+   [
+    "real.candidate_windows",
+    [
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "real.select_windows",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "seed": 0
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_windows.csv"
+    ],
+    {}
+   ],
+   [
+    "real.window_arrays",
+    [
+     "<DataFrame>",
+     {
+      "DE": "<DataFrame>",
+      "50Hertz": "<DataFrame>",
+      "Amprion": "<DataFrame>",
+      "TenneT": "<DataFrame>",
+      "TransnetBW": "<DataFrame>"
+     }
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A_moirai.csv"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_gate",
+    [
+     "<DataFrame>",
+     "<ndarray [1, 192]>",
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_gate.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_nan_deviation",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_nan_deviation.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "real.real_B_verdict",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_verdict.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "plots.plot_real_B",
+    [
+     "<DataFrame>",
+     "B: a, b"
+    ],
+    {}
+   ],
+   [
+    "real.real_B_explore",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/real/real_B_explore.csv"
+    ],
+    {
+     "index": false
+    }
+   ]
+  ]
+ },
+ "grid2-moirai": {
+  "argv": [
+   "--grid2",
+   "--tsfm",
+   "moirai",
+   "--out",
+   "results/grid2_moirai.csv"
+  ],
+  "calls": [
+   [
+    "load moirai",
+    [],
+    {}
+   ],
+   [
+    "cli.run",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "moirai_2_small": "<model moirai_2_small>"
+     }
+    ],
+    {
+     "period": 24,
+     "configs": [
+      "AnomalyConfig(kind='burst', L=6, offset=5)",
+      "AnomalyConfig(kind='burst', L=12, offset=5)",
+      "AnomalyConfig(kind='burst', L=24, offset=0)",
+      "AnomalyConfig(kind='level', L=24, offset=0)"
+     ],
+     "n_series": 100
+    }
+   ],
+   [
+    "cli.run",
+    [
+     {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
+      "moirai_2_small": "<model moirai_2_small>"
+     }
+    ],
+    {
+     "period": 48,
+     "configs": [
+      "AnomalyConfig(kind='burst', L=12, offset=10)",
+      "AnomalyConfig(kind='burst', L=24, offset=10)",
+      "AnomalyConfig(kind='burst', L=48, offset=0)",
+      "AnomalyConfig(kind='level', L=48, offset=0)"
+     ],
+     "n_series": 100
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/grid2_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.summarize",
+    [
+     [
+      {
+       "model": "m"
+      },
+      {
+       "model": "m"
+      }
+     ]
+    ],
+    {}
+   ]
+  ]
+ }
+}

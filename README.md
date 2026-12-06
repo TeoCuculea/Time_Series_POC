@@ -28,6 +28,8 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `echo/cli.py` | command-line options (`python echo_poc.py --help`) |
 | `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` (`python -m pytest -q -rs` also shows why a test was skipped) |
 | `tests/test_docs.py` | the POC docx generated into a tmp folder and checked by `check_doc_numbers.py` (0 differences, 0 numbers not covered); a number changed on purpose must be caught (exit 1, that check named); skipped if a figure is missing |
+| `tests/test_cli_equivalence.py` | every command of the table below run with recorders instead of the experiment functions, models, figures and CSV reads / writes: the calls, their arguments and the CSV paths must equal `tests/data/cli_calls.json` (rewritten only on purpose: `ECHO_UPDATE_CLI_CALLS=1`) |
+| `tests/test_outputs_unchanged.py` | marked `slow` (~4.5 min; skip with `python -m pytest -m "not slow"`): in a tmp copy, the CPU commands (`--concat-grid2`, `--main`, `--main2`, `--exceed`, `--parrotcorr`, `--summaries` ×3) must give the CSVs of git; the gates of `--h4`, `--realA`, `--realB` on the baselines; a fake NaN-aware model through `--h4` and `--realB`. The `--realA` / `--realB` parts are skipped without `data/real/` |
 | `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
 | `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
 | `NOTES.md` | versions, licences, run settings that may matter |
