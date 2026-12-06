@@ -1,6 +1,6 @@
 """Characterization of the command line (no GPU, no model, no file written to the repo).
 
-Every command of the README table runs through echo.cli.main with the experiment functions,
+Every command of docs/COMMANDS.md (old form) runs through echo.cli.main with the experiment functions,
 the model loaders, the figures and pandas' CSV reading / writing replaced by recorders.
 What gets recorded, in order: which function is called, with which arguments, and which CSV
 paths are read / written. The record is compared with tests/data/cli_calls.json, written once
@@ -33,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = os.path.join(ROOT, "tests", "data", "cli_calls.json")
 UPDATE = os.environ.get("ECHO_UPDATE_CLI_CALLS") == "1"
 
-# The README command table (+ the default run without a command): (id, argv), 30 invocations
+# The commands of docs/COMMANDS.md in the old form (+ the default run without a command): (id, argv), 30 invocations
 COMMANDS = [
     ("default", []),
     ("plot", ["--plot", "--chronos", "small", "--kind", "burst", "--len", "0.5", "--period", "48"]),
@@ -253,14 +253,79 @@ def test_cli_calls_unchanged(cid, argv, reference, monkeypatch, tmp_path, capsys
     assert len(calls) == len(want), f"{cid}: {len(calls)} calls, reference {len(want)}"
 
 
-def test_every_readme_command_is_covered():
-    """Each '--flag' that starts a command in the README table appears in COMMANDS."""
-    text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+# The same invocations in the new form (python echo_poc.py <subcommand> ...), written by hand
+NEW_FORM = {
+    "default": ["baselines"],
+    "plot": ["plot", "--chronos", "small", "--kind", "burst", "--len", "0.5", "--period", "48"],
+    "grid2": ["grid2", "--tsfm", "--n", "100"],
+    "main2": ["main2"],
+    "persist": ["persist", "--tsfm"],
+    "persist-moirai": ["persist", "--tsfm", "moirai", "--suffix", "_moirai"],
+    "h3": ["h3", "--tsfm"],
+    "maskcost": ["maskcost", "--tsfm"],
+    "t5-seeds": ["t5-seeds", "--seeds", "0,1,2"],
+    "t5-samples": ["t5-samples"],
+    "exceed": ["exceed"],
+    "plaus": ["plaus", "--tsfm"],
+    "explain": ["explain", "--tsfm", "small,tirex"],
+    "explain-moirai": ["explain", "--tsfm", "moirai", "--suffix", "_moirai"],
+    "h4-gate": ["h4"],
+    "h4": ["h4", "--tsfm", "small,base,c2,timesfm,tirex,t5"],
+    "h4-moirai": ["h4", "--tsfm", "moirai", "--suffix", "_moirai"],
+    "h4-interp": ["h4-interp", "--tsfm", "small,base,c2,tirex,t5"],
+    "realA-gate": ["real-a"],
+    "realA": ["real-a", "--tsfm", "small,base,c2,timesfm,tirex,t5"],
+    "realA-moirai": ["real-a", "--tsfm", "moirai", "--suffix", "_moirai"],
+    "concat-grid2": ["concat-grid2"],
+    "parrotcorr": ["parrotcorr"],
+    "realB-gate": ["real-b"],
+    "realB": ["real-b", "--tsfm", "small,base,c2,timesfm,tirex,t5"],
+    "realB-moirai": ["real-b", "--tsfm", "moirai", "--suffix", "_moirai"],
+    "summaries": ["summaries"],
+    "summaries-moirai": ["summaries", "--suffix", "_moirai"],
+    "summaries-t5": ["summaries", "--suffix", "_t5"],
+    "grid2-moirai": ["grid2", "--tsfm", "moirai", "--out", "results/grid/grid2_moirai.csv"],
+}
+
+
+@pytest.mark.parametrize("cid", list(NEW_FORM))
+def test_new_form_gives_the_same_calls(cid, reference, monkeypatch, tmp_path, capsys):
+    """The new form of each command records exactly the calls of its old form (the reference);
+    the old form prints this new form."""
+    if reference is None:
+        pytest.skip("no reference yet")
+    assert record(NEW_FORM[cid], monkeypatch, tmp_path) == reference[cid]["calls"]
+    old = dict(COMMANDS)[cid]
+    assert cli.to_new_form(old, cli.old_parser().parse_args(old)) == " ".join(NEW_FORM[cid])
+
+
+def test_every_command_is_documented_and_covered():
+    """docs/COMMANDS.md lists every subcommand with its old flag; every subcommand but rebuild is
+    covered by NEW_FORM, every old flag by COMMANDS."""
     import re
-    table = [line for line in text.splitlines() if line.startswith("| `--")]
-    flags = {re.match(r"\| `(--[\w-]+)", line).group(1) for line in table}
-    covered = {a for _, argv in COMMANDS for a in argv if a.startswith("--")}
-    assert flags and flags <= covered, f"not covered: {sorted(flags - covered)}"
+    text = open(os.path.join(ROOT, "docs", "COMMANDS.md"), encoding="utf-8").read()
+    rows = [line for line in text.splitlines() if re.match(r"\| `[a-z]", line)]
+    documented = {re.match(r"\| `([a-z0-9-]+)", line).group(1) for line in rows}
+    assert documented == set(cli.SUBCOMMANDS), documented ^ set(cli.SUBCOMMANDS)
+    for flag in cli.OLD_FLAGS.values():
+        assert f"`{flag}" in text, f"old flag {flag} not in docs/COMMANDS.md"
+    assert {f[0] for f in NEW_FORM.values()} == set(cli.SUBCOMMANDS) - {"rebuild"}
+    assert set(cli.OLD_FLAGS.values()) <= {a for _, argv in COMMANDS for a in argv}
+
+
+def test_rebuild_runs_the_chain_in_order_and_stops_at_the_first_error(capsys):
+    """rebuild: main2, summaries, make_doc, check_doc_numbers, pytest; a failing step stops it."""
+    seen = []
+    assert cli.rebuild(run=lambda cmd: seen.append(cmd[1:]) or 0) == 0
+    assert seen == [args for _, args in cli.REBUILD_STEPS]
+    assert "rebuild: OK" in capsys.readouterr().out
+    seen.clear()
+    assert cli.rebuild(fast=True, run=lambda cmd: seen.append(cmd[1:]) or (3 if "make_doc" in cmd[1] else 0)) == 3
+    assert [s[-1] for s in seen] == ["main2", "summaries", "scripts/make_doc.py"]
+    out = capsys.readouterr().out
+    assert "rebuild: FAILED at make_doc" in out and out.count("not run") == 2
+    assert cli.rebuild(fast=True, run=lambda cmd: seen.append(cmd) or 0) == 0
+    assert seen[-1][-2:] == ["-m", "not slow"]
 
 
 # ---------------------------------------------------------------- run from .venv-moirai: raw CSV only
@@ -290,7 +355,7 @@ def test_moirai_venv_writes_raw_csv_only(argv, monkeypatch, tmp_path, capsys):
     assert cli.RAW_ONLY_MSG in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("flag", ["--summaries", "--main2", "--exceed", "--parrotcorr"])
+@pytest.mark.parametrize("flag", ["--summaries", "--main2", "--exceed", "--parrotcorr", "rebuild"])
 def test_moirai_venv_refuses_summary_commands(flag, monkeypatch, tmp_path, capsys):
     calls = record([flag], monkeypatch, tmp_path, raw=True, want_exit=1)
     assert not [c for c in calls if c[0] == "DataFrame.to_csv"]

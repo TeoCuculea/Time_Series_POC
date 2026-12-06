@@ -34,7 +34,7 @@ to be checked once more on the model card before the final citation.
   **This is not the combination tested by the authors**: the Moirai results
   must be checked (forecast error at noise level, ordered quantiles) before
   the grid.
-- Run: `.venv-moirai\Scripts\python.exe echo_poc.py --grid2 --tsfm moirai ...`
+- Run: `.venv-moirai\Scripts\python.exe echo_poc.py grid2 --tsfm moirai ...` (old form `--grid2` still works)
   (it also needs pandas / matplotlib in that venv; matplotlib 3.11.2 installed
   on 1 Dec, numpy / torch / scipy / uni2ts unchanged).
 - **Checks before the grid (1 Dec 2026, 20 clean series, P = 24 and 48): all passed.**
@@ -54,7 +54,7 @@ to be checked once more on the model card before the final citation.
   `torch<2.5`, contradict the versions listed). Order: torch from the PyTorch index, then
   `pip install -r requirements-lock-moirai.txt --no-deps`.
 - From `.venv-moirai` the code writes only the raw Moirai CSVs; the summaries are rebuilt
-  with `python echo_poc.py --summaries` from `.venv` (README, rule).
+  with `python echo_poc.py summaries` from `.venv` (`docs/COMMANDS.md`, rule).
 
 ## Chronos T5: sampling
 

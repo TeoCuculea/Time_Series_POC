@@ -872,10 +872,11 @@ bullet("explicarea mecanismului (scalarea intrării, capetele de atenție care c
        "testarea unui remediu pe date live, în TS-Arena.", "După POC: ")
 
 doc.add_heading("Reproducere", level=2)
-para("Cod: pachetul echo/ (punct de intrare echo_poc.py); comenzile și jurnalul pașilor sunt în "
-     "README.md, versiunile și licențele în docs/MODELS.md. Exemple: "
-     "python echo_poc.py --grid2 --tsfm --n 100 (grila, GPU) și "
-     "python echo_poc.py --main2 (figurile, fără GPU). Figurile sunt etichetate în engleză.",
+para("Cod: pachetul echo/ (punct de intrare echo_poc.py); comenzile sunt în docs/COMMANDS.md, "
+     "jurnalul pașilor în docs/LOG.md, versiunile și licențele în docs/MODELS.md. Exemple: "
+     "python echo_poc.py grid2 --tsfm --n 100 (grila, GPU) și "
+     "python echo_poc.py main2 (figurile, fără GPU); python echo_poc.py rebuild reface fără GPU "
+     "figurile, sumarele, acest document și verificările. Figurile sunt etichetate în engleză.",
      size=10, color=MUTED)
 
 doc.save(OUT)
