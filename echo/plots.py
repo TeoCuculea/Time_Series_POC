@@ -1179,3 +1179,64 @@ def plot_real_vs_synth(real_summ, synth_summ, verdicts, group, out=fig_path("rea
     fig.savefig(out, dpi=150)
     plt.close(fig)
     return out
+
+
+# Experiment B order: the 5 native-NaN models (the rule), then the 2 reported ones
+REAL_B_ORDER = ("chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small",
+                "moirai_2_small", "timesfm_2p5")
+
+
+def plot_real_B(summ, verdict_text=None, out=fig_path("real", "real_B.png")):
+    """Experiment B: the K ratio E8(remedy) / E8(untreated) per model, nan_mask next to interp,
+    with the paired cluster-bootstrap 95% CI, the K line 0.8, 0 and 1 (full pattern kept).
+
+    summ: results/real/real_B_summary.csv; verdict_text: printed in the corner (optional)."""
+    import os
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    s = summ.set_index(["model", "remedy"])
+    models = [m for m in REAL_B_ORDER if (m, "nan_mask") in s.index]
+    # y position: one row per model, a half-row gap before the reported models
+    y = -np.array([i + (0.6 if i >= 5 else 0) for i in range(len(models))])
+    style = {"nan_mask": (C_CLEAN, "o", "nan_mask (day −1 → NaN)"),
+             "interp": (C_ANOM, "s", "interp (day −1 → straight line)")}
+    fig, ax = plt.subplots(figsize=(8.2, 4.6))
+    ax.axvline(0, color=C_MUTED, lw=0.8)
+    ax.axvline(1, color=C_MUTED, lw=1, ls="-.")
+    ax.axvline(0.8, color=C_MUTED, lw=1, ls="--")
+    for yi, m in zip(y, models):
+        for dy, how in ((0.14, "nan_mask"), (-0.14, "interp")):
+            r = s.loc[(m, how)]
+            col, mk, _ = style[how]
+            ax.hlines(yi + dy, r["ratio8_lo"], r["ratio8_hi"], color=col, lw=1.6)
+            ax.plot(r["ratio8"], yi + dy, ls="", marker=mk, ms=6.5, color=col, mec="white", mew=0.6)
+    ax.axhline(y[4] - 0.8, color=C_GRID, lw=1)
+    ax.set_yticks(y)
+    ax.set_yticklabels([TSFM_STYLE[m][0] + ("\n(reported)" if m not in REAL_B_ORDER[:5] else "") for m in models],
+                       fontsize=8.5)
+    ax.set_xlabel("K ratio = E8(remedy) / E8(untreated)   (1 = the recurring pattern is kept)", fontsize=9)
+    _style(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=C_GRID, lw=0.8)
+    ax.set_ylim(y.min() - 0.6, 1.3)
+    if verdict_text:
+        ax.text(0.01, 0.985, verdict_text, transform=ax.transAxes, ha="left", va="top", fontsize=8, color=C_INK,
+                bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
+    n_cl = int(s["n_clusters"].max())
+    fig.suptitle(f"Real-data pilot, experiment B: is the recurring burst kept? "
+                 f"(100 windows, CI over {n_cl} ISO weeks)", fontsize=10, color=C_INK, x=0.01, ha="left")
+    h = [Line2D([], [], color=c, marker=mk, lw=1.6, mec="white") for c, mk, _ in style.values()]
+    h += [Line2D([], [], color=C_MUTED, lw=1, ls="--")]
+    l = [lab for _, _, lab in style.values()] + ["K line 0.8"]
+    fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=8.5)
+    fig.text(0.01, 0.07, "Top: the 5 native-NaN models (verdict B). Bottom: reported only. Moirai: uni2ts fills "
+             "NaN with the causal mean\nand passes the observed mask; TimesFM: the NaN are linearly interpolated "
+             "inside timesfm, so nan_mask = interp.", fontsize=7.3, color=C_MUTED)
+    fig.tight_layout(rect=(0, 0.12, 1, 0.95))
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+    return out

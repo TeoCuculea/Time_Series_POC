@@ -135,8 +135,11 @@ def real_B_report():
     print(f"saved: {RESULTS}/real_B_gate.csv, real_B_nan_deviation.csv, real_B_summary.csv")
     res, text = real_B_verdict(summ)
     if res is not None:
+        import textwrap
+        from .plots import plot_real_B
         res.to_csv(f"{RESULTS}/real_B_verdict.csv", index=False)
         print(res.round(3).to_string(index=False))
+        print("saved:", plot_real_B(summ, textwrap.fill(text.split(" (E8")[0] + ", " + text.split("), ")[1], 46)))
     print(text)
     ex = real_B_explore(df)
     ex.to_csv(f"{RESULTS}/real_B_explore.csv", index=False)

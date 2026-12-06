@@ -25,7 +25,10 @@ row with a regex and compares every number in it with its CSV value:
   - 5.8 real-data pilot: clusters, gate count, table (synthetic / real std / class / real mad),
     verdict counts and D, mad robustness, clean-MAE ratio, parroting   <- results/real/real_A_*.csv,
     summary2_ci.csv (classes recomputed from the CIs)
-  - 6 pilot row and 7 pilot limitation (counts, D, models changing class under σ = mad)  <- the same
+  - 5.9 real-data pilot, experiment B: gate count, main table (E8, E1, K nan_mask / interp, (ii),
+    passes), verdict, interp cutting the daily profile, the reported models, med3 for them,
+    exploratory table and paragraph   <- results/real/real_B_*.csv
+  - 6 pilot row (A and B) and 7 pilot limitation (counts, D, models changing class under σ = mad)  <- the same
   - 7 T5 sampling noise (±x on the mean, ~x on a series) <- t5_seed_variability.csv (--t5-seeds)
 Tolerance: |doc − csv| > max(0.005, half a unit of the last printed digit) is reported, so
 rounding to the printed digits never counts as a difference (0.005 for "0,30" or "97%", 0.05
@@ -77,6 +80,8 @@ EXCLUDE = [
     (r"cel puțin (0,8)", "H4 rule K"),
     (r"e sub (0,2), deci", "H3 rule: reduction reported only above 0.2"),
     (r"cel puțin (5 din 6) replică", "pilot rule A"),
+    (r"E8 ≥ (0,5)", "pilot rule B: K applies"),
+    (r"și linia (0,8)", "pilot rule B: K line (figure caption)"),
 ]
 
 
@@ -532,7 +537,7 @@ def checks(c):
                 "timesfm_2p5": "TimesFM", "tirex": "TiRex", "moirai_2_small": "Moirai"}
     flip = " și ".join(short_ro[k] for k in contra)
     v = vd["std"]
-    m = c.find("status pilot A", rf"^Pilot A \| (replică|nu replică) pe date reale .*? \| Consumul din Germania "
+    m = c.find("status pilot A", rf"^Pilot \| A (replică|nu replică), B .*? pe date reale .*? \| Consumul din Germania "
                                  rf"\({G} de ferestre, {G} de clustere\), .*?: {G} din {G} modele replică, {G} din {G} "
                                  rf"contrazic; D = {ci3}\. Robustețe cu σ din MAD: {G} din {G} replică, (.+?) trec de")
     if m:
@@ -551,6 +556,85 @@ def checks(c):
     if m:
         c.rows.append((f"7 limitation: mad class changes '{m.group(1)}' (1 = as the CSV)", int(m.group(1) == flip),
                        1, 0, "#"))
+
+    # [R3] 5.9 real-data pilot, experiment B (+ its part of the section 6 row)
+    bs = read_real("real_B_summary")
+    bsi = bs.set_index(["model", "remedy"])
+    bv = read_real("real_B_verdict").set_index("model")
+    bg = read_real("real_B_gate")
+    bx = read_real("real_B_explore")
+    nat_b = ["chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small"]
+    rep_b = ["moirai_2_small", "timesfm_2p5"]
+    xv = lambda kind, mdl, cell: bx[(bx.kind == kind) & (bx.model == mdl) & (bx.cell == cell)]["mean"].iloc[0]
+    app = bv[bv.applicable]
+    n_app, n_pass = len(app), int(app.passes.sum())
+    m = c.find("5.9 intro", rf"cu experimentul A \({G} din {G} de verificări\)")
+    c.count("5.9 gate B checks passed", m, 1, 2, int(bg["ok"].sum()), len(bg))
+    for label, key in NAMES:
+        tag = " (raportat)" if key in rep_b else ""
+        m = c.find(f"5.9 table {label}", rf"^{esc(label + tag)} \| {G} \| {G} \| {ci3} \| {ci3} \| {ci3} \| (da|nu|— \(raportat\))$")
+        n, i = bsi.loc[(key, "nan_mask")], bsi.loc[(key, "interp")]
+        c.value(f"5.9 table {label}, E8 untreated", m, 1, bsi.loc[(key, "untreated"), "E8"])
+        c.value(f"5.9 table {label}, E1 nan_mask", m, 2, n["E1"])
+        for j, col in enumerate(("ratio8", "ratio8_lo", "ratio8_hi")):
+            c.value(f"5.9 table {label}, K nan_mask {col}", m, 3 + j, n[col])
+            c.value(f"5.9 table {label}, K interp {col}", m, 6 + j, i[col])
+        for j, col in enumerate(("diff_interp", "diff_lo", "diff_hi")):
+            c.value(f"5.9 table {label}, (ii) {col}", m, 9 + j, n[col])
+        if m:
+            want = ("da" if bv.loc[key, "passes"] else "nu") if key in nat_b else "— (raportat)"
+            c.rows.append((f"5.9 table {label}, passes '{m.group(12)}' (1 = as the verdict CSV)",
+                           int(m.group(12) == want), 1, 0, "#"))
+    k_nan = pd.Series([bsi.loc[(k, "nan_mask"), "ratio8"] for k in nat_b])
+    k_int = pd.Series([bsi.loc[(k, "interp"), "ratio8"] for k in nat_b])
+    m = c.find("5.9 verdict", rf"B (replică|nu replică|e neconcludent)\. {G} din {G} modele cu NaN nativ sunt aplicabile "
+                              rf"și {G} din {G} trec \(i\) și \(ii\): raportul K e {G}–{G} cu nan_mask și între {G} și {G} cu interp\.")
+    if m:
+        ok_b = n_app >= 3 and n_app - n_pass <= 1
+        want = "replică" if ok_b else ("e neconcludent" if n_app < 3 else "nu replică")
+        c.rows.append(("5.9 verdict word (1 = as the rule gives)", int(m.group(1) == want), 1, 0, "#"))
+    c.count("5.9 applicable native-NaN models", m, 2, 3, n_app, len(nat_b))
+    c.count("5.9 applicable models passing (i) and (ii)", m, 4, 5, n_pass, n_app)
+    c.range_("5.9 K nan_mask, native-NaN models", m, 6, 7, k_nan)
+    c.range_("5.9 K interp, native-NaN models", m, 8, 9, k_int)
+    ni = bs[(bs.model == "seasonal_naive") & (bs.remedy == "interp")].iloc[0]
+    m = c.find("5.9 interp cuts the profile", rf"seasonal naive dă {G} cu interp la m = 1 și {G} la m = 8")
+    c.value("5.9 seasonal naive, interp, E1", m, 1, ni["E1"])
+    c.value("5.9 seasonal naive, interp, E8", m, 2, ni["E8"])
+    m = c.find("5.9 reported models", rf"\(diferență {G}; raport {G}\).*?Raportul de {G} e deci al lui Moirai")
+    c.value("5.9 TimesFM nan_mask - interp", m, 1, bsi.loc[("timesfm_2p5", "nan_mask"), "diff_interp"])
+    c.value("5.9 TimesFM K nan_mask", m, 2, bsi.loc[("timesfm_2p5", "nan_mask"), "ratio8"])
+    c.value("5.9 Moirai K nan_mask", m, 3, bsi.loc[("moirai_2_small", "nan_mask"), "ratio8"])
+    m = c.find("5.9 med3 for the reported models", rf"\(E1: Moirai {G}, TimesFM {G}; E2: {G} / {G}\)")
+    for j, (mdl, cell) in enumerate([("moirai_2_small", "E1"), ("timesfm_2p5", "E1"), ("moirai_2_small", "E2"),
+                                     ("timesfm_2p5", "E2")]):
+        c.value(f"5.9 {mdl} {cell} seasonal_med3", m, 1 + j, xv("E", mdl, f"{cell} seasonal_med3"))
+    for label, key in NAMES:
+        m = c.find(f"5.9 explore table {label}", rf"^{esc(label)} \| {G} \| {G} \| {G} \| {G} / {G}$")
+        for j, cell in enumerate(("E2 untreated", "E2 nan_mask", "E2 seasonal_med3")):
+            c.value(f"5.9 explore {label}, {cell}", m, 1 + j, xv("E", key, cell))
+        for j, day in enumerate(("Thursday", "Friday")):
+            c.value(f"5.9 explore {label}, E1 med3 {day}", m, 4 + j, xv("E1 med3 by origin", key, f"E1 seasonal_med3, {day}"))
+    allb = nat_b + rep_b
+    sr = lambda cell, models: pd.Series([xv("E", k, cell) for k in models])
+    m = c.find("5.9 explore paragraph", rf"fără remediere modelele copiază {G}–{G}\. Cu nan_mask, ecoul scade la {G}–{G} "
+                                        rf"la modelele cu NaN nativ, iar cu med3 la {G}–{G} la toate cele 7\. .*?E1 e între {G} "
+                                        rf"și {G} la toate modelele, față de {G} și {G} la originile de vineri")
+    c.range_("5.9 explore E2 untreated, 7 TSFMs", m, 1, 2, sr("E2 untreated", allb))
+    c.range_("5.9 explore E2 nan_mask, native-NaN models", m, 3, 4, sr("E2 nan_mask", nat_b))
+    c.range_("5.9 explore E2 med3, 7 TSFMs", m, 5, 6, sr("E2 seasonal_med3", allb))
+    day = lambda d: pd.Series([xv("E1 med3 by origin", k, f"E1 seasonal_med3, {d}") for k in allb])
+    c.range_("5.9 explore E1 med3, Thursday origins, 7 TSFMs", m, 7, 8, day("Thursday"))
+    c.range_("5.9 explore E1 med3, Friday origins, 7 TSFMs", m, 9, 10, day("Friday"))
+    m = c.find("status pilot B", rf"^Pilot \| A .*?, B (replică|nu replică|e neconcludent) pe date reale .*?B \(evenimente "
+                                 rf"recurente\): {G} din {G} modele cu NaN nativ aplicabile, {G} din {G} trec; raportul K e "
+                                 rf"{G}–{G} cu nan_mask și între {G} și {G} cu interp\.$")
+    if m:
+        c.rows.append(("status pilot B: verdict word (1 = as the rule gives)", int(m.group(1) == want), 1, 0, "#"))
+    c.count("status pilot B: applicable", m, 2, 3, n_app, len(nat_b))
+    c.count("status pilot B: passing", m, 4, 5, n_pass, n_app)
+    c.range_("status pilot B: K nan_mask", m, 6, 7, k_nan)
+    c.range_("status pilot B: K interp", m, 8, 9, k_int)
 
     # [K] 6 "Stadiul ipotezelor" table
     short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Moirai", mo)]

@@ -32,7 +32,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
 | `NOTES.md` | versions, licences, run settings that may matter |
 | `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/*.csv` (every result-like number: tables, 5.1–5.7 paragraphs, the hypothesis status table, T5 sampling noise); lists differences > max(0.005, half a printed digit) (exit code 1) and the result-like numbers no check covers |
-| `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`; `--date YYYY-MM-DD` sets the status date of the subtitle, default today); the H1, H3 and H4 tables, the false-alarm cost paragraph and the pilot section 5.8 (with its row in 6 and its limitation in 7) are read from `results/*.csv` and `results/real/*.csv` |
+| `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`; `--date YYYY-MM-DD` sets the status date of the subtitle, default today); the H1, H3 and H4 tables, the false-alarm cost paragraph and the pilot sections 5.8 (experiment A) and 5.9 (experiment B, with its exploratory arm) (with their row in 6 and the limitation in 7) are read from `results/*.csv` and `results/real/*.csv` |
 
 Old imports still work: `from echo_poc import make_series`.
 
@@ -80,11 +80,11 @@ without a model work only on CSVs and need no GPU.
 | `--explain --tsfm small,tirex` (and `--explain --tsfm moirai --suffix _moirai` from `.venv-moirai`) | explanatory figures, each on a typical series chosen by a fixed rule (echo figure: seed 7, Bolt small echo closest to its mean; gap figure: seed 21, minimal sum of |echo − mean| over the 4 gaps for Bolt small and Moirai); forecasts saved per environment, figures drawn once all are there; `--explain` alone redraws | `results/explain*.npz`, `figures/explain/explain_echo.png`, `explain_gap.png` |
 | `--h4 --tsfm small,base,c2,timesfm,tirex,t5` (and `--h4 --tsfm moirai --suffix _moirai` from `.venv-moirai`) | H4: burst repeated in the last m = 1, 2, 4, 8 periods × remedy (design: `docs/H4_design.md`); gate, summary and figure from all `h4*.csv` | `results/h4*.csv`, `results/h4_gate.csv`, `results/h4_summary.csv`, `figures/h4/h4_echo_m.png` |
 | `--h4-interp --tsfm small,base,c2,tirex,t5` | exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 | `results/explore_h4_interp*.csv` |
-| `--realA` (baselines only = gate on CPU; then `--realA --tsfm small,base,c2,timesfm,tirex,t5`, and `--realA --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment A (design: `docs/REAL_design.md`): the 100 windows, burst P/2 and P × 3σ, 5σ × k = 1, 2 × σ std / mad; gate, summary with cluster CIs, verdict (std; mad reported only) and figure from all `results/real/real_A*.csv` | `results/real/`: `real_windows.csv`, `real_A*.csv`, `real_A_gate.csv`, `real_A_summary.csv`, `real_A_verdict.csv`, `real_A_verdict_mad.csv`, `real_A_group.csv` (D per σ); `figures/real/real_vs_synth.png` |
+| `--realA` (baselines only = gate on CPU; then `--realA --tsfm small,base,c2,timesfm,tirex,t5`, and `--realA --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment A (design: `docs/REAL_design.md`): the 100 windows, burst P/2 and P × 3σ, 5σ × k = 1, 2 × σ std / mad; gate, summary with cluster CIs, verdict (std; mad reported only) and figure from all `results/real/real_A*.csv` | `results/real/`: `real_windows.csv`, `real_A*.csv`, `real_A_gate.csv`, `real_A_summary.csv`, `real_A_verdict.csv`, `real_A_verdict_mad.csv`, `real_A_group.csv` (D per σ); `figures/real/real_vs_synth.png`, `figures/real/real_B.png` |
 | `--concat-grid2` | rebuild `grid2.csv` from its .venv models + the model rows of `grid2_t5.csv` and `grid2_moirai.csv` (idempotent; checks that their baseline rows equal those of `grid2.csv`) | `results/grid2.csv` |
 | `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
 | `--realB` (baselines only = gate B on CPU; then `--realB --tsfm small,base,c2,timesfm,tirex,t5`, and `--realB --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment B (design: `docs/REAL_design.md`, section 8 + Amendment 1): the same 100 windows, burst P/2 5σ on the last m = 1 / 8 days × remedy on day −1 (untreated, nan_mask, interp), + the exploratory arm of Amendment 2 (untreated and nan_mask at m = 2, seasonal_med3 at m = 1 and 2; 11 batches per model); gate B (exact untreated values, per-window nan_mask / seasonal_med3 values, m = 1 untreated == A window by window), summary with paired cluster-bootstrap ratios and verdict (verdict cells only), exploratory table | `results/real/real_B*.csv`, `real_B_gate.csv`, `real_B_nan_deviation.csv`, `real_B_summary.csv`, `real_B_verdict.csv`, `real_B_explore.csv` |
-| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report, real-data pilot A and B reports and the H3 / persistence / plausibility / pilot figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `results/real/real_A_*.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png`, `figures/real/real_vs_synth.png` |
+| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report, real-data pilot A and B reports and the H3 / persistence / plausibility / pilot figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `results/real/real_A_*.csv`, `results/real/real_B_*.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png`, `figures/real/real_vs_synth.png`, `figures/real/real_B.png` |
 
 Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
 `grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/`, `h4/` and `real/`.
@@ -240,6 +240,14 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     Gate B 28 of 28 (m = 1 untreated == A for every model, |diff| 0). Pre-registered verdict:
     **B replicates** (5 of 5 native-NaN models applicable, 5 pass (i) and (ii)). Exploratory
     arm in `real_B_explore.csv`. Not interpreted yet.
+21. **Experiment B in the docx** (6 Dec 2026). Section 5.9 of the POC docx, generated from
+    `results/real/real_B_*.csv`: design and rule, main table (E8 untreated, E1 nan_mask, K
+    with nan_mask and interp, (ii), passes), verdict, Moirai and TimesFM as reported models
+    (uni2ts fills NaN with the causal mean and gives Moirai the observed mask; TimesFM
+    interpolates NaN itself, so nan_mask = interp), and the exploratory arm marked as outside
+    the verdict. Figure `figures/real/real_B.png` (K per model, nan_mask next to interp, line
+    0.8), drawn by `--realB` and `--summaries`. Pilot row in 6 and section 8 updated;
+    `check_doc_numbers.py`: 747 checks, 0 differences, 0 numbers not covered.
 
 ## The hypotheses, where we stand
 

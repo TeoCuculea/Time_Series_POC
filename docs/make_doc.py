@@ -2,8 +2,9 @@
 
 Read from results/*.csv when the document is generated: the H1 table (summary2_ci.csv),
 the H3 table (h3_summary*.csv), the false-alarm cost paragraph (mask_cost*.csv), the
-H4 tables (h4_summary.csv, explore_h4_interp_summary.csv) and the whole real-data pilot
-section 5.8 (results/real/real_A_*.csv + summary2_ci.csv; figure figures/real/real_vs_synth.png). The other numbers in the text
+H4 tables (h4_summary.csv, explore_h4_interp_summary.csv) and the whole real-data pilot:
+section 5.8 (results/real/real_A_*.csv + summary2_ci.csv; figure figures/real/real_vs_synth.png)
+and 5.9 (results/real/real_B_*.csv; figure figures/real/real_B.png). The other numbers in the text
 are written by hand (taken from results/*.csv on 2 Dec 2026); after new runs, update them
 here, regenerate, then check with scripts/check_doc_numbers.py.
 Needs python-docx (in requirements-lock.txt). Run from the repo root:
@@ -658,6 +659,140 @@ figure(f"{ROOT}/figures/real/real_vs_synth.png",
        "stânga σ std (verdictul), dreapta σ MAD (robustețe) (figures/real/real_vs_synth.png).", 16)
 para(_other)
 
+
+# ---------------------------------------------------------------- 5.9 real-data pilot, experiment B
+B_NATIVE_ORDER = ("chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small")
+B_REPORTED = ("moirai_2_small", "timesfm_2p5")      # reported only: no native NaN
+
+
+def real_B_tables():
+    """The experiment B CSVs: summary (indexed by model, remedy), verdict, gate, explore."""
+    import pandas as pd
+    s = pd.read_csv(f"{REAL}/real_B_summary.csv").set_index(["model", "remedy"])
+    v = pd.read_csv(f"{REAL}/real_B_verdict.csv").set_index("model")
+    gate = pd.read_csv(f"{REAL}/real_B_gate.csv")
+    ex = pd.read_csv(f"{REAL}/real_B_explore.csv")
+    return s, v, gate, ex
+
+
+def ex_val(ex, kind, model, cell):
+    """One row of real_B_explore.csv."""
+    return ex[(ex.kind == kind) & (ex.model == model) & (ex.cell == cell)].iloc[0]
+
+
+def rng2(values):
+    """'lo–hi' of a set of values, two decimals."""
+    return f"{f2(min(values))}–{f2(max(values))}"
+
+
+def real_B_rows_doc():
+    """Rows of the B table: E8 untreated | E1 nan_mask | K nan_mask [CI] | K interp [CI] | (ii) [CI] | passes."""
+    s, v, _, _ = real_B_tables()
+    label = dict(NAMES)
+    rows = []
+    for m in B_NATIVE_ORDER + B_REPORTED:
+        n, i = s.loc[(m, "nan_mask")], s.loc[(m, "interp")]
+        kci = lambda r: f"{f2(r['ratio8'])} [{f2(r['ratio8_lo'])}; {f2(r['ratio8_hi'])}]"
+        ok = ("da" if v.loc[m, "passes"] else "nu") if m in v.index else "— (raportat)"
+        rows.append([label[m] + (" (raportat)" if m in B_REPORTED else ""), f2(s.loc[(m, "untreated"), "E8"]),
+                     f2(n["E1"]), kci(n), kci(i), f"{f2(n['diff_interp'])} [{f2(n['diff_lo'])}; {f2(n['diff_hi'])}]", ok])
+    return rows
+
+
+def real_B_explore_rows():
+    """Rows of the exploratory table: E2 untreated | E2 nan_mask | E2 med3 | E1 med3 Thursday / Friday."""
+    _, _, _, ex = real_B_tables()
+    label = dict(NAMES)
+    e = lambda m, cell: f2(ex_val(ex, "E", m, cell)["mean"])
+    d = lambda m, day: f2(ex_val(ex, "E1 med3 by origin", m, f"E1 seasonal_med3, {day}")["mean"])
+    return [[label[m], e(m, "E2 untreated"), e(m, "E2 nan_mask"), e(m, "E2 seasonal_med3"),
+             f"{d(m, 'Thursday')} / {d(m, 'Friday')}"] for m in B_NATIVE_ORDER + B_REPORTED]
+
+
+def real_B_texts():
+    """The 5.9 paragraphs (and the B part of the section 6 row), numbers from the CSVs."""
+    import pandas as pd
+    s, v, gate, ex = real_B_tables()
+    app = v[v.applicable]
+    n_app, n_pass = len(app), int(app.passes.sum())
+    ok = n_app >= 3 and n_app - n_pass <= 1                         # Amendment 1, item 3
+    word = "replică" if ok else ("e neconcludent" if n_app < 3 else "nu replică")
+    k_nan = [s.loc[(m, "nan_mask"), "ratio8"] for m in B_NATIVE_ORDER]
+    k_int = [s.loc[(m, "interp"), "ratio8"] for m in B_NATIVE_ORDER]
+    base = pd.read_csv(f"{REAL}/real_B_summary.csv")
+    naive_interp = base[(base.model == "seasonal_naive") & (base.remedy == "interp")].iloc[0]
+    tf = s.loc[("timesfm_2p5", "nan_mask")]
+    mo = s.loc[("moirai_2_small", "nan_mask")]
+    ev = lambda m, cell: ex_val(ex, "E", m, cell)["mean"]
+    intro = ("Aceleași 100 de ferestre. Același burst (P/2, 5σ, orele 05–16) apare în ultimele m zile ale "
+             "contextului: m = 1 (eveniment unic) sau m = 8 (în fiecare zi, deci un tipar). Remedierea se aplică "
+             "doar pe ultima apariție (ziua −1), ca o alarmă falsă a unui detector la m = 8: fără remediere "
+             "(untreated), NaN (nan_mask) sau o linie dreaptă între capete (interp). Designul și regula au fost "
+             "fixate înainte de rulare (docs/REAL_design.md, secțiunea 8, amendamentele 1 și 2). Poarta de dinainte "
+             "a trecut: baseline-urile dau valorile așteptate, iar la m = 1 fără remediere rezultatele coincid "
+             f"fereastră cu fereastră cu experimentul A ({int(gate.ok.sum())} din {len(gate)} de verificări).")
+    rule = ("Regula: intră modelele cu NaN nativ (Bolt small, Bolt base, Chronos-2, TiRex, T5) care urmează "
+            "tiparul fără remediere (E8 ≥ 0,5). Pentru fiecare: (i) K, limita de jos a raportului "
+            "E8(nan_mask) / E8(untreated) e cel puțin 0,8; (ii) raportul cu nan_mask e mai mare decât cel cu "
+            "interp (limita de jos a diferenței peste 0). Intervalele sunt bootstrap pereche pe săptămâni ISO. "
+            "B replică dacă pică cel mult un model aplicabil și e neconcludent dacă sunt mai puțin de 3 aplicabile.")
+    verdict = (f"{n_app} din 5 modele cu NaN nativ sunt aplicabile și {n_pass} din {n_app} trec (i) și (ii): "
+               f"raportul K e {rng2(k_nan)} cu nan_mask și între {f2(min(k_int))} și {f2(max(k_int))} cu interp.")
+    lead = f"Verdict (pre-înregistrat): B {word}. "
+    amend = ("Fixat înainte de rularea modelelor (amendamentul 2): pe consumul real, interp taie și profilul "
+             "zilnic normal, pentru că linia dreaptă dintre orele 04 și 17 elimină cocoașa de zi (seasonal naive "
+             f"dă {f2(naive_interp['E1'])} cu interp la m = 1 și {f2(naive_interp['E8'])} la m = 8). Condiția (ii) "
+             "favorizează deci nan_mask și din acest motiv, nu doar pentru că NaN îi spune modelului că valoarea lipsește.")
+    reported = ("Moirai și TimesFM sunt raportate, fără rol în verdict, pentru că nu primesc golul ca NaN. TimesFM "
+                "(biblioteca timesfm) înlocuiește intern NaN cu o interpolare liniară, deci nan_mask dă exact "
+                f"rezultatul lui interp (diferență {f2(tf['diff_interp'])}; raport {f2(tf['ratio8'])}). La Moirai, "
+                "biblioteca uni2ts umple NaN cu media cauzală (media valorilor dinainte, ca la pre-antrenare) și "
+                "îi dă modelului și masca valorilor observate. Raportul de "
+                f"{f2(mo['ratio8'])} e deci al lui Moirai cu umplerea din uni2ts, nu poate fi atribuit separat "
+                "umplerii sau modelului.")
+    limit = ("Remediile bazate pe NaN au funcționat aici doar la modelele care primesc NaN nativ. "
+             "Pentru celelalte două, brațul explorator arată că umplerea cu mediana celor 3 zile anterioare "
+             f"(seasonal_med3) șterge ecoul unei anomalii unice (E1: Moirai {f2(ev('moirai_2_small', 'E1 seasonal_med3'))}, "
+             f"TimesFM {f2(ev('timesfm_2p5', 'E1 seasonal_med3'))}; E2: {f2(ev('moirai_2_small', 'E2 seasonal_med3'))} / "
+             f"{f2(ev('timesfm_2p5', 'E2 seasonal_med3'))}), dar fără un test K real (la m = 8 mediana e chiar "
+             "anomalia) și fără un cost al alarmelor false măsurat pe date reale.")
+    nat = list(B_NATIVE_ORDER)
+    allm = nat + list(B_REPORTED)
+    thu = [ex_val(ex, "E1 med3 by origin", m, "E1 seasonal_med3, Thursday")["mean"] for m in allm]
+    fri = [ex_val(ex, "E1 med3 by origin", m, "E1 seasonal_med3, Friday")["mean"] for m in allm]
+    explore = ("La m = 2 (anomalia ieri și alaltăieri, doar ziua −1 remediată), fără remediere modelele copiază "
+               f"{rng2([ev(m, 'E2 untreated') for m in allm])}. Cu nan_mask, ecoul scade la "
+               f"{rng2([ev(m, 'E2 nan_mask') for m in nat])} la modelele cu NaN nativ, iar cu med3 la "
+               f"{rng2([ev(m, 'E2 seasonal_med3') for m in allm])} la toate cele 7. Med3 la m = 1: la originile de joi, "
+               "zilele −2…−4 includ o duminică, iar E1 e între "
+               f"{f2(min(thu))} și {f2(max(thu))} la toate modelele, față de {f2(min(fri))} și {f2(max(fri))} "
+               "la originile de vineri. Rezultat descriptiv, fără regulă de decizie.")
+    status = (f"B (evenimente recurente): {n_app} din 5 modele cu NaN nativ aplicabile, {n_pass} din {n_app} trec; "
+              f"raportul K e {rng2(k_nan)} cu nan_mask și între {f2(min(k_int))} și {f2(max(k_int))} cu interp.")
+    return ok, word, intro, rule, lead, verdict, amend, reported, limit, explore, status
+
+
+(_B_ok, _B_word, _B_intro, _B_rule, _B_lead, _B_verdict, _B_amend, _B_reported, _B_limit, _B_explore,
+ _status_B) = real_B_texts()
+doc.add_heading("5.9 Date reale: evenimente unice vs. recurente (experimentul B)", level=2)
+para(_B_intro)
+para(_B_rule)
+para("Raportul K (E8 cu remediere / E8 fără remediere) și condiția (ii), cu IC 95%:")
+table(["Model", "E8 fără remediere", "E1 cu nan_mask", "K cu nan_mask", "K cu interp", "(ii) nan_mask − interp",
+       "Trece"], real_B_rows_doc(), [3.0, 1.5, 1.5, 2.8, 2.8, 2.8, 1.6], bold_first_col=True)
+para(_B_verdict, bold_lead=_B_lead)
+para(_B_amend)
+para(_B_reported)
+para(_B_limit)
+figure(f"{ROOT}/figures/real/real_B.png",
+       "Figura 6. Raportul K pe model, nan_mask lângă interp, cu IC 95% și linia 0,8; jos, modelele raportate "
+       "(figures/real/real_B.png).", 15)
+para("E2 = ecoul la m = 2; E1 cu med3 separat pe ziua originii:", bold_lead="Explorator, nu intră în verdict "
+     "(amendamentul 2). ")
+table(["Model", "E2 fără remediere", "E2 nan_mask", "E2 med3", "E1 med3, joi / vineri"], real_B_explore_rows(),
+      [3.6, 2.6, 2.4, 2.4, 3.6], bold_first_col=True)
+para(_B_explore)
+
 # ---------------------------------------------------------------- 5
 doc.add_heading("6. Stadiul ipotezelor", level=1)
 table(["", "Stadiu", "Pe scurt"],
@@ -680,8 +815,8 @@ table(["", "Stadiu", "Pe scurt"],
         "celule, toate la modelele care umplu golul intern (TimesFM, Moirai). seasonal_med3 trece prin "
         "construcție pe sintetic. Exploratoriu: aceeași pierdere apare la orice model dacă golul e umplut "
         "cu o linie dreaptă."],
-       ["Pilot A", f"{'replică' if _real_ok else 'nu replică'} pe date reale (regula pre-înregistrată)",
-        _status_real]],
+       ["Pilot", f"A {'replică' if _real_ok else 'nu replică'}, B {_B_word} pe date reale (reguli pre-înregistrate)",
+        _status_real + " " + _status_B]],
       [1.2, 4.2, 11.0], bold_first_col=True)
 
 # ---------------------------------------------------------------- 6
@@ -704,10 +839,10 @@ bullet("Chronos T5 este stocastic (20 de eșantioane): media ecoului variază cu
 
 # ---------------------------------------------------------------- 7
 doc.add_heading("8. Pași următori", level=1)
-bullet("pilotul A (anomalii injectate în consumul orar de electricitate din Germania, nevăzut de "
-       "modele la antrenare) e făcut (5.8). Rămân experimentul B (evenimente recurente, pe aceleași "
-       "ferestre), alte regiuni sau țări (partea fără suprapunere din GIFT-Eval sau date publicate după "
-       "antrenarea modelelor) și seturile cu anomalii etichetate (UCR / TSB-AD).", "Date reale: ")
+bullet("pilotul (anomalii injectate în consumul orar de electricitate din Germania, nevăzut de "
+       "modele la antrenare) e făcut: experimentul A (5.8) și experimentul B (5.9). Rămân alte regiuni "
+       "sau țări (partea fără suprapunere din GIFT-Eval sau date publicate după antrenarea modelelor) și "
+       "seturile cu anomalii etichetate (UCR / TSB-AD).", "Date reale: ")
 bullet("NaN, umplere sezonieră, curățare robustă clasică (tsclean) și „sanitizer”-ul din lucrarea "
        "ICLR 2027, evaluate pe trei axe: ecoul eliminat, tiparele păstrate, costul unei alarme false.",
        "Compararea remediilor: ")
