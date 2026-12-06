@@ -19,6 +19,14 @@ C_INK, C_MUTED, C_GRID = "#0b0b0b", "#52514e", "#e4e3df"
 # Figure folders: echo/paths.py (FIG_DIRS, fig_path), with the results folders
 
 
+def save_fig(fig, out, dpi=150):
+    """Save a PNG with fixed metadata (no matplotlib version): the same data give the same bytes.
+    fig: matplotlib figure; out: path (its folder is created); dpi: 150 for every figure."""
+    import os
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    fig.savefig(out, dpi=dpi, metadata={"Software": None})
+
+
 # Anomaly position in the cycle (label column of plausibility.csv): light -> dark blue
 POS_RAMP = {"trough": "#86b6ef", "slope": "#2a78d6", "peak": "#0d366b"}
 
@@ -109,8 +117,7 @@ def plot_one(forecaster: Forecaster, name, period=24, n_periods_ctx=8, kind="spi
                frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.04, 1, 1))     # room at the bottom for the legend
     out = out or fig_path("examples", f"one_{name}_P{period}_{kind}L{L}_k{k}_amp{amp}_s{seed}.png")
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out, r_in, r_abs, r_out
 
@@ -236,8 +243,7 @@ def plot_by_length(csv=res_path("grid2.csv"), k=1, metric="echo", out=None):
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.06, 1, 0.96))
     out = out or fig_path("grid", f"bylen_{metric}_k{k}.png")
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out, tab
 
@@ -303,8 +309,7 @@ def plot_persistence(curves, out=fig_path("persistence", "persist_dh.png")):
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=9,
                bbox_to_anchor=(0.5, 0.05 / H))
     fig.tight_layout(rect=(0, foot_in / H, 1, 1 - head_in / H))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -362,8 +367,7 @@ def plot_plausibility(df, min_amp=0.5, out_pos=fig_path("plausibility", "plaus_p
     h, l = axes[0, 0].get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", ncol=4, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.05, 1, 0.95))
-    os.makedirs(os.path.dirname(out_pos) or ".", exist_ok=True)
-    fig.savefig(out_pos, dpi=150)
+    save_fig(fig, out_pos)
     plt.close(fig)
 
     # (b) dose–response
@@ -395,7 +399,7 @@ def plot_plausibility(df, min_amp=0.5, out_pos=fig_path("plausibility", "plaus_p
     fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=9, title="anomaly position",
                title_fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 0.95))
-    fig.savefig(out_dose, dpi=150)
+    save_fig(fig, out_dose)
     plt.close(fig)
     return out_pos, out_dose
 
@@ -457,8 +461,7 @@ def plot_dose_abs(df, out=fig_path("plausibility", "plaus_dose_abs.png"), bins=A
     fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=9,
                title="anomaly position", title_fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 0.95))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out, r2
 
@@ -513,8 +516,7 @@ def plot_exceed(df, out=fig_path("grid", "exceed_echo.png"), len_frac=0.5, k=1):
     fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=9,
                title="amplitude", title_fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 0.95))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -722,8 +724,7 @@ def plot_explain_echo(data, seed, models=("chronos_bolt_small", "moirai_2_small"
     _explain_legend(fig, [((plt.Line2D([], [], color=C_INK, lw=2, marker="o", ms=3)),
                            "d(h) = Δ forecast / injected deviation")])
     fig.tight_layout(rect=(0, 0.07, 1, 0.93))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -785,8 +786,7 @@ def plot_explain_gap(data, seed, models=("chronos_bolt_small", "moirai_2_small")
              "and the 2 models.", fontsize=8.5, color=C_MUTED)
     _explain_legend(fig)
     fig.tight_layout(rect=(0, 0.05, 1, 0.945))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -845,8 +845,7 @@ def plot_h4(summ, out=fig_path("h4", "h4_echo_m.png")):
     l += ["full copy (1)", "per-phase mean (baseline)"]
     fig.legend(h, l, loc="lower center", ncol=5, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.08, 1, 0.95))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -922,8 +921,7 @@ def plot_h3(df, k=1, out=fig_path("h3", "h3_echo_remedy.png")):
             ". seasonal naive (reference, CPU) takes no NaN: no nan_mask markers.")
     fig.text(0.01, 0.005, note, fontsize=8, color=C_MUTED, ha="left", va="bottom")
     fig.tight_layout(rect=(0, 0.08, 1, 0.96))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -981,8 +979,7 @@ def plot_t5_samples(show, out=fig_path("persistence", "t5_samples.png")):
          "d(h) from the sample means", "phase window"]
     fig.legend(h, l, loc="lower center", ncol=4, frameon=False, fontsize=9, bbox_to_anchor=(0.5, 0.05 / H))
     fig.tight_layout(rect=(0, foot_in / H, 1, 1 - head_in / H))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -1057,8 +1054,7 @@ def plot_real_vs_synth(real_summ, synth_summ, verdicts, group, out=fig_path("rea
     fig.text(0.01, 0.075, "Groups (top to bottom): high group, low group (verdict A), Chronos T5 (reported only). "
              "The synthetic points are the same in both panels.", fontsize=7.5, color=C_MUTED)
     fig.tight_layout(rect=(0, 0.1, 1, 0.95))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out
 
@@ -1118,7 +1114,6 @@ def plot_real_B(summ, verdict_text=None, out=fig_path("real", "real_B.png")):
              "NaN with the causal mean\nand passes the observed mask; TimesFM: the NaN are linearly interpolated "
              "inside timesfm, so nan_mask = interp.", fontsize=7.3, color=C_MUTED)
     fig.tight_layout(rect=(0, 0.12, 1, 0.95))
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    fig.savefig(out, dpi=150)
+    save_fig(fig, out)
     plt.close(fig)
     return out

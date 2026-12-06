@@ -66,3 +66,18 @@ def test_changed_number_is_caught(docx_path, tmp_path):
     assert diffs[0].startswith("5.8 D (high − low), std, D "), diffs
     assert f"{float(new.replace(',', '.')):.4f}" in diffs[0], diffs        # the changed value is named
     assert re.search(r"^\d+ checks .*?, 1 differences or not found$", log, re.M), log
+
+
+def test_versioned_figures_are_the_docx_ones_and_the_examples():
+    """The .gitignore exceptions under figures/ = the figures the docx embeds (6) or cites by path
+    in its text (t5_samples.png) + the GPU-only examples (figures/examples/one_*.png); every docx
+    figure is tracked by git."""
+    src = open(MAKE_DOC, encoding="utf-8").read()
+    docx_figs = set(re.findall(r'(figures/[\w/]+\.png)', src))
+    ignore = open(os.path.join(ROOT, ".gitignore"), encoding="utf-8").read()
+    kept = {line[2:] for line in ignore.splitlines() if line.startswith("!/figures/") and not line.endswith("/")}
+    assert kept == docx_figs | {"figures/examples/one_*.png"}, kept ^ (docx_figs | {"figures/examples/one_*.png"})
+    tracked = set(subprocess.run(["git", "ls-files", "figures"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.split())
+    assert docx_figs <= tracked, f"not tracked: {sorted(docx_figs - tracked)}"
+    assert any(f.startswith("figures/examples/one_") for f in tracked)

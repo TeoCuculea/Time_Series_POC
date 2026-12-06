@@ -7,6 +7,7 @@ repo are never touched. No CSV holds a run date, so no column is left out of the
 
   - test_cpu_rebuild_identical: --concat-grid2, --main2, --exceed, --parrotcorr and
     --summaries (no suffix, _moirai, _t5) -> every CSV of results/ equal to git;
+  - test_docx_figures_identical: the 7 versioned docx figures (6 embedded, 1 cited) redrawn by that rebuild equal git;
   - test_*_gate_baselines: --h4, --realA, --realB with the baselines only (the gates on CPU)
     -> the baseline rows of h4.csv / real_A.csv / real_B.csv equal the same rows in git, the
     pilot windows equal, every gate check passes;
@@ -51,6 +52,11 @@ def ref():
 @pytest.fixture
 def copy(tmp_path):
     """tmp copy: working-tree code + index results/ + data/real/*.csv (if present)."""
+    return make_copy(tmp_path)
+
+
+def make_copy(tmp_path):
+    """Fill tmp_path: working-tree code + index results/ + data/real/*.csv (if present)."""
     shutil.copytree(os.path.join(ROOT, "echo"), tmp_path / "echo",
                     ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(os.path.join(ROOT, "echo_poc.py"), tmp_path)
@@ -87,7 +93,11 @@ def lines_of(csv_text, models):
     return [lines[0]] + [ln for ln in lines[1:] if ln.split(",")[col] in models]
 
 
-def test_cpu_rebuild_identical(copy, ref):
+@pytest.fixture(scope="module")
+def rebuilt(tmp_path_factory):
+    """A tmp copy after the CPU rebuild: --concat-grid2, --main2, --exceed, --parrotcorr,
+    --summaries (no suffix, _moirai, _t5)."""
+    copy = make_copy(tmp_path_factory.mktemp("rebuilt"))
     run(copy, "--concat-grid2")
     par = subprocess.Popen([sys.executable, "echo_poc.py", "--parrotcorr"], cwd=copy, env=ENV,
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)   # 80 s: alongside the rest
@@ -95,11 +105,27 @@ def test_cpu_rebuild_identical(copy, ref):
                  ["--summaries", "--suffix", "_t5"]):
         run(copy, *args)
     assert par.wait() == 0, par.stderr.read().decode("utf-8", "replace")
-    produced = sorted(os.path.relpath(f, copy).replace("\\", "/")
-                      for f in glob.glob(str(copy / "results" / "**" / "*.csv"), recursive=True))
+    return copy
+
+
+def test_cpu_rebuild_identical(rebuilt, ref):
+    produced = sorted(os.path.relpath(f, rebuilt).replace("\\", "/")
+                      for f in glob.glob(str(rebuilt / "results" / "**" / "*.csv"), recursive=True))
     assert sorted(ref) == produced, "a CSV appeared or disappeared"
-    diff = [p for p in produced if text(copy / p) != ref[p]]
+    diff = [p for p in produced if text(rebuilt / p) != ref[p]]
     assert not diff, f"differ from git: {diff}"
+
+
+def test_docx_figures_identical(rebuilt):
+    """The versioned figures that the CPU rebuild draws (the 7 the docx embeds or cites) equal git, byte for
+    byte (save_fig writes fixed metadata); the GPU-only examples are not redrawn here."""
+    tracked = subprocess.run(["git", "ls-files", "figures"], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.split()
+    docx = [f for f in tracked if not f.startswith("figures/examples/")]
+    assert len(docx) == 7, docx
+    diff = [f for f in docx if (rebuilt / f).read_bytes() != subprocess.run(
+        ["git", "show", f":{f}"], cwd=ROOT, capture_output=True, check=True).stdout]
+    assert not diff, f"redrawn figures differ from git: {diff}"
 
 
 def test_h4_gate_baselines(copy, ref):

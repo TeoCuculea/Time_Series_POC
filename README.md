@@ -93,7 +93,10 @@ the summaries are rebuilt with `python echo_poc.py --summaries` from `.venv`; `-
 `--main2`, `--exceed` and `--parrotcorr` stop there with exit code 1 (`raw_only()` in `echo/cli.py`,
 tested in `tests/test_cli_equivalence.py`). So every summary comes from one numpy / pandas.
 
-Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
+Figures go to subfolders of `figures/`. Versioned: only the 7 the docx embeds (6) or cites (`t5_samples.png`) (redrawn on CPU by `--main2`
+and `--summaries`) and the GPU-only examples `figures/examples/one_*.png` (`--plot`); the exceptions
+are in `.gitignore`. `save_fig` (`echo/plots.py`) writes fixed metadata, so the same data give
+the same bytes (checked in `tests/test_outputs_unchanged.py`). Subfolders:
 `grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/`, `h4/` and `real/`.
 The mapping is `FIG_DIRS` in `echo/paths.py`.
 

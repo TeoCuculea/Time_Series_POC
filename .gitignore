@@ -6,8 +6,18 @@
 __pycache__/
 *.pyc
 
-# generated figures (rebuilt with python echo_poc.py --plot / --main2 / ...)
-figures/
+# generated figures: only those the docx embeds or cites (rebuilt on CPU: --main2, --summaries) and the
+# GPU-only examples (--plot) are versioned; tests/test_docs.py checks this list against make_doc.py
+/figures/**
+!/figures/**/
+!/figures/grid/bylen_echo_k1.png
+!/figures/h3/h3_echo_remedy.png
+!/figures/h4/h4_echo_m.png
+!/figures/persistence/persist_dh.png
+!/figures/persistence/t5_samples.png
+!/figures/real/real_vs_synth.png
+!/figures/real/real_B.png
+!/figures/examples/one_*.png
 
 # model weights and caches (never in the repo: licences, e.g. Moirai CC BY-NC)
 *.ckpt

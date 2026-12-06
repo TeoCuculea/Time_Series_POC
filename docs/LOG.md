@@ -23,3 +23,9 @@ earlier entries are still in README.md and move here in step 3 of the reorganiza
   and a pointer to the docx. `tests/test_sanity.py` split into `test_metrics.py`,
   `test_baselines.py`, `test_h3_h4.py`, `test_real.py`, `test_cli.py` (the same 53 tests, code
   moved verbatim), the shared fixture `fake_real` in `tests/conftest.py`.
+- Figures: `save_fig` (`echo/plots.py`) writes every PNG with fixed metadata (no matplotlib
+  version; pixels unchanged, 19 of 19 checked). Versioned: the 7 figures the docx embeds (6) or
+  cites by path (`t5_samples.png`) and the 12 GPU-only examples `figures/examples/one_*.png`
+  (exceptions in `.gitignore`). Tests: 106 → 108 (the `.gitignore` list = make_doc.py + the
+  examples; the 7 docx figures redrawn on CPU equal git byte for byte). Reference: 108 tests,
+  753 checks.
