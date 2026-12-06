@@ -114,8 +114,8 @@ def real_B_report():
     import glob
     import os
     import pandas as pd
-    from .real import RESULTS, real_B_gate, real_B_nan_deviation, real_B_summary, real_B_verdict
-    outputs = {"real_B_gate", "real_B_nan_deviation", "real_B_summary", "real_B_verdict"}
+    from .real import RESULTS, real_B_explore, real_B_gate, real_B_nan_deviation, real_B_summary, real_B_verdict
+    outputs = {"real_B_gate", "real_B_nan_deviation", "real_B_summary", "real_B_verdict", "real_B_explore"}
     files = [f for f in sorted(glob.glob(f"{RESULTS}/real_B*.csv")) if os.path.basename(f)[:-4] not in outputs]
     df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
     win, ctx = real_windows_ctx()
@@ -138,6 +138,11 @@ def real_B_report():
         res.to_csv(f"{RESULTS}/real_B_verdict.csv", index=False)
         print(res.round(3).to_string(index=False))
     print(text)
+    ex = real_B_explore(df)
+    ex.to_csv(f"{RESULTS}/real_B_explore.csv", index=False)
+    print("exploratory arm (Amendment 2, not in the verdict):")
+    print(ex.round(3).to_string(index=False))
+    print(f"saved: {RESULTS}/real_B_explore.csv")
     return gate, summ
 
 
@@ -197,8 +202,9 @@ def parse_args(argv=None):
     run_.add_argument("--realB", action="store_true",
                       help="real-data pilot, experiment B (docs/REAL_design.md, section 8): the same 100 "
                            "windows, burst P/2 5σ on the last m = 1 / 8 days x remedy (untreated, nan_mask, "
-                           "interp) on day −1 -> results/real/real_B{suffix}.csv, then gate B + summary + "
-                           "verdict from all real_B*.csv (baselines only without --suffix; no TSFM given = "
+                           "interp) on day −1, + the exploratory arm of Amendment 2 (m = 2; seasonal_med3) "
+                           "-> results/real/real_B{suffix}.csv, then gate B + summary + verdict + "
+                           "real_B_explore.csv from all real_B*.csv (baselines only without --suffix; no TSFM given = "
                            "gate on CPU)")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",

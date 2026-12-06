@@ -540,6 +540,7 @@ def _fake_B_windows(n=40, seed=0):
     day_level = rng.normal(0, 40, size=(n, C // P)).repeat(P, axis=1)
     ctx = 1000 + 100 * np.sin(2 * np.pi * (t % P) / P) + day_level + rng.normal(0, 5, (n, C))
     win = pd.DataFrame(dict(region="DE", origin=[f"o{i}" for i in range(n)],
+                            weekday=["Thursday", "Friday"] * (n // 2) + ["Thursday"] * (n % 2),
                             week=[f"2026-W{i % 6:02d}" for i in range(n)]))
     return win, ctx
 
@@ -553,18 +554,38 @@ def _nan_aware_model(batch, h):
 
 
 def test_real_B_gate_on_fake_windows():
-    # the linear baselines meet the exact (untreated) and per-window (nan_mask) values; the
-    # nan_mask values really differ from 0 / 1 here (days differ), so the per-window formula matters
+    # the linear baselines meet the exact (untreated) and per-window (nan_mask, seasonal_med3)
+    # values, verdict cells + the exploratory arm of Amendment 2 (16 checks); the per-window
+    # values really differ from 0 / 1 here (days differ), so the formulas matter
     import pandas as pd
     from echo.real import real_B_expected, real_B_gate, real_B_rows
     from echo.recurrence import h4_baselines
     win, ctx = _fake_B_windows()
     df = pd.DataFrame(real_B_rows(h4_baselines(24), win, ctx))
     gate = real_B_gate(df, ctx)
-    assert len(gate) == 8 and gate["ok"].all(), gate
+    assert len(gate) == 16 and gate["ok"].all(), gate
     exp = real_B_expected(ctx)
     assert np.abs(exp["seasonal_naive", "nan_mask", 1]).max() > 0.05
     assert np.abs(exp["seasonal_mean", "nan_mask", 8] - 1).max() > 0.005
+    assert np.abs(exp["seasonal_naive", "seasonal_med3", 1]).max() > 0.05
+    assert np.abs(exp["seasonal_mean", "nan_mask", 2] - 1 / 7).max() > 0.005
+
+
+def test_real_B_explore_arm_is_outside_the_verdict():
+    # the exploratory cells (m = 2, seasonal_med3) do not change the summary of the verdict cells;
+    # the explore table has E1 / E2, the paired med3 − nan_mask difference and the weekday split
+    import pandas as pd
+    from echo.real import B_EXPLORE, real_B_explore, real_B_rows, real_B_summary
+    from echo.recurrence import h4_baselines
+    win, ctx = _fake_B_windows(n=20)
+    df = pd.DataFrame(real_B_rows(h4_baselines(24), win, ctx))
+    main = df[[(m, h) not in B_EXPLORE for m, h in zip(df.m, df.remedy)]]
+    pd.testing.assert_frame_equal(real_B_summary(df), real_B_summary(main))
+    ex = real_B_explore(df)
+    assert set(ex.kind) == {"E", "med3 - nan_mask", "E1 med3 by origin"}
+    r = ex[(ex.kind == "med3 - nan_mask") & (ex.model == "seasonal_naive") & (ex.cell == "E1")].iloc[0]
+    g = df[(df.model == "seasonal_naive") & (df.m == 1)]
+    assert r["mean"] == pytest.approx(g[g.remedy == "seasonal_med3"].echo.mean() - g[g.remedy == "nan_mask"].echo.mean())
 
 
 def test_real_B_m1_untreated_equals_experiment_A():
