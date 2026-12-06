@@ -1,5 +1,5 @@
 """Command-line helpers: option meanings, the typical series and explain forecasts,
---concat-grid2, the T5 samples test with a fake sampler (no GPU).
+the grid2 read order (one CSV per model), the T5 samples test with a fake sampler (no GPU).
 
 Run from the repo root:  python -m pytest -q
 """
@@ -51,25 +51,24 @@ def test_typical_seed_and_explain_forecasts(tmp_path):
     assert d[tw.lo:tw.hi].mean() == pytest.approx(1.0)
 
 
-def test_concat_grid2_order_and_idempotent():
-    # 2 configurations x (1 baseline + 1 .venv model), plus T5 and Moirai from separate files
+def test_read_grid2_gives_the_order_of_the_old_grid2_csv(tmp_path):
+    """results/grid/grid2/ (baselines.csv + one CSV per model) read back configuration by configuration:
+    inside each one the baselines, then the models in the registry order (as concat-grid2 wrote grid2.csv)."""
     import pandas as pd
-    from echo.grid import concat_grid2
+    from echo.grid import read_grid2
 
     def rows(models, cfgs=((24, 0.5), (48, 1.0))):
         return pd.DataFrame([dict(model=m, period=P, kind="burst", L=int(P * f), len_frac=f, offset=0,
                                   amp=5, k=1, series=s, echo=float(len(m) + s))
                              for P, f in cfgs for m in models for s in range(2)])
-    venv = rows(["seasonal_naive", "tirex"])
-    extra = {"chronos_t5_small": rows(["seasonal_naive", "chronos_t5_small"]),
-             "moirai_2_small": rows(["seasonal_naive", "moirai_2_small"])}
-    out = concat_grid2(venv, extra)
+    rows(["seasonal_naive"]).to_csv(tmp_path / "baselines.csv", index=False)
+    for m in ("moirai_2_small", "tirex", "chronos_t5_small"):
+        rows([m]).to_csv(tmp_path / f"{m}.csv", index=False)
+    out = read_grid2(str(tmp_path))
     assert len(out) == 16
-    # inside each configuration: .venv models first, then T5, then Moirai
     assert list(out["model"].iloc[:8:2]) == ["seasonal_naive", "tirex", "chronos_t5_small", "moirai_2_small"]
     assert list(out["period"].iloc[[0, 7, 8]]) == [24, 24, 48]
-    assert concat_grid2(out, extra).equals(out)          # running it again changes nothing
-    assert concat_grid2(out.iloc[::-1].reset_index(drop=True), extra)["model"].value_counts().eq(4).all()
+    assert list(out["series"].iloc[:2]) == [0, 1]
 
 
 def test_t5_samples_test_with_a_fake_sampler(tmp_path):

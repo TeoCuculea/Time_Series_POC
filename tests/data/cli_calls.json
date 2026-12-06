@@ -334,7 +334,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/grid/grid2.csv"
+     "results/grid/grid2/m.csv"
     ],
     {
      "index": false
@@ -364,7 +364,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 1,
@@ -374,7 +374,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 2,
@@ -384,7 +384,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 1,
@@ -394,7 +394,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 2,
@@ -404,7 +404,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 1,
@@ -414,7 +414,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 2,
@@ -424,7 +424,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 1,
@@ -434,7 +434,7 @@
    [
     "cli.plot_by_length",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {
      "k": 2,
@@ -516,7 +516,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/persistence/persist_series.csv"
+     "results/persistence/persist_series/m.csv"
     ],
     {
      "index": false
@@ -525,23 +525,86 @@
    [
     "DataFrame.to_csv",
     [
-     "results/persistence/persist_curves.csv"
+     "results/persistence/persist_curves/m.csv"
     ],
     {
      "index": false
     }
    ],
    [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/tirex.csv"
+    ],
+    {}
+   ],
+   [
     "cli.plot_persistence",
     [
-     [
-      {
-       "model": "m"
-      }
-     ]
+     "<DataFrame>"
     ],
     {
      "out": "figures/persistence/persist_dh.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_t5.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/moirai_2_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_moirai.png"
     }
    ]
   ]
@@ -585,7 +648,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/persistence/persist_series_moirai.csv"
+     "results/persistence/persist_series/m.csv"
     ],
     {
      "index": false
@@ -594,20 +657,83 @@
    [
     "DataFrame.to_csv",
     [
-     "results/persistence/persist_curves_moirai.csv"
+     "results/persistence/persist_curves/m.csv"
     ],
     {
      "index": false
     }
    ],
    [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/tirex.csv"
+    ],
+    {}
+   ],
+   [
     "cli.plot_persistence",
     [
-     [
-      {
-       "model": "m"
-      }
-     ]
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_t5.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/moirai_2_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
     ],
     {
      "out": "figures/persistence/persist_dh_moirai.png"
@@ -664,11 +790,46 @@
    [
     "DataFrame.to_csv",
     [
-     "results/h3/h3.csv"
+     "results/h3/h3/m.csv"
     ],
     {
      "index": false
     }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
+    ],
+    {}
    ],
    [
     "cli.h3_summary",
@@ -689,21 +850,95 @@
    [
     "pd.read_csv",
     [
-     "results/h3/h3.csv"
+     "results/h3/h3/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary_t5.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/moirai_2_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_small.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_moirai.csv"
+     "results/h3/h3/chronos_bolt_base.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_t5.csv"
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/moirai_2_small.csv"
     ],
     {}
    ],
@@ -765,7 +1000,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/h3/mask_cost.csv"
+     "results/h3/mask_cost/m.csv"
     ],
     {
      "index": false
@@ -892,9 +1127,9 @@
   ],
   "calls": [
    [
-    "pd.read_csv",
+    "cli.read_grid2",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {}
    ],
@@ -972,11 +1207,46 @@
    [
     "DataFrame.to_csv",
     [
-     "results/plausibility/plausibility.csv"
+     "results/plausibility/plausibility/m.csv"
     ],
     {
      "index": false
     }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/tirex.csv"
+    ],
+    {}
    ],
    [
     "cli.plausibility_summary",
@@ -1001,6 +1271,38 @@
     ],
     {
      "index": false
+    }
+   ],
+   [
+    "cli.upward_rows",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.position_r2",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plaus_position_r2.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_dose_abs",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/plausibility/plaus_dose_abs.png"
     }
    ],
    [
@@ -1199,7 +1501,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/m.csv"
     ],
     {
      "index": false
@@ -1208,14 +1510,56 @@
    [
     "pd.read_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h4/h4_moirai.csv"
+     "results/h4/h4/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/moirai_2_small.csv"
     ],
     {}
    ],
@@ -1333,7 +1677,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/m.csv"
     ],
     {
      "index": false
@@ -1342,14 +1686,56 @@
    [
     "pd.read_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h4/h4_moirai.csv"
+     "results/h4/h4/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/moirai_2_small.csv"
     ],
     {}
    ],
@@ -1433,13 +1819,13 @@
     ],
     {
      "n_series": 100,
-     "baselines": false
+     "baselines": true
     }
    ],
    [
     "DataFrame.to_csv",
     [
-     "results/h4/h4_moirai.csv"
+     "results/h4/h4/m.csv"
     ],
     {
      "index": false
@@ -1448,14 +1834,56 @@
    [
     "pd.read_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h4/h4_moirai.csv"
+     "results/h4/h4/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/moirai_2_small.csv"
     ],
     {}
    ],
@@ -1575,11 +2003,46 @@
    [
     "DataFrame.to_csv",
     [
-     "results/h4/explore_h4_interp.csv"
+     "results/h4/explore_h4_interp/m.csv"
     ],
     {
      "index": false
     }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/explore_h4_interp/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/explore_h4_interp/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/explore_h4_interp/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/explore_h4_interp/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/explore_h4_interp/chronos_t5_small.csv"
+    ],
+    {}
    ],
    [
     "cli.explore_interp_summary",
@@ -1703,7 +2166,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/m.csv"
     ],
     {
      "index": false
@@ -1712,14 +2175,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -1964,7 +2469,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/m.csv"
     ],
     {
      "index": false
@@ -1973,14 +2478,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -2181,6 +2728,11 @@
     "real.real_A_rows",
     [
      {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
       "moirai_2_small": "<model moirai_2_small>"
      },
      "<DataFrame>",
@@ -2192,7 +2744,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/m.csv"
     ],
     {
      "index": false
@@ -2201,14 +2753,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -2311,63 +2905,15 @@
    ]
   ]
  },
- "concat-grid2": {
-  "argv": [
-   "--concat-grid2"
-  ],
-  "calls": [
-   [
-    "pd.read_csv",
-    [
-     "results/grid/grid2.csv"
-    ],
-    {}
-   ],
-   [
-    "pd.read_csv",
-    [
-     "results/grid/grid2_t5.csv"
-    ],
-    {}
-   ],
-   [
-    "pd.read_csv",
-    [
-     "results/grid/grid2_moirai.csv"
-    ],
-    {}
-   ],
-   [
-    "cli.concat_grid2",
-    [
-     "<DataFrame>",
-     {
-      "chronos_t5_small": "<DataFrame>",
-      "moirai_2_small": "<DataFrame>"
-     }
-    ],
-    {}
-   ],
-   [
-    "DataFrame.to_csv",
-    [
-     "results/grid/grid2.csv"
-    ],
-    {
-     "index": false
-    }
-   ]
-  ]
- },
  "parrotcorr": {
   "argv": [
    "--parrotcorr"
   ],
   "calls": [
    [
-    "pd.read_csv",
+    "cli.read_grid2",
     [
-     "results/grid/grid2.csv"
+     null
     ],
     {}
    ],
@@ -2490,7 +3036,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/m.csv"
     ],
     {
      "index": false
@@ -2499,14 +3045,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_B_moirai.csv"
+     "results/real/real_B/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/moirai_2_small.csv"
     ],
     {}
    ],
@@ -2591,14 +3179,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -2833,7 +3463,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/m.csv"
     ],
     {
      "index": false
@@ -2842,14 +3472,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_B_moirai.csv"
+     "results/real/real_B/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/moirai_2_small.csv"
     ],
     {}
    ],
@@ -2934,14 +3606,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3133,6 +3847,11 @@
     "real.real_B_rows",
     [
      {
+      "seasonal_naive": "<fn>",
+      "seasonal_mean": "<fn>",
+      "seasonal_median": "<fn>",
+      "context_parrot": "<fn>",
+      "parrot_fullP": "<fn>",
       "moirai_2_small": "<model moirai_2_small>"
      },
      "<DataFrame>",
@@ -3143,7 +3862,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/real/real_B_moirai.csv"
+     "results/real/real_B/m.csv"
     ],
     {
      "index": false
@@ -3152,14 +3871,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_B_moirai.csv"
+     "results/real/real_B/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3244,14 +4005,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3355,7 +4158,35 @@
    [
     "pd.read_csv",
     [
-     "results/h3/h3.csv"
+     "results/h3/h3/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
     ],
     {}
    ],
@@ -3378,7 +4209,81 @@
    [
     "pd.read_csv",
     [
-     "results/plausibility/plausibility.csv"
+     "results/h3/h3/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary_t5.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/moirai_2_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/tirex.csv"
     ],
     {}
    ],
@@ -3440,9 +4345,47 @@
     }
    ],
    [
+    "cli.plot_plausibility",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out_pos": "figures/plausibility/plaus_positions.png",
+     "out_dose": "figures/plausibility/plaus_dose.png"
+    }
+   ],
+   [
     "pd.read_csv",
     [
-     "results/persistence/persist_curves.csv"
+     "results/persistence/persist_curves/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/tirex.csv"
     ],
     {}
    ],
@@ -3458,23 +4401,7 @@
    [
     "pd.read_csv",
     [
-     "results/persistence/persist_curves_moirai.csv"
-    ],
-    {}
-   ],
-   [
-    "cli.plot_persistence",
-    [
-     "<DataFrame>"
-    ],
-    {
-     "out": "figures/persistence/persist_dh_moirai.png"
-    }
-   ],
-   [
-    "pd.read_csv",
-    [
-     "results/persistence/persist_curves_t5.csv"
+     "results/persistence/persist_curves/chronos_t5_small.csv"
     ],
     {}
    ],
@@ -3490,38 +4417,65 @@
    [
     "pd.read_csv",
     [
-     "results/plausibility/plausibility.csv"
+     "results/persistence/persist_curves/moirai_2_small.csv"
     ],
     {}
    ],
    [
-    "cli.plot_plausibility",
+    "cli.plot_persistence",
     [
      "<DataFrame>"
     ],
     {
-     "out_pos": "figures/plausibility/plaus_positions.png",
-     "out_dose": "figures/plausibility/plaus_dose.png"
+     "out": "figures/persistence/persist_dh_moirai.png"
     }
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3.csv"
+     "results/h3/h3/chronos_bolt_small.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_moirai.csv"
+     "results/h3/h3/chronos_bolt_base.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_t5.csv"
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3549,14 +4503,56 @@
    [
     "pd.read_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h4/h4_moirai.csv"
+     "results/h4/h4/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3618,14 +4614,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3729,14 +4767,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_B_moirai.csv"
+     "results/real/real_B/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3821,14 +4901,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3934,7 +5056,81 @@
    [
     "pd.read_csv",
     [
-     "results/h3/h3_moirai.csv"
+     "results/h3/h3/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary_t5.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/moirai_2_small.csv"
     ],
     {}
    ],
@@ -3957,7 +5153,137 @@
    [
     "pd.read_csv",
     [
-     "results/persistence/persist_curves.csv"
+     "results/plausibility/plausibility/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plausibility_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plausibility_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plausibility_excluded.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.upward_rows",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.position_r2",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plaus_position_r2.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_dose_abs",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/plausibility/plaus_dose_abs.png"
+    }
+   ],
+   [
+    "cli.plot_plausibility",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out_pos": "figures/plausibility/plaus_positions.png",
+     "out_dose": "figures/plausibility/plaus_dose.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/tirex.csv"
     ],
     {}
    ],
@@ -3973,23 +5299,7 @@
    [
     "pd.read_csv",
     [
-     "results/persistence/persist_curves_moirai.csv"
-    ],
-    {}
-   ],
-   [
-    "cli.plot_persistence",
-    [
-     "<DataFrame>"
-    ],
-    {
-     "out": "figures/persistence/persist_dh_moirai.png"
-    }
-   ],
-   [
-    "pd.read_csv",
-    [
-     "results/persistence/persist_curves_t5.csv"
+     "results/persistence/persist_curves/chronos_t5_small.csv"
     ],
     {}
    ],
@@ -4005,21 +5315,65 @@
    [
     "pd.read_csv",
     [
-     "results/h3/h3.csv"
+     "results/persistence/persist_curves/moirai_2_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_moirai.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_small.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_moirai.csv"
+     "results/h3/h3/chronos_bolt_base.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_t5.csv"
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4047,14 +5401,56 @@
    [
     "pd.read_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h4/h4_moirai.csv"
+     "results/h4/h4/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4116,14 +5512,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4227,14 +5665,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_B_moirai.csv"
+     "results/real/real_B/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4319,14 +5799,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4432,7 +5954,58 @@
    [
     "pd.read_csv",
     [
-     "results/h3/h3_t5.csv"
+     "results/h3/h3/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_t5_small.csv"
     ],
     {}
    ],
@@ -4455,7 +6028,160 @@
    [
     "pd.read_csv",
     [
-     "results/persistence/persist_curves.csv"
+     "results/h3/h3/moirai_2_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.h3_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/h3/h3_summary_moirai.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/plausibility/plausibility/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plausibility_summary",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plausibility_summary.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plausibility_excluded.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.upward_rows",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "cli.position_r2",
+    [
+     "<DataFrame>"
+    ],
+    {}
+   ],
+   [
+    "DataFrame.to_csv",
+    [
+     "results/plausibility/plaus_position_r2.csv"
+    ],
+    {
+     "index": false
+    }
+   ],
+   [
+    "cli.plot_dose_abs",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/plausibility/plaus_dose_abs.png"
+    }
+   ],
+   [
+    "cli.plot_plausibility",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out_pos": "figures/plausibility/plaus_positions.png",
+     "out_dose": "figures/plausibility/plaus_dose.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/persistence/persist_curves/tirex.csv"
     ],
     {}
    ],
@@ -4471,23 +6197,7 @@
    [
     "pd.read_csv",
     [
-     "results/persistence/persist_curves_moirai.csv"
-    ],
-    {}
-   ],
-   [
-    "cli.plot_persistence",
-    [
-     "<DataFrame>"
-    ],
-    {
-     "out": "figures/persistence/persist_dh_moirai.png"
-    }
-   ],
-   [
-    "pd.read_csv",
-    [
-     "results/persistence/persist_curves_t5.csv"
+     "results/persistence/persist_curves/chronos_t5_small.csv"
     ],
     {}
    ],
@@ -4503,21 +6213,65 @@
    [
     "pd.read_csv",
     [
-     "results/h3/h3.csv"
+     "results/persistence/persist_curves/moirai_2_small.csv"
+    ],
+    {}
+   ],
+   [
+    "cli.plot_persistence",
+    [
+     "<DataFrame>"
+    ],
+    {
+     "out": "figures/persistence/persist_dh_moirai.png"
+    }
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_bolt_small.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_moirai.csv"
+     "results/h3/h3/chronos_bolt_base.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h3/h3_t5.csv"
+     "results/h3/h3/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h3/h3/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4545,14 +6299,56 @@
    [
     "pd.read_csv",
     [
-     "results/h4/h4.csv"
+     "results/h4/h4/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/h4/h4_moirai.csv"
+     "results/h4/h4/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/h4/h4/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4614,14 +6410,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4725,14 +6563,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_B.csv"
+     "results/real/real_B/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_B_moirai.csv"
+     "results/real/real_B/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_B/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4817,14 +6697,56 @@
    [
     "pd.read_csv",
     [
-     "results/real/real_A.csv"
+     "results/real/real_A/baselines.csv"
     ],
     {}
    ],
    [
     "pd.read_csv",
     [
-     "results/real/real_A_moirai.csv"
+     "results/real/real_A/chronos_bolt_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_bolt_base.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_2.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/timesfm_2p5.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/tirex.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/chronos_t5_small.csv"
+    ],
+    {}
+   ],
+   [
+    "pd.read_csv",
+    [
+     "results/real/real_A/moirai_2_small.csv"
     ],
     {}
    ],
@@ -4983,7 +6905,7 @@
    [
     "DataFrame.to_csv",
     [
-     "results/grid/grid2_moirai.csv"
+     "results/grid/grid2/m.csv"
     ],
     {
      "index": false

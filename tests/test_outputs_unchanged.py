@@ -5,15 +5,16 @@ index into a tmp folder, runs the commands there and compares every CSV with the
 (line endings normalized: git stores LF, pandas writes CRLF on Windows). The results/ of the
 repo are never touched. No CSV holds a run date, so no column is left out of the comparison.
 
-  - test_cpu_rebuild_identical: --concat-grid2, --main2, --exceed, --parrotcorr and
-    --summaries (no suffix, _moirai, _t5) -> every CSV of results/ equal to git;
+  - test_cpu_rebuild_identical: main2, exceed, parrotcorr and summaries (every group of models)
+    -> every CSV of results/ equal to git;
   - test_docx_figures_identical: the 7 versioned docx figures (6 embedded, 1 cited) redrawn by that rebuild equal git;
-  - test_*_gate_baselines: --h4, --realA, --realB with the baselines only (the gates on CPU)
-    -> the baseline rows of h4.csv / real_A.csv / real_B.csv equal the same rows in git, the
-    pilot windows equal, every gate check passes;
-  - test_grid2_baselines: --grid2 without a TSFM -> the baseline rows of grid2.csv equal git;
-  - test_fake_model_full_paths: a deterministic NaN-aware fake model through --h4 and --realB
-    with the full write paths (its own file, seen by the gate and the summary).
+  - test_*_gate_baselines: h4, real-a, real-b with the baselines only (the gates on CPU)
+    -> the run does not stop (write_results stops if the new baseline rows differ from baselines.csv),
+    baselines.csv equal to git, the pilot windows equal, every gate check passes;
+  - test_grid2_baselines: grid2 without a TSFM -> the same check on results/grid/grid2/baselines.csv;
+  - test_fake_model_full_paths: a deterministic NaN-aware fake model (registered in the registry for
+    the test) through h4 and real-b with the full write paths (its own file, seen by the gate and the
+    summary).
 
 --realA / --realB need the SMARD CSVs (data/real/, not in git): those tests are skipped
 without them, and the pilot reports are then not rebuilt by --summaries."""
@@ -83,26 +84,13 @@ def text(path):
         return f.read().replace("\r\n", "\n")
 
 
-BASE = {"seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP"}
-
-
-def lines_of(csv_text, models):
-    """Header + the rows whose 'model' column is in models, in file order (text, unparsed)."""
-    lines = csv_text.rstrip("\n").split("\n")
-    col = lines[0].split(",").index("model")
-    return [lines[0]] + [ln for ln in lines[1:] if ln.split(",")[col] in models]
-
-
 @pytest.fixture(scope="module")
 def rebuilt(tmp_path_factory):
-    """A tmp copy after the CPU rebuild: --concat-grid2, --main2, --exceed, --parrotcorr,
-    --summaries (no suffix, _moirai, _t5)."""
+    """A tmp copy after the CPU rebuild: main2, exceed, parrotcorr, summaries."""
     copy = make_copy(tmp_path_factory.mktemp("rebuilt"))
-    run(copy, "--concat-grid2")
-    par = subprocess.Popen([sys.executable, "echo_poc.py", "--parrotcorr"], cwd=copy, env=ENV,
+    par = subprocess.Popen([sys.executable, "echo_poc.py", "parrotcorr"], cwd=copy, env=ENV,
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)   # 80 s: alongside the rest
-    for args in (["--main2"], ["--exceed"], ["--summaries"], ["--summaries", "--suffix", "_moirai"],
-                 ["--summaries", "--suffix", "_t5"]):
+    for args in (["main2"], ["exceed"], ["summaries"]):
         run(copy, *args)
     assert par.wait() == 0, par.stderr.read().decode("utf-8", "replace")
     return copy
@@ -129,9 +117,8 @@ def test_docx_figures_identical(rebuilt):
 
 
 def test_h4_gate_baselines(copy, ref):
-    out = run(copy, "--h4")
-    base = {"seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP"}
-    assert lines_of(text(copy / "results/h4/h4.csv"), base) == lines_of(ref["results/h4/h4.csv"], base)
+    out = run(copy, "h4")
+    assert text(copy / "results/h4/h4/baselines.csv") == ref["results/h4/h4/baselines.csv"]
     gate = pd.read_csv(copy / "results/h4/h4_gate.csv")
     assert gate.ok.all(), out
     # every check of this gate is also in the git gate, with the same detail
@@ -141,25 +128,23 @@ def test_h4_gate_baselines(copy, ref):
 
 @pytest.mark.skipif(not HAS_REAL, reason=NO_REAL)
 def test_realA_gate_baselines(copy, ref):
-    out = run(copy, "--realA")
-    base = {"seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP"}
+    out = run(copy, "real-a")
     assert text(copy / "results/real/real_windows.csv") == ref["results/real/real_windows.csv"]
-    assert lines_of(text(copy / "results/real/real_A.csv"), base) == lines_of(ref["results/real/real_A.csv"], base)
+    assert text(copy / "results/real/real_A/baselines.csv") == ref["results/real/real_A/baselines.csv"]
     assert pd.read_csv(copy / "results/real/real_A_gate.csv").ok.all(), out
 
 
 @pytest.mark.skipif(not HAS_REAL, reason=NO_REAL)
 def test_realB_gate_baselines(copy, ref):
-    out = run(copy, "--realB")
-    base = {"seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP"}
-    assert lines_of(text(copy / "results/real/real_B.csv"), base) == lines_of(ref["results/real/real_B.csv"], base)
+    out = run(copy, "real-b")
+    assert text(copy / "results/real/real_B/baselines.csv") == ref["results/real/real_B/baselines.csv"]
     assert pd.read_csv(copy / "results/real/real_B_gate.csv").ok.all(), out
 
 
 def test_grid2_baselines(copy, ref):
-    """--grid2 on CPU (baselines only, 100 series): their rows of grid2.csv, text for text."""
-    run(copy, "--grid2", "--n", "100")
-    assert lines_of(text(copy / "results/grid/grid2.csv"), BASE) == lines_of(ref["results/grid/grid2.csv"], BASE)
+    """grid2 on CPU (baselines only, 100 series): the run does not stop, baselines.csv equal to git."""
+    run(copy, "grid2", "--n", "100")
+    assert text(copy / "results/grid/grid2/baselines.csv") == ref["results/grid/grid2/baselines.csv"]
 
 
 def fake_nan_model(batch_ctx, h):
@@ -172,25 +157,27 @@ def fake_nan_model(batch_ctx, h):
     return np.array(out)                                       # (batch, h, 3)
 
 
-def test_fake_model_full_paths(copy, monkeypatch):
-    """--h4 and --realB with a fake TSFM: its own file, then the gate / summary see it."""
+def test_fake_model_full_paths(copy, monkeypatch, register_model):
+    """h4 and real-b with a fake TSFM (registered for the test): its own file, then the gate / summary see it.
+    100 series: the baselines of the run then equal baselines.csv (otherwise write_results stops)."""
     import echo.cli as cli
+    register_model("fake_nan", key="fake", loader=lambda: fake_nan_model)
     monkeypatch.setattr(cli, "TSFM_MODELS", {**cli.TSFM_MODELS, "fake": ("fake_nan", lambda: fake_nan_model)})
     monkeypatch.setenv("MPLBACKEND", "Agg")
     monkeypatch.setenv("ECHO_RAW_ONLY", "0")
     monkeypatch.chdir(copy)
     with pytest.raises(SystemExit):
-        cli.main(["--h4", "--tsfm", "fake", "--suffix", "_fake", "--n", "10"])
-    rows = pd.read_csv("results/h4/h4_fake.csv")
-    assert set(rows.model) == {"fake_nan"} and rows.series.nunique() == 10
+        cli.main(["h4", "--tsfm", "fake"])
+    rows = pd.read_csv("results/h4/h4/fake_nan.csv")
+    assert set(rows.model) == {"fake_nan"} and rows.series.nunique() == 100
     assert not rows.echo.isna().any()
     assert "fake_nan" in set(pd.read_csv("results/h4/h4_summary.csv").model)
     assert pd.read_csv("results/h4/h4_gate.csv").ok.all()
     if not HAS_REAL:
         pytest.skip(f"--realB part: {NO_REAL}")
     with pytest.raises(SystemExit):
-        cli.main(["--realB", "--tsfm", "fake", "--suffix", "_fake"])
-    rows = pd.read_csv("results/real/real_B_fake.csv")
+        cli.main(["real-b", "--tsfm", "fake"])
+    rows = pd.read_csv("results/real/real_B/fake_nan.csv")
     assert set(rows.model) == {"fake_nan"} and not rows.echo.isna().any()
     assert "fake_nan" in set(pd.read_csv("results/real/real_B_summary.csv").model)
     assert "fake_nan" in set(pd.read_csv("results/real/real_B_explore.csv").model)

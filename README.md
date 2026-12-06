@@ -41,10 +41,10 @@ python echo_poc.py real-b --tsfm small,base,c2,timesfm,tirex,t5
 Moirai runs from `.venv-moirai` and writes only its raw CSV (summaries are written only from `.venv`):
 
 ```
-.venv-moirai\Scripts\python.exe echo_poc.py h4 --tsfm moirai --suffix _moirai
-.venv-moirai\Scripts\python.exe echo_poc.py real-a --tsfm moirai --suffix _moirai
-.venv-moirai\Scripts\python.exe echo_poc.py real-b --tsfm moirai --suffix _moirai
-.venv-moirai\Scripts\python.exe echo_poc.py grid2 --tsfm moirai --out results/grid/grid2_moirai.csv
+.venv-moirai\Scripts\python.exe echo_poc.py h4 --tsfm moirai
+.venv-moirai\Scripts\python.exe echo_poc.py real-a --tsfm moirai
+.venv-moirai\Scripts\python.exe echo_poc.py real-b --tsfm moirai
+.venv-moirai\Scripts\python.exe echo_poc.py grid2 --tsfm moirai
 python echo_poc.py summaries
 ```
 
@@ -73,11 +73,13 @@ echo/                  the code
   masking.py           H3 (masking), the cost of a false alarm
   plausibility.py      anomaly within / beyond the series' range
   real.py              real-data pilot (SMARD): windows, experiments A and B, gates, verdicts
-  paths.py             where results and figures live (RESULT_DIRS, FIG_DIRS, res_path, fig_path)
+  paths.py             where results and figures live (RESULT_DIRS, FIG_DIRS, res_path, fig_path;
+                       MODEL_DIRS, read_results, write_results: one CSV per model)
   plots/               all figures, one module per experiment (common.py: save_fig with fixed metadata,
                        same data -> same bytes; colours; model styles)
   cli.py               subcommands, old-flag aliases, rebuild
-results/<folder>/      per-series CSVs and summaries: grid, persistence, plausibility, h3, h4, explain, real
+results/<folder>/      summaries + per-experiment folders with one CSV per model (+ baselines.csv):
+                       grid, persistence, plausibility, h3, h4, explain, real
 figures/<folder>/      the same folders + examples; versioned: the 7 docx figures and examples/one_*.png
 scripts/               make_doc.py (the docx), check_doc_numbers.py (docx numbers vs. CSVs), fetch_smard.py
 docs/                  the docx (Romanian), design documents, COMMANDS.md, MODELS.md, LOG.md
@@ -85,7 +87,8 @@ tests/                 unit tests (no GPU), CLI equivalence, docx checks, slow b
 data/real/             SMARD downloads (local only; data/real/README.md: source and licence)
 ```
 
-The folder of a results file comes from its name (`RESULT_FILES` in `echo/paths.py`). Grid v1 was removed in the
+The folder of a results file comes from its name (`RESULT_FILES` in `echo/paths.py`); the per-series rows are
+one CSV per model, e.g. `results/h4/h4/tirex.csv` (`docs/COMMANDS.md`, "Results: one CSV per model"). Grid v1 was removed in the
 cleanup and is at the git tag `pre-cleanup` (`docs/LOG.md`).
 
 ## Tests

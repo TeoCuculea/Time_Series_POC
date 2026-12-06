@@ -2,7 +2,6 @@
 
 import numpy as np
 
-from .paths import res_path
 from .data import AnomalyConfig, inject, layout, make_series, make_twins, proportional_configs
 from .metrics import echo_ratio, exceedance, split_q, width_change
 from .models import Forecaster
@@ -90,7 +89,7 @@ def summarize(rows):
 
 
 def add_exceedance(df, n_periods_ctx=8):
-    """Add exceed_frac and exceed_max to every row of grid2.csv.
+    """Add exceed_frac and exceed_max to every grid2 row (read_grid2).
 
     Runs no model: the series are rebuilt exactly from the seed (make_series
     and inject are deterministic). Exceedance does not depend on the model,
@@ -113,7 +112,7 @@ def add_exceedance(df, n_periods_ctx=8):
 
 def parrot_agreement(df, parrots=("context_parrot", "parrot_fullP"), len_fracs=(0.5, 1.0), amp=5, k=1,
                      n_boot=5000):
-    """Does a TSFM copy on the same series as context parroting? (grid2.csv, burst, CPU only)
+    """Does a TSFM copy on the same series as context parroting? (grid2 rows, burst, CPU only)
 
     Per TSFM × parroting variant × P × length: Spearman ρ between the two echoes, series by
     series, with a paired bootstrap 95% CI (seed = group_seed of the group); n_high = series
@@ -145,33 +144,21 @@ def parrot_agreement(df, parrots=("context_parrot", "parrot_fullP"), len_fracs=(
                                  base_parrot_high=(y > 0.5).mean()))
     return pd.DataFrame(rows)
 
-# Models of grid2.csv run outside .venv, each in its own file: file -> model (2 models:
-# chronos_t5_small, moirai_2_small; Moirai only runs in .venv-moirai)
-GRID2_EXTRA = {res_path("grid2_t5.csv"): "chronos_t5_small",
-               res_path("grid2_moirai.csv"): "moirai_2_small"}
 GRID2_CFG = ["period", "kind", "L", "len_frac", "offset", "amp", "k"]   # columns of one configuration
 
 
-def concat_grid2(base, extra=None):
-    """grid2.csv with the models of GRID2_EXTRA added (idempotent).
-
-    base: grid2.csv as a DataFrame; its rows for the GRID2_EXTRA models are dropped first,
-    so calling it again on the result gives the same table. extra: {model: DataFrame}
-    (default: read the GRID2_EXTRA files); only that model's rows are taken from each file.
-    Row order: configurations in their order in base; inside one, the base models, then the
-    extra models in GRID2_EXTRA order (series order kept)."""
-    import pandas as pd
-    if extra is None:
-        extra = {m: pd.read_csv(f) for f, m in GRID2_EXTRA.items()}
-    keep = base[~base["model"].isin(extra)]
-    parts = [keep] + [df[df["model"] == m][base.columns] for m, df in extra.items()]
-    out = pd.concat(parts, ignore_index=True)
-    # configuration index = order of first appearance in base; stable sort keeps the rest
-    cfg = keep[GRID2_CFG].drop_duplicates().reset_index(drop=True)
+def read_grid2(src=None, models=None):
+    """The grid2 rows (results/grid/grid2/: baselines.csv + one CSV per model; or src = another folder or
+    one CSV), in the order of the old grid2.csv: configurations in their order of first appearance, inside
+    one the baselines, then the models in the order of the registry (series order kept).
+    models: only these model names."""
+    from .paths import read_results
+    df = read_results(src or "grid2", models)
+    if df is None:
+        raise FileNotFoundError(f"no grid2 results in {src or 'results/grid/grid2/'}")
+    cfg = df[GRID2_CFG].drop_duplicates().reset_index(drop=True)
     cfg["_cfg"] = range(len(cfg))
-    out = out.merge(cfg, on=GRID2_CFG, how="left", validate="many_to_one")
-    if out["_cfg"].isna().any():
-        raise ValueError("concat_grid2: extra rows with a configuration not in base")
+    out = df.merge(cfg, on=GRID2_CFG, how="left", validate="many_to_one")
     return out.sort_values("_cfg", kind="stable").drop(columns="_cfg").reset_index(drop=True)
 
 
@@ -180,7 +167,7 @@ def seed_runs(forecast, name, seeds=(0, 1, 2), periods=(24, 48), fracs=(0.5, 1.0
 
     forecast(batch, h, seed=s): the model; same series and anomalies as --grid2, only
     burst lengths `fracs` (2: P/2, P), one amplitude and one k. Seed 0 is the seed of
-    grid2.csv. Rows: seed, model, period, len_frac, series, echo."""
+    the grid2 rows. Rows: seed, model, period, len_frac, series, echo."""
     rows = []
     for s in seeds:
         f = lambda batch, h, s=s: forecast(batch, h, seed=s)

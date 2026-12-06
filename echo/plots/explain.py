@@ -5,28 +5,27 @@ import numpy as np
 from ..data import layout, make_series, make_twins, proportional_configs
 from ..metrics import echo_ratio
 from ..models import Forecaster
-from ..paths import fig_path, res_path
+from ..paths import fig_path, read_results
 from .common import C_ANOM, C_CLEAN, C_INK, C_MUTED, TSFM_STYLE, _f2, _style, save_fig
 
 
-def typical_seed(csv=res_path("grid2.csv"), model="chronos_bolt_small", period=24, len_frac=0.5,
+def typical_seed(csv=None, model="chronos_bolt_small", period=24, len_frac=0.5,
                  amp=5, k=1):
-    """The series whose echo is closest to the model's mean (burst, len_frac·P, amp σ, k)."""
-    import pandas as pd
-    g = pd.read_csv(csv)
+    """The series whose echo is closest to the model's mean (burst, len_frac·P, amp σ, k);
+    csv: the grid2 rows (None: results/grid/grid2/, or a folder / one CSV)."""
+    g = read_results(csv or "grid2", [model])
     g = g[(g["model"] == model) & (g["period"] == period) & (g["kind"] == "burst")
           & (g["len_frac"] == len_frac) & (g["amp"] == amp) & (g["k"] == k)]
     return int(g.loc[(g["echo"] - g["echo"].mean()).abs().idxmin(), "series"])
 
 
-def typical_seed_gap(period=24, models=(("chronos_bolt_small", res_path("persist_series.csv")),
-                                        ("moirai_2_small", res_path("persist_series_moirai.csv")))):
+def typical_seed_gap(period=24, models=("chronos_bolt_small", "moirai_2_small")):
     """The series for the gap figure: one series for all models, the one that minimizes
     the sum of |echo_phase − mean over the 100 series| over the 4 gaps and the models."""
     import pandas as pd
     parts = []
-    for m, csv in models:
-        p = pd.read_csv(csv)
+    for m in models:
+        p = read_results("persist_series", [m])
         parts.append(p[(p["model"] == m) & (p["test"] == "distance") & (p["period"] == period)])
     p = pd.concat(parts)
     dev = (p["echo_phase"] - p.groupby(["model", "gap"])["echo_phase"].transform("mean")).abs()
@@ -116,13 +115,12 @@ def _explain_legend(fig, extra=()):
                loc="lower center", ncol=4, frameon=False, fontsize=9)
 
 
-def _mean_echo(csv, model, period, **where):
-    """Mean echo of the 100 series from a results CSV (None if the file / rows are missing)."""
-    import os
-    import pandas as pd
-    if not os.path.exists(csv):
+def _mean_echo(src, model, period, **where):
+    """Mean echo of the 100 series from the per-series rows of src (read_results; None if the file /
+    rows are missing)."""
+    g = read_results(src, [model])
+    if g is None:
         return None
-    g = pd.read_csv(csv)
     g = g[(g["model"] == model) & (g["period"] == period)]
     for c, v in where.items():
         g = g[g[c] == v]
@@ -133,7 +131,7 @@ def _mean_echo(csv, model, period, **where):
 def plot_explain_echo(data, seed, models=("chronos_bolt_small", "moirai_2_small", "tirex"),
                       out=fig_path("explain", "explain_echo.png")):
     """Figure 1: one series, one column per model; bottom: d(h) and the echo (its mean
-    over the phase window), compared with the mean of the 100 series in grid2.csv."""
+    over the phase window), compared with the mean of the 100 series in the grid2 rows."""
     import os
     import matplotlib
     matplotlib.use("Agg")
@@ -152,7 +150,7 @@ def plot_explain_echo(data, seed, models=("chronos_bolt_small", "moirai_2_small"
         ax, ax2 = axes[0, c], axes[1, c]
         _explain_view(ax, clean, tw, fc_c, fc_a, P, x0)
         e = echo_ratio(fc_a, fc_c, tw.lo, tw.hi, tw.inj[0])[0]
-        mean = _mean_echo(res_path("grid2.csv"), m, P, kind="burst", len_frac=0.5, amp=amp, k=1)
+        mean = _mean_echo("grid2", m, P, kind="burst", len_frac=0.5, amp=amp, k=1)
         title = TSFM_STYLE.get(m, (m,))[0] + f"\necho = {_f2(e)}"
         if mean is not None:
             title += f"  (mean of 100 series: {_f2(mean)})"
@@ -230,9 +228,8 @@ def plot_explain_gap(data, seed, models=("chronos_bolt_small", "moirai_2_small")
             _explain_view(ax, clean, tw, fc_c, fc_a, P, x0)
             d = (fc_a - fc_c) / tw.inj[0]
             e_phase, e_start = d[off:off + L].mean(), d[:L].mean()
-            sfx = "" if m == "chronos_bolt_small" else "_moirai" if m == "moirai_2_small" else None
-            mean = None if sfx is None else _mean_echo(res_path(f"persist_series{sfx}.csv"), m, P,
-                                                       test="distance", gap=gap)
+            mean = _mean_echo("persist_series", m, P,
+                               test="distance", gap=gap)
             title = (f"{TSFM_STYLE.get(m, (m,))[0]}, gap = {gap}{names[gap]}\n"
                      f"echo in the phase window {_f2(e_phase)}")
             if mean is not None:

@@ -108,6 +108,17 @@ def plausibility_test(forecasters: dict[str, Forecaster], periods=(24, 48), n_po
     return rows
 
 
+# The 5 models of the pre-registered decision rule and of the sentences of section 5.6, listed explicitly.
+# Models added later (e.g. Chronos T5 and Moirai, step 4) get summary rows of their own (each group of rows
+# has its own bootstrap seed) and change nothing for these 5 (tests/test_plausibility_models.py).
+RULE_MODELS = ("chronos_bolt_small", "chronos_bolt_base", "chronos_2", "timesfm_2p5", "tirex")
+
+
+def rule_rows(tab):
+    """The rows of a plausibility table (summary, position_r2) for the 5 models of the rule."""
+    return tab[tab["model"].isin(RULE_MODELS)]
+
+
 def plausibility_summary(df, min_amp=0.5, n_boot=2000):
     """The contrasts from the decision rule, per (model, P, position label).
 
@@ -149,8 +160,10 @@ def plausibility_summary(df, min_amp=0.5, n_boot=2000):
                 mean, lo, hi = ci(np.asarray(x, dtype=float), (m, P, lab, cname))
                 out.append(dict(model=m, period=P, label=lab, contrast=cname, n=len(x),
                                 mean=mean, ci_lo=lo, ci_hi=hi))
-    # how many series were excluded: does not depend on the model, so we take a single model
-    one = df[df["model"] == df["model"].iloc[0]].drop_duplicates(["period", "pos", "series"])
+    # how many series were excluded: does not depend on the model, so we take a single model (the first
+    # model of the rule that is present)
+    ref = next((m for m in RULE_MODELS if m in set(df["model"])), df["model"].iloc[0])
+    one = df[df["model"] == ref].drop_duplicates(["period", "pos", "series"])
     excl = (one.assign(up_excl=one["a_in"] < min_amp, dn_excl=one["d_in"] < min_amp)
                .groupby(["period", "pos"])
                .agg(level=("level", "mean"), up_excluded=("up_excl", "sum"),
@@ -162,7 +175,7 @@ AMP_BINS = (0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 10.0)
 
 
 def upward_rows(df, bins=AMP_BINS):
-    """Upward bursts of plausibility.csv with a finite echo and an amplitude inside
+    """Upward bursts of the plausibility rows with a finite echo and an amplitude inside
     the bins (bins[0], bins[-1]] (used by position_r2 and the dose figure)."""
     amp = df["amp"]
     return df[(df["direction"] > 0) & (amp > bins[0]) & (amp <= bins[-1])

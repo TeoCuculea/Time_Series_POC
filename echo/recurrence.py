@@ -2,7 +2,6 @@
 
 import numpy as np
 
-from .paths import res_path
 from .baselines import (batchify, context_parrot, context_parrot_fullP, fill_nan_seasonal,
                         seasonal_mean, seasonal_median, seasonal_naive)
 from .data import layout, make_series, make_twins_repeated, proportional_configs, repair
@@ -114,17 +113,16 @@ THEORY = {
 TOL_THEORY, TOL_MEDIAN = 0.02, 0.01
 
 
-def h4_gate(df, grid2_csv=res_path("grid2.csv"), h3_csv=(res_path("h3.csv"), res_path("h3_moirai.csv"), res_path("h3_t5.csv")),
-            tol_same=1e-6):
+def h4_gate(df, grid2=None, h3=None, tol_same=1e-6):
     """The gate from the design. Returns a list of (check, ok, detail).
 
     1. baselines within the tolerances of THEORY (0.02) and of the median rows computed
        by median_theory_mc (0.01, Amendment 1); parroting at m = 8 untreated ≥ 0.9;
     2. m = 1 untreated == grid2 (burst P/2, 5σ, k = 1), series by series, every model in both;
-    3. m = 1 nan_mask == h3 (nan_mask, amp 5, k = 1), series by series (h3_csv: one file or
-       several, e.g. h3.csv + h3_moirai.csv; missing files are skipped)."""
-    import os
-    import pandas as pd
+    3. m = 1 nan_mask == h3 (nan_mask, amp 5, k = 1), series by series.
+    grid2, h3: the per-series rows as DataFrames (None: read results/grid/grid2/ and results/h3/h3/)."""
+    from .grid import read_grid2
+    from .paths import read_results
     out = []
     mean = df.groupby(["model", "period", "remedy", "m"])["echo"].mean()
     for P in sorted(df["period"].unique()):
@@ -144,10 +142,10 @@ def h4_gate(df, grid2_csv=res_path("grid2.csv"), h3_csv=(res_path("h3.csv"), res
                 v = mean[model, P, "untreated", 8]
                 out.append((f"{model} untreated m=8 P={P}", v >= 0.9, f"{v:.3f} (theory ≥ 0.9)"))
     key = ["model", "period", "series"]
-    h3_files = [h3_csv] if isinstance(h3_csv, str) else list(h3_csv)
-    h3 = pd.concat([pd.read_csv(f) for f in h3_files if os.path.exists(f)])
+    grid2 = read_grid2() if grid2 is None else grid2
+    h3 = read_results("h3") if h3 is None else h3
     for name, ref_df, sel, how in (
-            ("grid2", pd.read_csv(grid2_csv), lambda g: g[(g.kind == "burst") & (g.len_frac == 0.5) & (g.amp == 5) & (g.k == 1)], "untreated"),
+            ("grid2", grid2, lambda g: g[(g.kind == "burst") & (g.len_frac == 0.5) & (g.amp == 5) & (g.k == 1)], "untreated"),
             ("h3", h3, lambda g: g[(g.variant == "nan_mask") & (g.amp == 5) & (g.k == 1)], "nan_mask")):
         ref = sel(ref_df)[key + ["echo"]]
         new = df[(df.m == 1) & (df.remedy == how)][key + ["echo"]]

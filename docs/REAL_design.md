@@ -400,3 +400,22 @@ named in this document are now:
 | `results/h4_summary.csv` (synthetic H4 reference) | `results/h4/h4_summary.csv` |
 | `results/summary2_ci.csv` (figure `real_vs_synth.png`) | `results/grid/summary2_ci.csv` |
 | `docs/make_doc.py` (generator of the docx) | `scripts/make_doc.py` (moved the same day, step 2) |
+
+## Note — 6 Dec 2026, one CSV per model (organization only; the text above is unchanged)
+
+The per-series results are now one CSV per model in a folder (reorganization step 3b c,
+`scripts/migrate_one_csv_per_model.py`; every row copied as text, none recomputed). The paths named
+above are now:
+
+| path in the text above (or in the notes above) | path now |
+|---|---|
+| `results/real_A.csv`, `results/real/real_A.csv` | `results/real/real_A/baselines.csv` + `results/real/real_A/<model>.csv` (one per TSFM) |
+| `results/real_A_moirai.csv`, `results/real/real_A_moirai.csv` | `results/real/real_A/moirai_2_small.csv` |
+| `results/real/real_B.csv`, `real_B_moirai.csv` | `results/real/real_B/baselines.csv` + `<model>.csv`, `results/real/real_B/moirai_2_small.csv` |
+| `results/grid2.csv`, `results/grid/grid2.csv` (synthetic classes, section 7) | `results/grid/grid2/baselines.csv` + `<model>.csv` |
+
+The reports (`real_A_gate.csv`, `real_A_summary.csv`, `real_A_verdict.csv`, `real_B_*.csv`, ...) stay in
+`results/real/` under the same names. Moirai is now run with `real-a --tsfm moirai` / `real-b --tsfm moirai`
+from .venv-moirai (`--suffix _moirai` is no longer needed: ignored, with a message); the reports read all
+files of `results/real/real_A/` (or `real_B/`) in a fixed order (baselines, then the models in the order of
+the registry). Gates, summaries and verdicts are identical byte for byte to those before the change.

@@ -1,7 +1,7 @@
 """Generate docs/POC_ecoul_anomaliilor.docx (Romanian POC status document).
 
 Read from results/<folder>/*.csv when the document is generated: the H1 table (summary2_ci.csv),
-the H3 table (h3_summary*.csv), the false-alarm cost paragraph (mask_cost*.csv), the
+the H3 table (h3_summary*.csv), the false-alarm cost paragraph (results/h3/mask_cost/), the
 H4 tables (h4_summary.csv, explore_h4_interp_summary.csv) and the whole real-data pilot:
 section 5.8 (results/real/real_A_*.csv + summary2_ci.csv; figure figures/real/real_vs_synth.png)
 and 5.9 (results/real/real_B_*.csv; figure figures/real/real_B.png). The other numbers in the text
@@ -26,7 +26,7 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
 sys.path.insert(0, ROOT)
 from echo.models import LABEL, MODELS, NAN_RULE, SHORT  # noqa: E402  (the model registry)
-from echo.paths import RESULT_DIRS, res_path  # noqa: E402  (results folders: echo/paths.py)
+from echo.paths import MODEL_DIRS, RESULT_DIRS, read_results, res_path  # noqa: E402  (results folders: echo/paths.py)
 _ap = argparse.ArgumentParser(description="Generate the POC document.")
 _ap.add_argument("out", nargs="?", default=os.path.join(ROOT, "docs", "POC_ecoul_anomaliilor.docx"))
 _ap.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today(),
@@ -151,8 +151,11 @@ def f2(v):
 
 
 def read_csvs(*names):
-    """results/<folder>/<name>.csv (folder from echo/paths.py) for the names that exist, concatenated."""
+    """results/<folder>/<name>.csv (folder from echo/paths.py) for the names that exist, concatenated;
+    a name of MODEL_DIRS (e.g. mask_cost) = all its per-model CSVs (read_results)."""
     import pandas as pd
+    if len(names) == 1 and names[0] in MODEL_DIRS:
+        return read_results(names[0], root=ROOT)
     files = [f"{ROOT}/{res_path(n + '.csv')}" for n in names]
     return pd.concat([pd.read_csv(f) for f in files if os.path.exists(f)], ignore_index=True)
 
@@ -183,9 +186,9 @@ def h3_rows():
 
 
 def cost_text():
-    """The false-alarm cost paragraph, from results/h3/mask_cost*.csv (k = 1): % MAE increase
+    """The false-alarm cost paragraph, from results/h3/mask_cost/ (one CSV per model; k = 1): % MAE increase
     = mean(mae_<fill>) / mean(mae_full) − 1, per model and P."""
-    m = read_csvs("mask_cost", "mask_cost_moirai", "mask_cost_t5")
+    m = read_csvs("mask_cost")
     m = m[m.k == 1].groupby(["model", "period"]).mean(numeric_only=True)
     c = {how: (m[f"mae_{how}"] / m["mae_full"] - 1) * 100 for how in ("nan_mask", "interp", "seasonal")}
     p0 = lambda v: f"{v:.0f}"

@@ -5,7 +5,8 @@ the model loaders, the figures and pandas' CSV reading / writing replaced by rec
 What gets recorded, in order: which function is called, with which arguments, and which CSV
 paths are read / written. The record is compared with tests/data/cli_calls.json, written once
 from the code before the restructuring (steps 1–3b of the reorganization must keep it, except
-for the result paths of step 1).
+for the result paths of step 1 and the per-model files of step 3b c: one CSV per model, no
+concat-grid2, --suffix / --out ignored).
 
 The commands run in a tmp folder holding empty stand-ins for the files of results/ that git
 tracks (+ data/real/smard_410_<region>.csv), so every "if os.path.exists" branch is taken as on
@@ -33,7 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = os.path.join(ROOT, "tests", "data", "cli_calls.json")
 UPDATE = os.environ.get("ECHO_UPDATE_CLI_CALLS") == "1"
 
-# The commands of docs/COMMANDS.md in the old form (+ the default run without a command): (id, argv), 30 invocations
+# The commands of docs/COMMANDS.md in the old form (+ the default run without a command): (id, argv), 29 invocations
 COMMANDS = [
     ("default", []),
     ("plot", ["--plot", "--chronos", "small", "--kind", "burst", "--len", "0.5", "--period", "48"]),
@@ -56,7 +57,6 @@ COMMANDS = [
     ("realA-gate", ["--realA"]),
     ("realA", ["--realA", "--tsfm", "small,base,c2,timesfm,tirex,t5"]),
     ("realA-moirai", ["--realA", "--tsfm", "moirai", "--suffix", "_moirai"]),
-    ("concat-grid2", ["--concat-grid2"]),
     ("parrotcorr", ["--parrotcorr"]),
     ("realB-gate", ["--realB"]),
     ("realB", ["--realB", "--tsfm", "small,base,c2,timesfm,tirex,t5"]),
@@ -130,7 +130,7 @@ RETURNS = {
     (cli, "seed_runs"): lambda *a, **k: [{"model": "m"}],
     (cli, "seed_spread"): lambda *a, **k: ({"mean_halfrange": 0.0, "series_sd": 0.0}, dummy()),
     (cli, "add_exceedance"): lambda *a, **k: dummy(),
-    (cli, "concat_grid2"): lambda *a, **k: dummy(),
+    (cli, "read_grid2"): lambda *a, **k: dummy(),
     (cli, "parrot_agreement"): lambda *a, **k: dummy(),
     (cli, "persistence_test"): lambda *a, **k: ([{"model": "m"}], [{"model": "m"}]),
     (cli, "patch_test"): lambda *a, **k: [{"model": "m"}],
@@ -276,7 +276,6 @@ NEW_FORM = {
     "realA-gate": ["real-a"],
     "realA": ["real-a", "--tsfm", "small,base,c2,timesfm,tirex,t5"],
     "realA-moirai": ["real-a", "--tsfm", "moirai", "--suffix", "_moirai"],
-    "concat-grid2": ["concat-grid2"],
     "parrotcorr": ["parrotcorr"],
     "realB-gate": ["real-b"],
     "realB": ["real-b", "--tsfm", "small,base,c2,timesfm,tirex,t5"],
@@ -341,7 +340,8 @@ RAW_RUNS = [
     ["--h4-interp", "--tsfm", "moirai"],
     ["--grid2", "--tsfm", "moirai", "--out", "results/grid/grid2_moirai.csv"],
 ]
-RAW_FILE = r"results/(\w+/)?[A-Za-z0-9_]+_moirai\.csv|results/real/real_windows\.csv|results/h4/explore_h4_interp\.csv"
+# a per-model file (never baselines.csv) or the pilot windows
+RAW_FILE = r"results/\w+/\w+/(?!baselines\.csv)\w+\.csv|results/real/real_windows\.csv"
 DERIVED = ("gate", "summary", "verdict", "explore", "report", "position_r2", "deviation")
 
 
@@ -368,3 +368,21 @@ def test_raw_only_follows_the_interpreter(monkeypatch):
     assert cli.raw_only()
     monkeypatch.setattr(cli.sys, "prefix", os.path.join(ROOT, ".venv"))
     assert not cli.raw_only()
+
+
+# ---------------------------------------------------------------- removed / no-op options (step 3b c)
+@pytest.mark.parametrize("argv", [["--concat-grid2"], ["concat-grid2"]])
+def test_concat_grid2_was_removed(argv, monkeypatch, tmp_path, capsys):
+    calls = record(argv, monkeypatch, tmp_path, want_exit=1)
+    assert not calls and cli.CONCAT_MSG in capsys.readouterr().out
+
+
+def test_suffix_and_out_are_ignored_with_a_message(monkeypatch, tmp_path, capsys):
+    """--suffix / --out print their message and change nothing: the same calls as without them."""
+    with_opts = record(["h4", "--tsfm", "moirai", "--suffix", "_moirai"], monkeypatch, tmp_path)
+    out = capsys.readouterr().out
+    assert cli.SUFFIX_MSG in out
+    assert with_opts == record(["h4", "--tsfm", "moirai"], monkeypatch, tmp_path)
+    grid = record(["grid2", "--tsfm", "moirai", "--out", "results/grid/grid2_moirai.csv"], monkeypatch, tmp_path)
+    assert cli.OUT_MSG in capsys.readouterr().out
+    assert grid == record(["grid2", "--tsfm", "moirai"], monkeypatch, tmp_path)

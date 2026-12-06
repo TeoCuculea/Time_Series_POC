@@ -22,3 +22,17 @@ def fake_real():
     s.iloc[s.index.get_loc(s.index[(s.index.month == 7) & (s.index.day == 7)][12])] += 5000   # extreme hour
     s.iloc[s.index.get_loc(s.index[(s.index.month == 9) & (s.index.day == 8)][3])] = np.nan   # missing hour
     return data, candidate_windows(data)
+
+
+@pytest.fixture
+def register_model(monkeypatch):
+    """Add a model to the registry (echo/models.py, MODELS) for one test, e.g. a fake TSFM:
+    register_model("fake_nan") -> its ModelSpec; it is read after the 7 models (echo/paths.py, model_files)."""
+    from echo import models
+
+    def add(name, key=None, loader=None):
+        spec = models.ModelSpec(key or name, name, name, name, "native", ".venv", False, "#000000", "o", None,
+                                loader or (lambda: None))
+        monkeypatch.setattr(models, "MODELS", models.MODELS + (spec,))
+        return spec
+    return add

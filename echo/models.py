@@ -258,6 +258,18 @@ SHORT = {m.name: m.short for m in MODELS}            # CSV name -> short name in
 NAN_RULE = tuple(m.name for m in MODELS if m.nan_rule)   # the 5 native-NaN models (H4 / experiment B rule)
 DEFAULT_KEYS = ("small", "base", "c2", "timesfm", "tirex")   # --tsfm alone: the 5 base models
 
+# The 5 baselines, in the order of the runs (their rows go to baselines.csv, echo/paths.py)
+BASELINE_NAMES = ("seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP")
+
+
+def summary_groups():
+    """Groups of models with a summary file / figure of their own: (suffix, model names). The 5 base models
+    (DEFAULT_KEYS) -> no suffix (h3_summary.csv, persist_dh.png); every other model of the registry alone ->
+    _<key> (h3_summary_t5.csv, persist_dh_moirai.png). Reads MODELS when called."""
+    base = tuple(m.name for m in MODELS if m.key in DEFAULT_KEYS)
+    return [("", base)] + [(f"_{m.key}", (m.name,)) for m in MODELS if m.key not in DEFAULT_KEYS]
+
+
 # How the baselines see the NaN of nan_mask, 2 values: seasonal_fill (NaN filled from the previous
 # period) / nan_aware (nanmean, nanmedian)
 BASELINE_NAN = {"seasonal_naive": "seasonal_fill", "context_parrot": "seasonal_fill",

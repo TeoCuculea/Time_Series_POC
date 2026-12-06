@@ -7,7 +7,7 @@ from ..plausibility import AMP_BINS, position_r2, upward_rows
 from .common import C_ANOM, C_CLEAN, C_GRID, C_INK, C_MUTED, H1_THRESHOLD, TSFM_STYLE, save_fig
 
 
-# Anomaly position in the cycle (label column of plausibility.csv): light -> dark blue
+# Anomaly position in the cycle (label column of the plausibility rows): light -> dark blue
 POS_RAMP = {"trough": "#86b6ef", "slope": "#2a78d6", "peak": "#0d366b"}
 
 
@@ -104,7 +104,7 @@ def plot_plausibility(df, min_amp=0.5, out_pos=fig_path("plausibility", "plaus_p
 def plot_dose_abs(df, out=fig_path("plausibility", "plaus_dose_abs.png"), bins=AMP_BINS, min_n=10):
     """Dose–response on the ABSOLUTE amplitude (σ), all positions on the same panel.
 
-    Uses all upward bursts from plausibility.csv (sweep, in_range,
+    Uses all upward bursts of the plausibility rows (sweep, in_range,
     out_range). Amplitudes are grouped into bins; one point = the mean
     echo in a bin (at least min_n series), with 95% CI."""
     import os

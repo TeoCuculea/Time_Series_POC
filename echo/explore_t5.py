@@ -19,7 +19,7 @@ def t5_samples_test(samples, periods=(24, 48), amp=5, n_series=100, n_show=5, sh
     the raw T5 samples. samples(batch, h) -> (batch, n_samples, h).
 
     Per series: echo_median = phase-window mean of (median(anom) − median(clean)) / inj
-    (the metric of persist_series_t5.csv), echo_mean = the same on the sample MEANS,
+    (the metric of persist_series/chronos_t5_small.csv), echo_mean = the same on the sample MEANS,
     sample_sd = phase-window mean of the SD across samples of the paired per-sample
     difference (anom_j − clean_j) / inj (paths are paired: the seed is reset per call).
     Returns (rows, show): show = the paths of the first n_show series at gap 0 and P/2

@@ -24,7 +24,7 @@ H3_NOT_NATIVE = {"timesfm_2p5": "linear interpolation", "moirai_2_small": "causa
 def plot_h3(df, k=1, out=fig_path("h3", "h3_echo_remedy.png")):
     """Echo after each H3 repair, per model: mean ± 95% CI (bootstrap of mean_ci_table).
 
-    df: rows of h3*.csv (burst P/2, all TSFMs). Columns = period, rows = amplitude; x = the
+    df: rows of results/h3/h3/ (burst P/2, all TSFMs). Columns = period, rows = amplitude; x = the
     7 TSFMs + seasonal_naive (computed here on CPU by h3_reference if df has no rows for it).
     References: 0, the H1 threshold 0.3, 1 = full copy."""
     import os

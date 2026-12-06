@@ -255,3 +255,23 @@ The result files moved to subfolders of `results/` (`git mv`, contents unchanged
 | `results/explore_h4_interp_summary.csv` | `results/h4/explore_h4_interp_summary.csv` |
 | `results/grid2.csv`, `results/h3*.csv` (references of the gate) | `results/grid/grid2.csv`, `results/h3/h3*.csv` |
 | `NOTES.md` | `docs/MODELS.md` (moved the same day, step 2) |
+
+## Note — 6 Dec 2026, one CSV per model (organization only; the text above is unchanged)
+
+The per-series results are now one CSV per model in a folder (reorganization step 3b c,
+`scripts/migrate_one_csv_per_model.py`; every row copied as text, none recomputed). The paths named
+above are now:
+
+| path in the text above (or in the note above) | path now |
+|---|---|
+| `results/h4.csv`, `results/h4/h4.csv` | `results/h4/h4/baselines.csv` + `results/h4/h4/<model>.csv` (one per TSFM) |
+| `h4_moirai.csv`, `results/h4/h4_moirai.csv` | `results/h4/h4/moirai_2_small.csv` |
+| `results/explore_h4_interp*.csv`, `results/h4/explore_h4_interp*.csv` | `results/h4/explore_h4_interp/<model>.csv` |
+| `results/grid2.csv`, `results/grid/grid2.csv` (gate reference) | `results/grid/grid2/baselines.csv` + `<model>.csv` |
+| `results/h3*.csv`, `results/h3/h3*.csv` (gate reference) | `results/h3/h3/<model>.csv` |
+
+Section 6 ("separately in .venv-moirai, `--suffix _moirai`, then concatenated"): Moirai is now run with
+`h4 --tsfm moirai` from .venv-moirai and writes `results/h4/h4/moirai_2_small.csv`; `--suffix` is no longer
+needed (ignored, with a message), and the gate, summary and figure read all files of `results/h4/h4/`, in a
+fixed order (baselines, then the models in the order of the registry). Summary, gate and figure are
+identical byte for byte to those before the change.

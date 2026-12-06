@@ -8,20 +8,20 @@ the check covers what the reader sees, whether make_doc.py wrote the number by h
 CSV; regenerate the docx first (python scripts/make_doc.py). Each check finds a sentence or table
 row with a regex and compares every number in it with its CSV value:
   - 5.2 H1 table (mean + 95% CI)                      <- summary2_ci.csv
-  - 5.2 bimodal models (Chronos-2, Moirai): echo ranges, frac_high, k = 2   <- grid2.csv
-  - 5.3 persistence (echo by distance, patch shifts)  <- persist_series{,_moirai,_t5}.csv
-  - 5.3 Moirai at k = 2                               <- grid2.csv
+  - 5.2 bimodal models (Chronos-2, Moirai): echo ranges, frac_high, k = 2   <- results/grid/grid2/
+  - 5.3 persistence (echo by distance, patch shifts)  <- results/persistence/persist_series/
+  - 5.3 Moirai at k = 2                               <- results/grid/grid2/
   - 5.3 exploratory T5 paragraph                      <- explore_t5_samples.csv
   - 5.4 interval widening (width_abs_in)              <- summary2_ci.csv
   - 5.5 H3 table + Moirai nan_mask echo               <- h3_summary{,_moirai,_t5}.csv
-  - 5.5 false-alarm cost (mean MAE ratio − 1)         <- mask_cost{,_moirai,_t5}.csv
+  - 5.5 false-alarm cost (mean MAE ratio − 1)         <- results/h3/mask_cost/
   - 5.6 ΔR² range                                     <- plaus_position_r2.csv
   - 5.6 exploratory ρ per amp. (echo vs. exceed_frac) <- grid2_exceed.csv (formula of plot_exceed)
   - 5.7 H4 table and exploratory table                <- h4_summary.csv, explore_h4_interp_summary.csv
   - 5.7 H4 and exploratory paragraphs (E8 range, E2 untreated range and cells ≥ 0.5 with their
     exceptions, F / K counts, ratios, seasonal_med3 at m = 2)
   - 5.1 baselines, 5.2 other bullets (P/4, Bolt, T5, TimesFM / TiRex, Spearman, level step)
-                                                      <- grid2.csv, parrot_agreement.csv
+                                                      <- results/grid/grid2/, parrot_agreement.csv
   - 6 "Stadiul ipotezelor" table (H1–H4 rows)         <- the files above
   - 5.8 real-data pilot: clusters, gate count, table (synthetic / real std / class / real mad),
     verdict counts and D, mad robustness, clean-MAE ratio, parroting   <- results/real/real_A_*.csv,
@@ -51,7 +51,8 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from echo.models import MODELS, NAN_RULE, SHORT  # noqa: E402  (the model registry)
-from echo.paths import RESULT_DIRS, res_path  # noqa: E402  (results folders: echo/paths.py)
+from echo.plausibility import rule_rows  # noqa: E402  (the 5 models of the plausibility rule)
+from echo.paths import MODEL_DIRS, RESULT_DIRS, read_results, res_path  # noqa: E402  (results folders: echo/paths.py)
 TOL = 0.005          # rounding to the printed digits never exceeds it
 APPROX_TOL = 0.05    # for "≈ 0" / "≈ 1"
 
@@ -118,7 +119,10 @@ def load_doc(path):
 
 
 def read(*names):
-    """results/<folder>/<name>.csv (folder from echo/paths.py) for the names that exist, concatenated."""
+    """results/<folder>/<name>.csv (folder from echo/paths.py) for the names that exist, concatenated;
+    a name of MODEL_DIRS (e.g. grid2, persist_series) = all its per-model CSVs (read_results)."""
+    if len(names) == 1 and names[0] in MODEL_DIRS:
+        return read_results(names[0], root=ROOT)
     files = [f"{ROOT}/{res_path(n + '.csv')}" for n in names]
     return pd.concat([pd.read_csv(f) for f in files if os.path.exists(f)], ignore_index=True)
 
@@ -212,7 +216,7 @@ def checks(c):
     g2 = read("grid2")
     g2 = g2[g2.kind == "burst"].assign(high=lambda d: d.echo > 0.5)
     g2m = g2.groupby(["model", "period", "len_frac", "amp", "k"])[["echo", "high"]].mean()
-    ps = read("persist_series", "persist_series_moirai", "persist_series_t5")
+    ps = read("persist_series")
     dist = ps[ps.test == "distance"].groupby(["model", "period", "gap"]).echo_phase.mean()
     patch = ps[ps.test == "patch"].groupby(["model", "period", "shift"]).echo_phase.mean()
     h3 = read("h3_summary", "h3_summary_moirai", "h3_summary_t5")
@@ -303,7 +307,7 @@ def checks(c):
         c.value(f"H3 Moirai, P = {P}, nan_mask echo", m, i + 1, h3.loc[(mo, P, "nan_mask"), "echo"])
 
     # [G] 5.5 false-alarm cost at k = 1: mean(mae_<fill>) / mean(mae_full) − 1
-    mc = read("mask_cost", "mask_cost_moirai", "mask_cost_t5")
+    mc = read("mask_cost")
     mc = mc[mc.k == 1].groupby(["model", "period"]).mean(numeric_only=True)
     cost = {how: mc[f"mae_{how}"] / mc["mae_full"] - 1 for how in ("nan_mask", "interp", "seasonal")}
     nan = cost["nan_mask"]
@@ -322,7 +326,7 @@ def checks(c):
 
     # [H] 5.6 ΔR² range
     m = c.find("ΔR²", rf"ΔR² = {G}–{G}")
-    c.range_("ΔR² (position after amplitude)", m, 1, 2, read("plaus_position_r2")["delta_r2"])
+    c.range_("ΔR² (position after amplitude)", m, 1, 2, rule_rows(read("plaus_position_r2"))["delta_r2"])
 
     # [H2] 5.6 exploratory: Spearman echo vs. exceed_frac at fixed amplitude ("ρ per amp." in
     # figures/grid/exceed_echo.png), recomputed from grid2_exceed.csv exactly as plot_exceed does

@@ -238,3 +238,30 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 - Figures: the 22 drawn on CPU (`main2`, `exceed`, `summaries`, `explain`) and 3 `plot_one` with baselines
   are identical byte for byte to those drawn before the split (SHA-256); `tests/test_plots_package.py`
   (the names, the module of each figure, the experiment modules not hidden).
+
+## 6 Dec 2026 — reorganization, step 3b (c): one CSV per model (branch `refactor-models`)
+
+- The 23 per-series CSVs of 10 experiments (e.g. `results/h4/h4.csv` + `h4_moirai.csv`) → 70 files in one
+  folder per experiment, `baselines.csv` + `<model>.csv` (`MODEL_DIRS` in `echo/paths.py`; table in
+  `docs/COMMANDS.md`, "Results: one CSV per model"). One-off script `scripts/migrate_one_csv_per_model.py`:
+  text level (rows copied as they were), checks that every model is in the registry and that the new files
+  hold exactly the old rows; the T5 / Moirai rows that `grid2.csv` held twice (concat-grid2) were checked to
+  be the same text and kept once. The old files are in git history up to commit `eab7fe3`.
+- Reading: `read_results` (fixed order: `baselines.csv`, then the registry order); a file that is neither
+  `baselines.csv` nor a registered model stops the run with its name (`UnknownResultFile`). `read_grid2`
+  gives the grid2 rows in the order of the old `grid2.csv` (the only order an output depended on:
+  `grid2_exceed.csv`). Writing: `write_results`, one file per model; `baselines.csv` written once, a later
+  run with different baseline rows stops (replaces the check of `concat-grid2`).
+- CLI: `concat-grid2` / `--concat-grid2` removed (exit 1 with a message); `--suffix` and `--out` ignored with a
+  message; `summaries` does all models in one call (the `_t5` / `_moirai` summaries and figures by
+  `summary_groups()` in `echo/models.py`); `persist`, `h3`, `plaus` redraw their figures from all models.
+  From .venv-moirai only `<folder>/moirai_2_small.csv` is written (raw-only rule unchanged).
+- Plausibility: the pre-registered rule and the sentences of 5.6 use the 5 base models, listed in
+  `RULE_MODELS` (`echo/plausibility.py`); other models (step 4: T5, Moirai) get rows of their own and change
+  nothing for the 5 (`tests/test_plausibility_models.py`).
+- Tests: `tests/test_per_model_files.py` (order, unknown file, registered fake model via the `register_model`
+  fixture, baselines written once; slow: the new files hold the rows of the old files at `eab7fe3`, skipped if
+  that commit is not in the clone); `tests/data/cli_calls.json` regenerated (paths only, see the commit).
+- Dated notes in `docs/H4_design.md` and `docs/REAL_design.md` (paths only).
+- Summaries, gates, verdicts, figures and the docx are identical byte for byte (`rebuild`, `check_doc_numbers`:
+  753 checks, 0 differences).

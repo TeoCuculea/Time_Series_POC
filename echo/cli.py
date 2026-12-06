@@ -4,12 +4,11 @@ import argparse
 import sys
 
 from .data import proportional_configs
-from .paths import RESULT_DIRS, res_path
+from .paths import RESULT_DIRS, model_files, read_results, res_path, write_results
 from .baselines import (batchify, context_parrot, context_parrot_fullP, seasonal_mean,
                         seasonal_median, seasonal_naive)
-from .models import CHRONOS_MODELS, DEFAULT_KEYS, TSFM_MODELS, make_chronos
-from .grid import (GRID2_EXTRA, add_exceedance, concat_grid2, parrot_agreement, run, seed_runs,
-                   seed_spread, summarize)
+from .models import BY_NAME, CHRONOS_MODELS, DEFAULT_KEYS, TSFM_MODELS, make_chronos, summary_groups
+from .grid import add_exceedance, parrot_agreement, read_grid2, run, seed_runs, seed_spread, summarize
 from .persistence import patch_test, persistence_test
 from .masking import h3_summary, h3_test, mask_cost_test
 from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
@@ -23,13 +22,21 @@ EXAMPLES = """old form (still works, prints the new form; see python echo_poc.py
   python echo_poc.py --h4 --tsfm small,c2     (new form: h4 --tsfm small,c2)
   python echo_poc.py --plot --chronos small --kind burst --amp 3 --seed 3
 
-If several commands are given, the first one in this order runs: --main2, --exceed, --concat-grid2,
+If several commands are given, the first one in this order runs: --main2, --exceed,
 --parrotcorr, --summaries, --t5-samples, --t5-seeds, --explain, --h4-interp, --h4, --realA, --realB,
 --grid2, --persist, --h3, --plaus, --maskcost, --plot."""
 
 
 RAW_ONLY_MSG = ("raw CSV only (run from .venv-moirai): summaries, gates, verdicts and exploratory tables are "
                 "written only from .venv; rebuild them there with: python echo_poc.py summaries")
+
+
+# Removed / no-op options of step 3b c (one CSV per model): the messages they print
+CONCAT_MSG = ("concat-grid2 was removed: the grid2 results are one CSV per model in results/grid/grid2/, "
+              "read together by main2 / exceed / parrotcorr; nothing to concatenate")
+SUFFIX_MSG = ("--suffix is no longer needed: each model writes its own file (e.g. "
+              "results/h4/h4/moirai_2_small.csv); ignored")
+OUT_MSG = "--out is no longer needed: grid2 writes one CSV per model to results/grid/grid2/; ignored"
 
 
 def raw_only():
@@ -81,11 +88,10 @@ def rebuild(fast=False, run=None):
 
 
 def h4_report():
-    """Gate, summary, verdicts and figure from results/h4/h4.csv + results/h4/h4_<suffix>.csv (no models)."""
-    import glob
+    """Gate, summary, verdicts and figure from results/h4/h4/ (baselines.csv + one CSV per model; no models run)."""
     import pandas as pd
-    files = [f for f in sorted(glob.glob(res_path("h4*.csv"))) if "summary" not in f and "gate" not in f]
-    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    files = model_files("h4")
+    df = read_results("h4")
     gate = pd.DataFrame(h4_gate(df), columns=["check", "ok", "detail"])
     gate.to_csv(res_path("h4_gate.csv"), index=False)
     print(f"gate ({", ".join(files)}): {int(gate.ok.sum())} of {len(gate)} checks pass")
@@ -97,10 +103,6 @@ def h4_report():
     for how in ("nan_mask", "seasonal_med3"):
         print(f"{how}: {h4_verdict(summ, how)[0]}")
     return gate, summ
-
-
-# The files real_A_report writes (everything else matching real_A*.csv holds per-window rows)
-REAL_A_OUTPUTS = {"real_A_gate", "real_A_summary", "real_A_verdict", "real_A_verdict_mad", "real_A_group"}
 
 
 def real_windows_ctx():
@@ -120,15 +122,13 @@ def real_windows_ctx():
 
 def real_A_report():
     """Gate, summary (cluster CIs), verdict (+ the same rule on σ = mad, reported only) and the
-    figure of experiment A, from the per-window files results/real/real_A{,_<suffix>}.csv."""
-    import glob
+    figure of experiment A, from the per-window rows results/real/real_A/ (one CSV per model)."""
     import os
     import pandas as pd
     from .plots import plot_real_vs_synth
     from .real import RESULTS, real_A_gate, real_A_summary, real_A_verdict
-    files = [f for f in sorted(glob.glob(f"{RESULTS}/real_A*.csv"))
-             if os.path.basename(f)[:-4] not in REAL_A_OUTPUTS]
-    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    files = model_files("real_A")
+    df = read_results("real_A")
     gate = pd.DataFrame(real_A_gate(df), columns=["check", "ok", "detail"])
     gate.to_csv(f"{RESULTS}/real_A_gate.csv", index=False)
     print(f"gate A ({", ".join(files)}): {int(gate.ok.sum())} of {len(gate)} checks pass")
@@ -157,18 +157,14 @@ def real_A_report():
 
 def real_B_report():
     """Gate B, nan_mask deviations (reported), summary and verdict of experiment B, from the
-    per-window files results/real/real_B{,_<suffix>}.csv (no models; the windows are rebuilt
+    per-window rows results/real/real_B/ (one CSV per model; no models run; the windows are rebuilt
     from data/real/ for the per-window expected values)."""
-    import glob
-    import os
     import pandas as pd
     from .real import RESULTS, real_B_explore, real_B_gate, real_B_nan_deviation, real_B_summary, real_B_verdict
-    outputs = {"real_B_gate", "real_B_nan_deviation", "real_B_summary", "real_B_verdict", "real_B_explore"}
-    files = [f for f in sorted(glob.glob(f"{RESULTS}/real_B*.csv")) if os.path.basename(f)[:-4] not in outputs]
-    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    files = model_files("real_B")
+    df = read_results("real_B")
     win, ctx = real_windows_ctx()
-    a_files = [f for f in sorted(glob.glob(f"{RESULTS}/real_A*.csv")) if os.path.basename(f)[:-4] not in REAL_A_OUTPUTS]
-    a_df = pd.concat([pd.read_csv(f) for f in a_files], ignore_index=True) if a_files else None
+    a_df = read_results("real_A")
     gate = real_B_gate(df, ctx, a_df)
     gate.to_csv(f"{RESULTS}/real_B_gate.csv", index=False)
     print(f"gate B ({', '.join(files)}): {int(gate.ok.sum())} of {len(gate)} checks pass")
@@ -198,12 +194,44 @@ def real_B_report():
 
 
 def h3_figure():
-    """H3 figure from all results/h3/h3*.csv (not the summaries): .venv models + _moirai + _t5."""
-    import glob
-    import pandas as pd
-    files = [f for f in sorted(glob.glob(res_path("h3*.csv"))) if "summary" not in f]
-    if files:
-        print("saved:", plot_h3(pd.concat([pd.read_csv(f) for f in files], ignore_index=True)))
+    """H3 figure from all the models of results/h3/h3/ (not the summaries)."""
+    df = read_results("h3")
+    if df is not None:
+        print("saved:", plot_h3(df))
+
+
+def h3_summaries():
+    """h3_summary{suffix}.csv per group of models (summary_groups: the 5 base models, T5, Moirai)."""
+    for sfx, names in summary_groups():
+        df = read_results("h3", names)
+        if df is not None:
+            h3_summary(df).to_csv(res_path(f"h3_summary{sfx}.csv"), index=False)
+            print(f"saved: {res_path(f'h3_summary{sfx}.csv')}")
+
+
+def persist_figures():
+    """persist_dh{suffix}.png per group of models (summary_groups), from results/persistence/persist_curves/."""
+    for sfx, names in summary_groups():
+        pc = read_results("persist_curves", names)
+        if pc is not None:
+            print("saved:", plot_persistence(pc, out=fig_path("persistence", f"persist_dh{sfx}.png")))
+
+
+def plaus_outputs(figures=True):
+    """Plausibility summary / excluded / position R² and figures, from all the models of
+    results/plausibility/plausibility/ (the 5 models of the rule: RULE_MODELS, echo/plausibility.py)."""
+    df = read_results("plausibility")
+    if df is None:
+        return
+    summ, excl = plausibility_summary(df)
+    summ.to_csv(res_path("plausibility_summary.csv"), index=False)
+    excl.to_csv(res_path("plausibility_excluded.csv"), index=False)
+    position_r2(upward_rows(df)).to_csv(res_path("plaus_position_r2.csv"), index=False)
+    print(f"saved: {res_path('plausibility_summary.csv')} / _excluded / plaus_position_r2.csv")
+    if figures:
+        print("saved:", plot_dose_abs(df, out=fig_path("plausibility", "plaus_dose_abs.png"))[0])
+        print("saved:", *plot_plausibility(df, out_pos=fig_path("plausibility", "plaus_positions.png"),
+                                           out_dose=fig_path("plausibility", "plaus_dose.png")))
 
 
 def old_parser():
@@ -212,31 +240,28 @@ def old_parser():
                                 description="The echo of anomalies in TSFMs: experiments and figures.",
                                 epilog=EXAMPLES, formatter_class=argparse.RawDescriptionHelpFormatter)
     cmd = p.add_argument_group("commands (from CSVs, no GPU)")
-    cmd.add_argument("--main2", action="store_true", help=f"figures by anomaly length from {res_path('grid2.csv')}")
-    cmd.add_argument("--exceed", action="store_true", help=f"interval exceedance from {res_path('grid2.csv')}")
-    cmd.add_argument("--concat-grid2", action="store_true",
-                     help=f"rebuild {res_path('grid2.csv')}: its .venv models + the model rows of "
-                          "grid2_t5.csv and grid2_moirai.csv (idempotent; --out for another file)")
+    cmd.add_argument("--main2", action="store_true", help="figures by anomaly length from results/grid/grid2/")
+    cmd.add_argument("--exceed", action="store_true", help="interval exceedance from results/grid/grid2/")
     cmd.add_argument("--parrotcorr", action="store_true",
-                     help="TSFM echo vs. context parroting echo, series by series (grid2.csv) "
+                     help="TSFM echo vs. context parroting echo, series by series (results/grid/grid2/) "
                           f"-> {res_path('parrot_agreement.csv')}")
     cmd.add_argument("--summaries", action="store_true",
                      help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2, H4 report, "
                           "the real-data pilot A and B reports (results/real/, figures/real/real_vs_synth.png) "
                           "and the persistence / plausibility figures from the per-series CSVs "
-                          "(with --suffix: e.g. h3_moirai.csv, persist_curves_moirai.csv)")
+                          "(one CSV per model; every group of models at once)")
     run_ = p.add_argument_group("commands (run models)")
-    run_.add_argument("--grid2", action="store_true", help=f"anomalies proportional to P -> {res_path('grid2.csv')}")
+    run_.add_argument("--grid2", action="store_true", help="anomalies proportional to P -> results/grid/grid2/")
     run_.add_argument("--persist", action="store_true", help="persistence vs. phase, patch test (TSFMs)")
     run_.add_argument("--h3", action="store_true", help="H3: masking / interpolation / imputation (TSFMs)")
     run_.add_argument("--plaus", action="store_true", help="plausibility: position x range x direction (TSFMs)")
     run_.add_argument("--maskcost", action="store_true", help="cost of a false alarm (TSFMs)")
     run_.add_argument("--h4", action="store_true",
-                      help="H4: anomaly repeated in the last m periods x remedy -> results/h4/h4{suffix}.csv, "
-                           f"then gate + summary + figure from all {res_path('h4*.csv')} (baselines only without --suffix)")
+                      help="H4: anomaly repeated in the last m periods x remedy -> results/h4/h4/<model>.csv, "
+                           "then gate + summary + figure from all of results/h4/h4/ (no TSFM given = gate on CPU)")
     run_.add_argument("--h4-interp", action="store_true",
                       help="exploratory (not pre-registered): H4 with our linear interpolation, m = 1 and 8 "
-                           f"-> {res_path('explore_h4_interp*.csv')}")
+                           "-> results/h4/explore_h4_interp/<model>.csv")
     run_.add_argument("--t5-seeds", action="store_true",
                       help="Chronos T5 under several sampling seeds (--seeds), burst P/2 and P, 5 sigma, k = 1 "
                            f"-> {res_path('t5_seed_variability.csv')} + spread of the mean / of a single series")
@@ -245,20 +270,20 @@ def old_parser():
                            f"{res_path('explore_t5_samples*.csv')} / .npz, figures/persistence/t5_samples.png")
     run_.add_argument("--realA", action="store_true",
                       help="real-data pilot, experiment A (docs/REAL_design.md): windows -> "
-                           "results/real/real_windows.csv, echo -> results/real/real_A{suffix}.csv, then "
+                           "results/real/real_windows.csv, echo -> results/real/real_A/<model>.csv, then "
                            "gate + summary + verdict (std; mad reported only) + figures/real/real_vs_synth.png "
-                           "from all real_A*.csv (baselines only without --suffix; no TSFM given = gate on CPU)")
+                           "from all of results/real/real_A/ (no TSFM given = gate on CPU)")
     run_.add_argument("--realB", action="store_true",
                       help="real-data pilot, experiment B (docs/REAL_design.md, section 8): the same 100 "
                            "windows, burst P/2 5σ on the last m = 1 / 8 days x remedy (untreated, nan_mask, "
                            "interp) on day −1, + the exploratory arm of Amendment 2 (m = 2; seasonal_med3) "
-                           "-> results/real/real_B{suffix}.csv, then gate B + summary + verdict + "
-                           "real_B_explore.csv from all real_B*.csv (baselines only without --suffix; no TSFM given = "
-                           "gate on CPU)")
+                           "-> results/real/real_B/<model>.csv, then gate B + summary + verdict + "
+                           "real_B_explore.csv from all of results/real/real_B/ (no TSFM given = gate on CPU)")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",
                       help="explanatory figures (figures/explain/): forecasts of the given models are "
-                           "saved to results/explain/explain{suffix}.npz, figures drawn from all explain*.npz")
+                           "saved to results/explain/explain.npz (explain_moirai.npz for Moirai), figures drawn "
+                           "from all explain*.npz")
     add_options(p)
     return p
 
@@ -271,10 +296,11 @@ def add_options(p):
     mod.add_argument("--tsfm", nargs="?", const="", metavar="KEYS",
                      help=f"TSFMs, comma-separated ({','.join(TSFM_MODELS)}); alone = the 5 base ones")
     opt = p.add_argument_group("options")
-    opt.add_argument("--csv", help="input CSV for --main2 / --exceed / --parrotcorr")
-    opt.add_argument("--out", help="output CSV for --grid2 / --concat-grid2")
+    opt.add_argument("--csv", help="input for --main2 / --exceed / --parrotcorr: a folder of per-model CSVs "
+                                   "or one CSV (default results/grid/grid2/)")
+    opt.add_argument("--out", help="no longer used (one CSV per model, results/grid/grid2/); ignored")
     opt.add_argument("--n", type=int, default=100, help="series per combination (default 100)")
-    opt.add_argument("--seeds", default="0,1,2", help="sampling seeds for --t5-seeds (default 0,1,2; 0 = grid2.csv)")
+    opt.add_argument("--seeds", default="0,1,2", help="sampling seeds for --t5-seeds (default 0,1,2; 0 = the grid2 rows)")
     opt.add_argument("--period", type=int, default=24, help="period for --plot and the default run")
     opt.add_argument("--seed", type=int, help="series seed for --plot (default 0) / --explain "
                      "(default: the typical series, echo closest to the Bolt small mean)")
@@ -283,13 +309,13 @@ def add_options(p):
     opt.add_argument("--len", type=float, help="--plot: anomaly length as a fraction of P (e.g. 0.5)")
     opt.add_argument("--only", help="--plot: only these model names, comma-separated")
     opt.add_argument("--suffix", default="",
-                     help="--persist / --h3 / --plaus / --maskcost: add to the output file names "
-                          f"(e.g. _moirai -> {res_path('h3_moirai.csv')}), so earlier results are kept")
+                     help="no longer used: each model writes its own file "
+                          "(e.g. results/h4/h4/moirai_2_small.csv); ignored")
 
 
 # Subcommands of the new form: name -> the attribute of the old command flag (None: no old flag)
 SUBCOMMANDS = {
-    "grid2": "grid2", "main2": "main2", "exceed": "exceed", "concat-grid2": "concat_grid2",
+    "grid2": "grid2", "main2": "main2", "exceed": "exceed",
     "parrotcorr": "parrotcorr", "summaries": "summaries", "persist": "persist", "h3": "h3",
     "maskcost": "maskcost", "plaus": "plaus", "h4": "h4", "h4-interp": "h4_interp",
     "t5-seeds": "t5_seeds", "t5-samples": "t5_samples", "explain": "explain", "real-a": "realA",
@@ -297,10 +323,9 @@ SUBCOMMANDS = {
 }
 # One line of help per subcommand (python echo_poc.py --help)
 SUB_HELP = {
-    "grid2": "anomalies proportional to P + uncertainty (TSFMs, GPU) -> results/grid/grid2.csv",
-    "main2": "figures by anomaly length + summary2_ci.csv, from grid2.csv (CPU)",
-    "exceed": "plausibility A: interval exceedance, from grid2.csv (CPU)",
-    "concat-grid2": "rebuild grid2.csv from its .venv models + grid2_t5.csv + grid2_moirai.csv (CPU)",
+    "grid2": "anomalies proportional to P + uncertainty (TSFMs, GPU) -> results/grid/grid2/",
+    "main2": "figures by anomaly length + summary2_ci.csv, from results/grid/grid2/ (CPU)",
+    "exceed": "plausibility A: interval exceedance, from results/grid/grid2/ (CPU)",
     "parrotcorr": "TSFM echo vs. context parroting echo, series by series (CPU)",
     "summaries": "every summary, gate, verdict and report figure, from the per-series CSVs (CPU)",
     "persist": "persistence vs. phase copying, patch boundaries (TSFMs)",
@@ -319,7 +344,7 @@ SUB_HELP = {
     "rebuild": "main2, summaries, scripts/make_doc.py, scripts/check_doc_numbers.py, pytest; stops at the first error",
 }
 # The order in which the old form picks a command when several flags are given
-PRECEDENCE = ("main2", "exceed", "concat_grid2", "parrotcorr", "summaries", "t5_samples", "t5_seeds",
+PRECEDENCE = ("main2", "exceed", "parrotcorr", "summaries", "t5_samples", "t5_seeds",
               "explain", "h4_interp", "h4", "realA", "realB", "grid2", "persist", "h3", "plaus",
               "maskcost", "plot")
 OLD_FLAGS = {attr: "--" + (sub if attr != sub else attr) for sub, attr in SUBCOMMANDS.items() if attr}
@@ -354,6 +379,9 @@ def parse_args(argv=None):
     """Read the command line (argv=None: sys.argv). New form: <subcommand> [options];
     old form: the command flags (--h4 ...), run the same and print the new form."""
     argv = sys.argv[1:] if argv is None else list(argv)
+    if "--concat-grid2" in argv or argv[:1] == ["concat-grid2"]:
+        print(CONCAT_MSG)
+        sys.exit(1)
     if argv and (argv[0] in SUBCOMMANDS or argv[0] in ("-h", "--help")):
         n = new_parser().parse_args(argv)
         a = old_parser().parse_args([])                  # every old command flag False, default options
@@ -377,12 +405,16 @@ def main(argv=None):
 
     if a.command == "rebuild":
         sys.exit(rebuild(fast=a.fast))
+    if a.suffix:
+        print(SUFFIX_MSG)
+    if a.out:
+        print(OUT_MSG)
 
     if a.main2:
-        # figures for the proportional grid (results/grid/grid2.csv), no GPU
+        # figures for the proportional grid (results/grid/grid2/), no GPU
         import os
         import pandas as pd
-        csv = a.csv or res_path("grid2.csv")
+        csv = a.csv
         tabs = []
         for metric in ("echo", "echo_q90", "width_in", "width_abs_in"):
             for k in (1, 2):
@@ -397,73 +429,35 @@ def main(argv=None):
     if a.exceed:
         # Plausibility step A: interval exceedance, no model runs
         import pandas as pd
-        df = add_exceedance(pd.read_csv(a.csv or res_path("grid2.csv")))
+        df = add_exceedance(read_grid2(a.csv))
         df.to_csv(res_path("grid2_exceed.csv"), index=False)
         print(f"saved: {res_path('grid2_exceed.csv')}")
         print("saved:", plot_exceed(df))
         sys.exit(0)
 
-    if a.concat_grid2:
-        # grid2.csv = .venv models + the models run elsewhere (GRID2_EXTRA); no models run
-        import pandas as pd
-        base = pd.read_csv(res_path("grid2.csv"))
-        extra = {m: pd.read_csv(f) for f, m in GRID2_EXTRA.items()}
-        for m, df in extra.items():
-            # the baseline rows of each extra file must equal those of grid2.csv
-            bl = sorted(set(df["model"]) - {m})
-            same = (df[df["model"].isin(bl)].reset_index(drop=True)
-                    .equals(base[base["model"].isin(bl)].reset_index(drop=True)))
-            print(f"{m}: {int((df['model'] == m).sum())} rows; baseline rows equal grid2.csv: {same}")
-        out = concat_grid2(base, extra)
-        path = a.out or res_path("grid2.csv")
-        out.to_csv(path, index=False)
-        print(f"saved: {path} ({len(out)} rows, {out['model'].nunique()} models)")
-        sys.exit(0)
-
     if a.parrotcorr:
-        import pandas as pd
-        tab = parrot_agreement(pd.read_csv(a.csv or res_path("grid2.csv")))
+        tab = parrot_agreement(read_grid2(a.csv))
         tab.to_csv(res_path("parrot_agreement.csv"), index=False)
         print(f"saved: {res_path('parrot_agreement.csv')}")
         print(tab.round(3).to_string(index=False))
         sys.exit(0)
 
     if a.summaries:
-        # the bootstrap summaries, rebuilt from the per-series CSVs (no models)
+        # the bootstrap summaries and report figures, rebuilt from the per-series CSVs (no models);
+        # every group of models at once (summary_groups: the 5 base models, T5, Moirai)
         import os
-        import pandas as pd
-        h3 = res_path(f"h3{a.suffix}.csv")
-        if os.path.exists(h3):
-            h3_summary(pd.read_csv(h3)).to_csv(res_path(f"h3_summary{a.suffix}.csv"), index=False)
-            print(f"saved: {res_path(f'h3_summary{a.suffix}.csv')}")
-        pl = res_path(f"plausibility{a.suffix}.csv")
-        if os.path.exists(pl):
-            df = pd.read_csv(pl)
-            summ, excl = plausibility_summary(df)
-            summ.to_csv(res_path(f"plausibility_summary{a.suffix}.csv"), index=False)
-            excl.to_csv(res_path(f"plausibility_excluded{a.suffix}.csv"), index=False)
-            position_r2(upward_rows(df)).to_csv(res_path(f"plaus_position_r2{a.suffix}.csv"), index=False)
-            print(f"saved: {res_path(f'plausibility_summary')} / _excluded / plaus_position_r2{a.suffix}.csv")
-            print("saved:", plot_dose_abs(df, out=fig_path("plausibility", f"plaus_dose_abs{a.suffix}.png"))[0])
-        # persistence figures: every persist_curves*.csv (no suffix, _moirai, _t5), whatever --suffix is
-        import glob
-        for pc in sorted(glob.glob(res_path("persist_curves*.csv"))):
-            sfx = os.path.basename(pc)[len("persist_curves"):-len(".csv")]
-            print("saved:", plot_persistence(pd.read_csv(pc), out=fig_path("persistence", f"persist_dh{sfx}.png")))
-        if os.path.exists(pl):
-            print("saved:", *plot_plausibility(pd.read_csv(pl),
-                                               out_pos=fig_path("plausibility", f"plaus_positions{a.suffix}.png"),
-                                               out_dose=fig_path("plausibility", f"plaus_dose{a.suffix}.png")))
+        h3_summaries()
+        plaus_outputs()
+        persist_figures()
         h3_figure()
         if os.path.exists(res_path("explore_t5_samples.npz")):
             from .explore_t5 import load_show
             print("saved:", plot_t5_samples(load_show(res_path("explore_t5_samples.npz"))))
-        if os.path.exists(res_path("h4.csv")):
+        if model_files("h4"):
             h4_report()
-        from .real import RESULTS
-        if os.path.exists(f"{RESULTS}/real_A.csv"):
+        if model_files("real_A"):
             real_A_report()
-        if os.path.exists(f"{RESULTS}/real_B.csv"):
+        if model_files("real_B"):
             if os.path.exists("data/real/smard_410_DE.csv"):       # gate B needs the windows' data
                 real_B_report()
             else:
@@ -536,13 +530,15 @@ def main(argv=None):
         # Moirai runs only in .venv-moirai: there, only its forecasts are saved;
         # the figures are drawn from .venv once all models' npz files exist
         import glob
-        # two typical series, each chosen by a fixed rule: echo figure (grid2.csv, Bolt small)
+        # two typical series, each chosen by a fixed rule: echo figure (results/grid/grid2/, Bolt small)
         # and gap figure (persist_series*.csv, Bolt small + Moirai); --seed overrides both
         P = a.period
         seed_echo = typical_seed(period=P) if a.seed is None else a.seed
         seed_gap = typical_seed_gap(period=P) if a.seed is None else a.seed
         if tsfm:
-            out = res_path(f"explain{a.suffix}.npz")
+            # one npz per environment: explain_moirai.npz from .venv-moirai, explain.npz from .venv
+            moirai_env = all(n in BY_NAME and BY_NAME[n].venv == ".venv-moirai" for n in tsfm)
+            out = res_path("explain_moirai.npz" if moirai_env else "explain.npz")
             explain_forecasts(tsfm, sorted({seed_echo, seed_gap}), period=P, out=out)
             print(f"seeds {seed_echo} (echo), {seed_gap} (gap): forecasts saved to {out}")
         data = load_explain(sorted(glob.glob(res_path("explain*.npz"))))
@@ -563,33 +559,28 @@ def main(argv=None):
         import pandas as pd
         df = pd.DataFrame(h4_test(tsfm, ms=(1, 8), remedies=("untreated", "interp"), n_series=a.n,
                                   baselines=False))
-        os.makedirs(RESULT_DIRS["h4"], exist_ok=True)
-        df.to_csv(res_path("explore_h4_interp.csv"), index=False)
+        print("saved:", *write_results(df, "explore_h4_interp"))
         if raw_only():
-            print(f"saved: {res_path('explore_h4_interp.csv')}")
             sys.exit(0)
-        summ = explore_interp_summary(df)
+        summ = explore_interp_summary(read_results("explore_h4_interp"))
         summ.to_csv(res_path("explore_h4_interp_summary.csv"), index=False)
-        print(f"saved: {res_path('explore_h4_interp.csv')}, {res_path('explore_h4_interp_summary.csv')}")
+        print(f"saved: {res_path('explore_h4_interp_summary.csv')}")
         print(summ[["model", "period", "E1", "E1_lo", "E1_hi", "E8", "ratio8", "ratio8_lo", "ratio8_hi"]]
               .round(3).to_string(index=False))
         sys.exit(0)
 
     if a.h4:
-        # H4 (docs/H4_design.md); Moirai: from .venv-moirai with --suffix _moirai (no baselines)
-        import os
+        # H4 (docs/H4_design.md); from .venv-moirai: Moirai only (no baselines)
         import pandas as pd
-        df = pd.DataFrame(h4_test(tsfm, n_series=a.n, baselines=(a.suffix == "")))
-        os.makedirs(RESULT_DIRS["h4"], exist_ok=True)
-        df.to_csv(res_path(f"h4{a.suffix}.csv"), index=False)
-        print(f"saved: {res_path(f'h4{a.suffix}.csv')} ({len(df)} rows)")
+        df = pd.DataFrame(h4_test(tsfm, n_series=a.n, baselines=not raw_only()))
+        print("saved:", *write_results(df, "h4", baselines=not raw_only()), f"({len(df)} rows)")
         if raw_only():
             sys.exit(0)
         h4_report()
         sys.exit(0)
 
     if a.realA:
-        # real-data pilot, experiment A (docs/REAL_design.md); Moirai: .venv-moirai with --suffix _moirai
+        # real-data pilot, experiment A (docs/REAL_design.md); from .venv-moirai: Moirai only (no baselines)
         import os
         import pandas as pd
         from .real import (REGIONS, RESULTS, candidate_windows, load_region, real_A_rows, select_windows,
@@ -606,25 +597,25 @@ def main(argv=None):
         print(win.pivot_table(index="region", columns="month", values="origin", aggfunc="count", fill_value=0)
               .reindex(list(REGIONS)).to_string())
         ctx, truth = window_arrays(win, data)
-        models = {**(baselines(24) if a.suffix == "" else {}), **tsfm}
+        models = {**(baselines(24) if not raw_only() else {}), **tsfm}
         df = pd.DataFrame(real_A_rows(models, win, ctx, truth))
-        df.to_csv(f"{RESULTS}/real_A{a.suffix}.csv", index=False)
-        print(f"saved: {RESULTS}/real_A{a.suffix}.csv ({len(df)} rows, models: {', '.join(models)})")
+        print("saved:", *write_results(df, "real_A", baselines=not raw_only()),
+              f"({len(df)} rows, models: {', '.join(models)})")
         if raw_only():
             sys.exit(0)
         real_A_report()
         sys.exit(0)
 
     if a.realB:
-        # real-data pilot, experiment B (docs/REAL_design.md); Moirai: .venv-moirai with --suffix _moirai
+        # real-data pilot, experiment B (docs/REAL_design.md); from .venv-moirai: Moirai only (no baselines)
         import pandas as pd
-        from .real import RESULTS, real_B_rows
+        from .real import real_B_rows
         from .recurrence import h4_baselines
         win, ctx = real_windows_ctx()
-        models = {**(h4_baselines(24) if a.suffix == "" else {}), **tsfm}
+        models = {**(h4_baselines(24) if not raw_only() else {}), **tsfm}
         df = pd.DataFrame(real_B_rows(models, win, ctx))
-        df.to_csv(f"{RESULTS}/real_B{a.suffix}.csv", index=False)
-        print(f"saved: {RESULTS}/real_B{a.suffix}.csv ({len(df)} rows, models: {', '.join(models)})")
+        print("saved:", *write_results(df, "real_B", baselines=not raw_only()),
+              f"({len(df)} rows, models: {', '.join(models)})")
         if raw_only():
             sys.exit(0)
         real_B_report()
@@ -641,10 +632,8 @@ def main(argv=None):
             cfg = proportional_configs(P, kinds_fracs)
             print(f"P={P}: {cfg}")
             rows += run({**baselines(P), **tsfm}, period=P, configs=cfg, n_series=a.n)
-        os.makedirs(RESULT_DIRS["grid"], exist_ok=True)
-        out = a.out or res_path("grid2.csv")
-        pd.DataFrame(rows).to_csv(out, index=False)
-        print(f"{len(rows)} rows saved to {out}\n")
+        print("saved:", *write_results(pd.DataFrame(rows), "grid2", baselines=not raw_only()),
+              f"({len(rows)} rows)\n")
         print(summarize(rows).to_string())
         sys.exit(0)
 
@@ -654,11 +643,10 @@ def main(argv=None):
         import pandas as pd
         s_rows, curves = persistence_test(tsfm, n_series=a.n)
         s_rows += patch_test(tsfm, n_series=a.n)
-        os.makedirs(RESULT_DIRS["persistence"], exist_ok=True)
-        pd.DataFrame(s_rows).to_csv(res_path(f"persist_series{a.suffix}.csv"), index=False)
-        pd.DataFrame(curves).to_csv(res_path(f"persist_curves{a.suffix}.csv"), index=False)
-        print(f"saved: {res_path(f'persist_series{a.suffix}.csv')}, {res_path(f'persist_curves{a.suffix}.csv')}")
-        print("saved:", plot_persistence(curves, out=fig_path("persistence", f"persist_dh{a.suffix}.png")))
+        print("saved:", *write_results(pd.DataFrame(s_rows), "persist_series"),
+              *write_results(pd.DataFrame(curves), "persist_curves"))
+        if not raw_only():
+            persist_figures()
         sys.exit(0)
 
     if a.h3:
@@ -666,14 +654,10 @@ def main(argv=None):
         import os
         import pandas as pd
         df = pd.DataFrame(h3_test(tsfm, n_series=a.n))
-        os.makedirs(RESULT_DIRS["h3"], exist_ok=True)
-        df.to_csv(res_path(f"h3{a.suffix}.csv"), index=False)
+        print("saved:", *write_results(df, "h3"))
         if raw_only():
-            print(f"saved: {res_path(f'h3{a.suffix}.csv')}")
             sys.exit(0)
-        summ = h3_summary(df)
-        summ.to_csv(res_path(f"h3_summary{a.suffix}.csv"), index=False)
-        print(f"saved: {res_path(f'h3{a.suffix}.csv')}, {res_path(f'h3_summary{a.suffix}.csv')}")
+        h3_summaries()
         h3_figure()
         sys.exit(0)
 
@@ -682,17 +666,10 @@ def main(argv=None):
         import os
         import pandas as pd
         df = pd.DataFrame(plausibility_test(tsfm, n_series=a.n))
-        os.makedirs(RESULT_DIRS["plausibility"], exist_ok=True)
-        df.to_csv(res_path(f"plausibility{a.suffix}.csv"), index=False)
+        print("saved:", *write_results(df, "plausibility"))
         if raw_only():
-            print(f"saved: {res_path(f'plausibility{a.suffix}.csv')}")
             sys.exit(0)
-        summ, excl = plausibility_summary(df)
-        summ.to_csv(res_path(f"plausibility_summary{a.suffix}.csv"), index=False)
-        excl.to_csv(res_path(f"plausibility_excluded{a.suffix}.csv"), index=False)
-        print(f"saved: {res_path(f'plausibility*{a.suffix}.csv')}")
-        print("saved:", *plot_plausibility(df, out_pos=fig_path("plausibility", f"plaus_positions{a.suffix}.png"),
-                                           out_dose=fig_path("plausibility", f"plaus_dose{a.suffix}.png")))
+        plaus_outputs()
         sys.exit(0)
 
     if a.maskcost:
@@ -700,9 +677,7 @@ def main(argv=None):
         import os
         import pandas as pd
         df = pd.DataFrame(mask_cost_test(tsfm, n_series=a.n))
-        os.makedirs(RESULT_DIRS["h3"], exist_ok=True)
-        df.to_csv(res_path(f"mask_cost{a.suffix}.csv"), index=False)
-        print(f"saved: {res_path(f'mask_cost{a.suffix}.csv')}")
+        print("saved:", *write_results(df, "mask_cost"))
         sys.exit(0)
 
     P = a.period

@@ -48,7 +48,7 @@ to be checked once more on the model card before the final citation.
   - Deterministic: two runs give identical numbers.
   - NaN segment (P/2) in the context: runs, finite output; but MAE rises to
     0.143 / 0.244 (+63% / +180%): like TimesFM, a false alarm is costly.
-    The full test (100 series, k = 1 and 2) is in `results/h3/mask_cost_moirai.csv`
+    The full test (100 series, k = 1 and 2) is in `results/h3/mask_cost/moirai_2_small.csv`
     (run on CPU, 4 s): +59% / +176% at k = 1.
   - Context limit: 512 patches × 16 = 8192 steps; our 384 pass.
 - **Lock file:** `requirements-lock-moirai.txt` = `pip freeze` of `.venv-moirai` (6 Dec 2026;
@@ -98,7 +98,7 @@ Full text: `.venv/Lib/site-packages/tirex_ts-1.4.2.dist-info/licenses/LICENSE`.
   quantile head, flip invariance, fix_quantile_crossing). TimesFM internally
   replaces NaN values by linear interpolation (inferred experimentally, not from
   the documentation: with NaN and with our `interp` repair, MAE and echo differ by
-  at most ~1e-6 in `mask_cost.csv` / `h3.csv`).
+  at most ~1e-6 in `results/h3/mask_cost/` / `results/h3/h3/`).
 - TiRex: `torch` backend (the dedicated CUDA kernels need the `xlstm` package).
 - Bolt, Chronos-2, TimesFM, TiRex are deterministic at inference: reruns give
   exactly the same numbers (verified for Chronos, difference 0).

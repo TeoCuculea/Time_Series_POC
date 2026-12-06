@@ -2,13 +2,14 @@
 
 import numpy as np
 
+from ..grid import read_grid2
 from ..metrics import mean_ci_table
-from ..paths import fig_path, res_path
+from ..paths import fig_path
 from .common import C_GRID, C_INK, C_MUTED, H1_THRESHOLD, TSFM_STYLE, save_fig
 
 
-def plot_by_length(csv=res_path("grid2.csv"), k=1, metric="echo", out=None):
-    """Figure for the proportional grid: the metric by anomaly length.
+def plot_by_length(csv=None, k=1, metric="echo", out=None):
+    """Figure for the proportional grid: the metric by anomaly length (csv: the grid2 rows, read_grid2).
 
     Columns = period, rows = amplitude, x axis = kind/length of the anomaly.
     metric="echo": mean ± bootstrap CI, with the baseline references.
@@ -23,7 +24,7 @@ def plot_by_length(csv=res_path("grid2.csv"), k=1, metric="echo", out=None):
 
     is_ratio = metric in ("width_in", "width_out")      # ratios -> log axis
     is_abs = metric.startswith("width_abs")              # differences -> linear axis
-    df = pd.read_csv(csv)
+    df = read_grid2(csv)
     df = df[df["k"] == k].copy()
     df["cfg"] = df["kind"] + "_" + df["len_frac"].astype(str)
     cfg_order = [("burst_0.25", "burst P/4"), ("burst_0.5", "burst P/2"),
