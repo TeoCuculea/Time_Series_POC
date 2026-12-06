@@ -273,3 +273,216 @@ def real_A_verdict(df, n_boot=5000, sd_method="std"):
             f"{int(res['contradicts'].sum())} contradict; D = {d:.3f} [{D['ci_lo']:.3f}; {D['ci_hi']:.3f}] "
             f"({'holds' if D['ci_lo'] > 0 else 'does not hold'}), {len(weeks)} clusters")
     return res, text, D
+
+
+# ---------------------------------------------------------------- experiment B (design section 8)
+
+# One-off (1) vs. every day of the 8-day context (8); 3 remedies on the most recent occurrence
+B_MS = (1, 8)
+B_REMEDIES = ("untreated", "nan_mask", "interp")
+B_AMP = 5                                     # 5σ, σ = std of the clean context
+# The 5 models that receive NaN natively (the verdict); Moirai / TimesFM are reported only
+B_NATIVE = ("chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small")
+B_E8_MIN, B_K_RATIO, B_F_BAND = 0.5, 0.8, 0.15
+B_GATE_TOL, B_GATE_NAN_TOL = 0.02, 1e-6       # untreated exact values / per-window nan_mask values
+
+
+def real_B_layout():
+    """(L, offset, starts, lo, hi) of burst P/2: starts[j-1] = occurrence j days before the
+    origin (j = 1 most recent); [lo, hi) = the phase window in the forecast day (hours 05-16)."""
+    from .data import layout
+    cfg = A_CONFIGS[0]                                     # burst P/2, offset 5
+    starts = [layout(C, P, j, cfg.offset, cfg.L)[0] for j in range(1, max(B_MS) + 1)]
+    _, lo, hi = layout(C, P, 1, cfg.offset, cfg.L)
+    return cfg.L, cfg.offset, starts, lo, hi
+
+
+def real_B_batches(ctx):
+    """(m, remedy) -> (contexts, inj): burst P/2 at 5σ on the last m days, the remedy on day −1.
+
+    inj = mean injected deviation of ONE occurrence (the most recent), per window."""
+    from .data import make_twins_repeated, repair
+    L, _, starts, lo, hi = real_B_layout()
+    out = {}
+    for m in B_MS:
+        tw = make_twins_repeated(ctx, starts[:m], L, "burst", B_AMP, lo, hi)
+        for how in B_REMEDIES:
+            out[m, how] = (np.array([repair(y, tw.start, L, how, P) for y in tw.anom]), tw.inj)
+    return out
+
+
+def real_B_rows(forecasters, windows, ctx):
+    """Experiment B, one row per model × m × remedy × window (echo, echo_abs, control),
+    with region / origin / week (the cluster). 1 clean + 6 anomalous batches per model."""
+    from .metrics import echo_ratio, split_q
+    _, _, _, lo, hi = real_B_layout()
+    batches = real_B_batches(ctx)
+    meta = windows[["region", "origin", "week"]].to_dict("records")
+    rows = []
+    for name, f in forecasters.items():
+        med_c = split_q(f(ctx, P))[0]
+        for (m, how), (x, inj) in batches.items():
+            med_a = split_q(f(x, P))[0]
+            for i in range(len(ctx)):
+                e, e_abs, ctrl = echo_ratio(med_a[i], med_c[i], lo, hi, inj[i])
+                rows.append(dict(model=name, period=P, m=m, remedy=how, series=i, echo=e, echo_abs=e_abs,
+                                 control=ctrl, **meta[i]))
+    return rows
+
+
+def real_B_expected(ctx):
+    """Expected echo of the 2 linear baselines on every window (design section 9, gate B).
+
+    untreated: naive 1 (m = 1, 8), mean m/8 (exact on any data).
+    nan_mask (day −1 masked; naive fills it from day −2, mean skips it), from the window's data:
+      naive: [y(s − P) − y(s)] / inj,  m = 8: 1 + that;
+      mean:  [x̄7 − x̄8] / inj,          m = 8: 1 + that;
+    the brackets are means over the L hours of the occurrence, x̄8 / x̄7 per-hour means over
+    the 8 days / without day −1. Returns {(model, remedy, m): array of n values}."""
+    L, _, starts, _, _ = real_B_layout()
+    s = starts[0]
+    inj = real_B_batches(ctx)[1, "untreated"][1]
+    days = ctx.reshape(len(ctx), C // P, P)[:, :, s - (C - P):s - (C - P) + L]   # (n, 8 days, L hours)
+    naive = (ctx[:, s - P:s - P + L] - ctx[:, s:s + L]).mean(axis=1) / inj
+    mean = (days[:, :-1].mean(axis=1) - days.mean(axis=1)).mean(axis=1) / inj
+    one = np.ones(len(ctx))
+    out = {}
+    for m in B_MS:
+        out["seasonal_naive", "untreated", m] = one
+        out["seasonal_mean", "untreated", m] = one * m / (C // P)
+        out["seasonal_naive", "nan_mask", m] = naive + (m == 8)
+        out["seasonal_mean", "nan_mask", m] = mean + (m == 8)
+    return out
+
+
+def real_B_gate(df, ctx, a_df=None, tol_same=1e-6):
+    """Gate B. Rows: check, ok, expected (mean over windows), got (mean), max_dev, n, detail.
+
+    1. naive / mean, untreated: the exact values, tolerance 0.02 on EVERY window;
+    2. naive / mean, nan_mask: the per-window values of real_B_expected, tolerance 1e-6;
+    3. (if a_df, the rows of experiment A) m = 1 untreated == A (burst P/2, 5σ, k = 1, σ std),
+       window by window, for every model in both. Not gated: the mean deviation of the
+       nan_mask rows from 0 / 1 (real_B_nan_deviation)."""
+    import pandas as pd
+    out = []
+    exp = real_B_expected(ctx)
+    for (model, how, m), want in exp.items():
+        g = df[(df.model == model) & (df.remedy == how) & (df.m == m)].sort_values("series")
+        if not len(g):
+            continue
+        got = g["echo"].values
+        dev = np.abs(got - want).max()
+        tol = B_GATE_TOL if how == "untreated" else B_GATE_NAN_TOL
+        out.append(dict(check=f"{model} {how} m={m}", ok=bool(dev <= tol and len(got) == len(want)),
+                        expected=want.mean(), got=got.mean(), max_dev=dev, n=len(got),
+                        detail=f"tolerance {tol:g} on every window" + ("" if how == "untreated"
+                                                                       else " (expected computed per window)")))
+    if a_df is not None:
+        key = ["model", "series"]
+        a = a_df[(a_df.sd_method == "std") & (a_df.len_frac == 0.5) & (a_df.amp == 5) & (a_df.k == 1)]
+        new = df[(df.m == 1) & (df.remedy == "untreated")]
+        j = new[key + ["echo"]].merge(a[key + ["echo"]], on=key, suffixes=("", "_A"))
+        for model, g in j.groupby("model"):
+            d = (g["echo"] - g["echo_A"]).abs().max()
+            out.append(dict(check=f"m=1 untreated == A: {model}", ok=bool(d <= tol_same and len(g) == (new.model == model).sum()),
+                            expected=g["echo_A"].mean(), got=g["echo"].mean(), max_dev=d, n=len(g),
+                            detail=f"window by window, tolerance {tol_same:g}"))
+    return pd.DataFrame(out)
+
+
+def real_B_nan_deviation(df):
+    """Reported, not gated: mean echo of naive / mean with nan_mask minus the synthetic ideal
+    (0 at m = 1, 1 at m = 8), with the median and max |deviation| over the windows."""
+    import pandas as pd
+    out = []
+    for model in ("seasonal_naive", "seasonal_mean"):
+        for m in B_MS:
+            e = df[(df.model == model) & (df.remedy == "nan_mask") & (df.m == m)]["echo"].values - (m == 8)
+            if len(e):
+                out.append(dict(model=model, m=m, mean_dev=e.mean(), median_abs_dev=np.median(np.abs(e)),
+                                max_abs_dev=np.abs(e).max(), n=len(e)))
+    return pd.DataFrame(out)
+
+
+def _paired_cluster_boot(series_by_key, weeks, seed, n_boot=5000):
+    """Same week resamples for every key: key -> array (n_boot,) of resampled means.
+
+    series_by_key: key -> echo per window (same window order as weeks)."""
+    ids, inv = np.unique(np.asarray(weeks), return_inverse=True)
+    cnts = np.bincount(inv, minlength=len(ids)).astype(float)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(ids), size=(n_boot, len(ids)))
+    den = cnts[idx].sum(axis=1)
+    return {k: np.bincount(inv, weights=v, minlength=len(ids))[idx].sum(axis=1) / den
+            for k, v in series_by_key.items()}
+
+
+def real_B_summary(df, n_boot=5000):
+    """One row per model × remedy: E1, E8 (cluster CIs, ISO weeks); for nan_mask / interp
+    also F (CI of E1 inside [−0.15, 0.15], reported), K_applies (E8 untreated ≥ 0.5), the ratio
+    E8(remedy) / E8(untreated) with a paired cluster-bootstrap CI and K (lower CI ≥ 0.8); for
+    nan_mask also diff = ratio(nan_mask) − ratio(interp), paired, with its CI (condition ii)."""
+    import pandas as pd
+    tab = mean_ci_table(df, ["model", "remedy", "m"], "echo", cluster="week").set_index(["model", "remedy", "m"])
+    q = lambda b: (np.quantile(b, 0.025), np.quantile(b, 0.975))
+    rows = []
+    for model in dict.fromkeys(df["model"]):
+        d = df[df.model == model]
+        e8 = {how: d[(d.remedy == how) & (d.m == 8)].sort_values("series")
+              for how in B_REMEDIES if ((d.remedy == how) & (d.m == 8)).any()}
+        weeks = e8["untreated"]["week"].values
+        boot = _paired_cluster_boot({h: g["echo"].values for h, g in e8.items()}, weeks,
+                                    group_seed("real_B", model, "ratio"), n_boot)
+        full = {h: g["echo"].mean() for h, g in e8.items()}
+        ratio = {h: full[h] / full["untreated"] for h in e8}
+        rboot = {h: boot[h] / boot["untreated"] for h in e8}
+        for how in B_REMEDIES:
+            if (model, how, 1) not in tab.index:
+                continue
+            r = dict(model=model, remedy=how, native_nan=model in B_NATIVE)
+            for m in B_MS:
+                x = tab.loc[(model, how, m)]
+                r[f"E{m}"], r[f"E{m}_lo"], r[f"E{m}_hi"] = x["mean"], x["ci_lo"], x["ci_hi"]
+            r["n"], r["n_clusters"] = int(x["n"]), int(x["n_clusters"])
+            if how != "untreated":
+                r["F"] = bool(-B_F_BAND <= r["E1_lo"] and r["E1_hi"] <= B_F_BAND)
+                r["K_applies"] = bool(full["untreated"] >= B_E8_MIN)
+                r["ratio8"] = ratio[how]
+                r["ratio8_lo"], r["ratio8_hi"] = q(rboot[how])
+                r["K"] = bool(r["ratio8_lo"] >= B_K_RATIO) if r["K_applies"] else None
+            if how == "nan_mask" and "interp" in ratio:
+                r["diff_interp"] = ratio["nan_mask"] - ratio["interp"]
+                r["diff_lo"], r["diff_hi"] = q(rboot["nan_mask"] - rboot["interp"])
+            rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def real_B_verdict(summ):
+    """Verdict B (design section 8 + Amendment 1, item 3) from real_B_summary.
+
+    Applicable: the native-NaN models with E8(untreated) ≥ 0.5. Per applicable model:
+    (i) lower CI of the nan_mask ratio ≥ 0.8; (ii) lower CI of ratio(nan_mask) − ratio(interp) > 0.
+    REPLICATES if at most one applicable model fails; does NOT replicate if 2 or more fail;
+    INCONCLUSIVE if fewer than 3 models are applicable. Returns (table, text)."""
+    import pandas as pd
+    s = summ[(summ.remedy == "nan_mask") & summ.model.isin(B_NATIVE)]
+    missing = [m for m in B_NATIVE if m not in set(s.model)]
+    if missing:
+        return None, f"verdict B not available: no rows for {missing}"
+    out = []
+    for r in s.itertuples():
+        i_ok, ii_ok = bool(r.ratio8_lo >= B_K_RATIO), bool(r.diff_lo > 0)
+        out.append(dict(model=r.model, E8_untreated=summ[(summ.model == r.model) & (summ.remedy == "untreated")]["E8"].iloc[0],
+                        applicable=bool(r.K_applies), ratio8=r.ratio8, ratio8_lo=r.ratio8_lo, i=i_ok,
+                        diff_interp=r.diff_interp, diff_lo=r.diff_lo, ii=ii_ok,
+                        passes=(i_ok and ii_ok) if r.K_applies else None))
+    res = pd.DataFrame(out)
+    app = res[res.applicable]
+    fails = int((app.passes == False).sum())                 # noqa: E712
+    if len(app) < 3:
+        word = "is INCONCLUSIVE"
+    else:
+        word = "REPLICATES" if fails <= 1 else "does NOT replicate"
+    text = (f"B {word}: {len(app)} of {len(B_NATIVE)} native-NaN models applicable "
+            f"(E8 untreated ≥ {B_E8_MIN}), {len(app) - fails} pass (i) and (ii), {fails} fail")
+    return res, text

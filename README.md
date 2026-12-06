@@ -23,10 +23,10 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `echo/persistence.py` | persistence vs. phase copying, patch boundaries |
 | `echo/masking.py` | H3 (masking the anomaly), the cost of a false alarm |
 | `echo/plausibility.py` | anomaly within / beyond the series' range, dose–response |
-| `echo/real.py` | real-data pilot (`docs/REAL_design.md`): SMARD loading, holiday table, extreme-hour rule, candidate windows + exclusions, the balanced sample, experiment A rows, gate, summary (cluster CIs) and verdict (σ = std; the same rule on σ = mad is reported only); its outputs go to `results/real/` (`RESULTS`) |
+| `echo/real.py` | real-data pilot (`docs/REAL_design.md`): SMARD loading, holiday table, extreme-hour rule, candidate windows + exclusions, the balanced sample; experiments A and B: rows, gate, summary (cluster CIs) and verdict (σ = std; the same rule on σ = mad is reported only); its outputs go to `results/real/` (`RESULTS`) |
 | `echo/plots.py` | all figures |
 | `echo/cli.py` | command-line options (`python echo_poc.py --help`) |
-| `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` |
+| `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` (`python -m pytest -q -rs` also shows why a test was skipped) |
 | `tests/test_docs.py` | the POC docx generated into a tmp folder and checked by `check_doc_numbers.py` (0 differences, 0 numbers not covered); a number changed on purpose must be caught (exit 1, that check named); skipped if a figure is missing |
 | `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
 | `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
@@ -83,7 +83,8 @@ without a model work only on CSVs and need no GPU.
 | `--realA` (baselines only = gate on CPU; then `--realA --tsfm small,base,c2,timesfm,tirex,t5`, and `--realA --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment A (design: `docs/REAL_design.md`): the 100 windows, burst P/2 and P × 3σ, 5σ × k = 1, 2 × σ std / mad; gate, summary with cluster CIs, verdict (std; mad reported only) and figure from all `results/real/real_A*.csv` | `results/real/`: `real_windows.csv`, `real_A*.csv`, `real_A_gate.csv`, `real_A_summary.csv`, `real_A_verdict.csv`, `real_A_verdict_mad.csv`, `real_A_group.csv` (D per σ); `figures/real/real_vs_synth.png` |
 | `--concat-grid2` | rebuild `grid2.csv` from its .venv models + the model rows of `grid2_t5.csv` and `grid2_moirai.csv` (idempotent; checks that their baseline rows equal those of `grid2.csv`) | `results/grid2.csv` |
 | `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
-| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report, real-data pilot A report and the H3 / persistence / plausibility / pilot figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `results/real/real_A_*.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png`, `figures/real/real_vs_synth.png` |
+| `--realB` (baselines only = gate B on CPU; then `--realB --tsfm small,base,c2,timesfm,tirex,t5`, and `--realB --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment B (design: `docs/REAL_design.md`, section 8 + Amendment 1): the same 100 windows, burst P/2 5σ on the last m = 1 / 8 days × remedy on day −1 (untreated, nan_mask, interp); gate B (exact untreated values, per-window nan_mask values, m = 1 untreated == A window by window), summary with paired cluster-bootstrap ratios, verdict | `results/real/real_B*.csv`, `real_B_gate.csv`, `real_B_nan_deviation.csv`, `real_B_summary.csv`, `real_B_verdict.csv` |
+| `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report, real-data pilot A and B reports and the H3 / persistence / plausibility / pilot figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `results/real/real_A_*.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png`, `figures/real/real_vs_synth.png` |
 
 Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
 `grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/`, `h4/` and `real/`.
@@ -225,6 +226,11 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     longer contradicts it: pilot row in 6, the real-data limitation in 7 (one set, one
     configuration, the class depends on σ), the facts of "Date reale" in 8; the subtitle date is
     generated (`--date`). Dated note in `docs/REAL_design.md` (paths, robustness files).
+19. **Experiment B, step 1: code + gate B on CPU** (6 Dec 2026). `--realB` without a TSFM: gate B
+    passes 13 of 13 (untreated exact; nan_mask equal to the per-window values; m = 1 untreated ==
+    experiment A window by window, |diff| 0). On real load the nan_mask baselines deviate a little
+    from 0 / 1 (naive −0.01, mean −0.02 on average), and interp also cuts the normal daytime hump
+    (naive with interp: −0.29 at m = 1 and 8). No TSFM run yet.
 
 ## The hypotheses, where we stand
 

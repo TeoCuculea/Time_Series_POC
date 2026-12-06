@@ -32,7 +32,8 @@ def docx_path(tmp_path_factory):
     missing = [f for f in re.findall(r'figure\(f"\{ROOT\}/(figures/[^"]+\.png)"', src)
                if not os.path.exists(os.path.join(ROOT, f))]
     if missing:
-        pytest.skip(f"figures not built: {missing}")
+        pytest.skip(f"figures not built: {missing}; rebuild them without GPU, from the CSVs in results/: "
+                    "python echo_poc.py --main2 && python echo_poc.py --summaries")
     out = str(tmp_path_factory.mktemp("doc") / "poc.docx")
     code, log = run(MAKE_DOC, out)
     assert code == 0, log

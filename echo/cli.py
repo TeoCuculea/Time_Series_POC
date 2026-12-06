@@ -51,6 +51,25 @@ def h4_report():
     return gate, summ
 
 
+# The files real_A_report writes (everything else matching real_A*.csv holds per-window rows)
+REAL_A_OUTPUTS = {"real_A_gate", "real_A_summary", "real_A_verdict", "real_A_verdict_mad", "real_A_group"}
+
+
+def real_windows_ctx():
+    """The 100 pilot windows (seed 0) and their clean contexts (100, 192), rebuilt from data/real/;
+    checked against results/real/real_windows.csv when it exists (the windows of experiment A)."""
+    import os
+    import pandas as pd
+    from .real import REGIONS, RESULTS, candidate_windows, load_region, select_windows, window_arrays
+    data = {r: load_region(r) for r in REGIONS}
+    win = select_windows(candidate_windows(data), seed=0)
+    path = f"{RESULTS}/real_windows.csv"
+    if os.path.exists(path):
+        saved = pd.read_csv(path)
+        assert saved[["region", "origin"]].equals(win[["region", "origin"]].reset_index(drop=True)),             f"the windows differ from {path}"
+    return win, window_arrays(win, data)[0]
+
+
 def real_A_report():
     """Gate, summary (cluster CIs), verdict (+ the same rule on σ = mad, reported only) and the
     figure of experiment A, from the per-window files results/real/real_A{,_<suffix>}.csv."""
@@ -59,9 +78,8 @@ def real_A_report():
     import pandas as pd
     from .plots import plot_real_vs_synth
     from .real import RESULTS, real_A_gate, real_A_summary, real_A_verdict
-    outputs = {"real_A_gate", "real_A_summary", "real_A_verdict", "real_A_verdict_mad", "real_A_group"}
     files = [f for f in sorted(glob.glob(f"{RESULTS}/real_A*.csv"))
-             if os.path.basename(f)[:-4] not in outputs]
+             if os.path.basename(f)[:-4] not in REAL_A_OUTPUTS]
     df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
     gate = pd.DataFrame(real_A_gate(df), columns=["check", "ok", "detail"])
     gate.to_csv(f"{RESULTS}/real_A_gate.csv", index=False)
@@ -86,6 +104,40 @@ def real_A_report():
     if verdicts and os.path.exists("results/summary2_ci.csv"):
         print("saved:", plot_real_vs_synth(summ, pd.read_csv("results/summary2_ci.csv"), verdicts,
                                            pd.DataFrame(group)))
+    return gate, summ
+
+
+def real_B_report():
+    """Gate B, nan_mask deviations (reported), summary and verdict of experiment B, from the
+    per-window files results/real/real_B{,_<suffix>}.csv (no models; the windows are rebuilt
+    from data/real/ for the per-window expected values)."""
+    import glob
+    import os
+    import pandas as pd
+    from .real import RESULTS, real_B_gate, real_B_nan_deviation, real_B_summary, real_B_verdict
+    outputs = {"real_B_gate", "real_B_nan_deviation", "real_B_summary", "real_B_verdict"}
+    files = [f for f in sorted(glob.glob(f"{RESULTS}/real_B*.csv")) if os.path.basename(f)[:-4] not in outputs]
+    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    win, ctx = real_windows_ctx()
+    a_files = [f for f in sorted(glob.glob(f"{RESULTS}/real_A*.csv")) if os.path.basename(f)[:-4] not in REAL_A_OUTPUTS]
+    a_df = pd.concat([pd.read_csv(f) for f in a_files], ignore_index=True) if a_files else None
+    gate = real_B_gate(df, ctx, a_df)
+    gate.to_csv(f"{RESULTS}/real_B_gate.csv", index=False)
+    print(f"gate B ({', '.join(files)}): {int(gate.ok.sum())} of {len(gate)} checks pass")
+    with pd.option_context("display.width", 200, "display.max_colwidth", 60):
+        print(gate.drop(columns="detail").to_string(index=False, float_format=lambda v: f"{v:.3g}"))
+    dev = real_B_nan_deviation(df)
+    dev.to_csv(f"{RESULTS}/real_B_nan_deviation.csv", index=False)
+    print("nan_mask rows vs. the synthetic 0 / 1 (reported, not gated):")
+    print(dev.round(3).to_string(index=False))
+    summ = real_B_summary(df)
+    summ.to_csv(f"{RESULTS}/real_B_summary.csv", index=False)
+    print(f"saved: {RESULTS}/real_B_gate.csv, real_B_nan_deviation.csv, real_B_summary.csv")
+    res, text = real_B_verdict(summ)
+    if res is not None:
+        res.to_csv(f"{RESULTS}/real_B_verdict.csv", index=False)
+        print(res.round(3).to_string(index=False))
+    print(text)
     return gate, summ
 
 
@@ -115,7 +167,7 @@ def parse_args(argv=None):
                           "-> results/parrot_agreement.csv")
     cmd.add_argument("--summaries", action="store_true",
                      help="rebuild h3_summary, plausibility_summary / _excluded, plaus_position_r2, H4 report, "
-                          "the real-data pilot A report (results/real/, figures/real/real_vs_synth.png) "
+                          "the real-data pilot A and B reports (results/real/, figures/real/real_vs_synth.png) "
                           "and the persistence / plausibility figures from the per-series CSVs "
                           "(with --suffix: e.g. h3_moirai.csv, persist_curves_moirai.csv)")
     run_ = p.add_argument_group("commands (run models)")
@@ -142,6 +194,12 @@ def parse_args(argv=None):
                            "results/real/real_windows.csv, echo -> results/real/real_A{suffix}.csv, then "
                            "gate + summary + verdict (std; mad reported only) + figures/real/real_vs_synth.png "
                            "from all real_A*.csv (baselines only without --suffix; no TSFM given = gate on CPU)")
+    run_.add_argument("--realB", action="store_true",
+                      help="real-data pilot, experiment B (docs/REAL_design.md, section 8): the same 100 "
+                           "windows, burst P/2 5σ on the last m = 1 / 8 days x remedy (untreated, nan_mask, "
+                           "interp) on day −1 -> results/real/real_B{suffix}.csv, then gate B + summary + "
+                           "verdict from all real_B*.csv (baselines only without --suffix; no TSFM given = "
+                           "gate on CPU)")
     run_.add_argument("--plot", action="store_true", help="one series per model: forecasts and d(h)")
     run_.add_argument("--explain", action="store_true",
                       help="explanatory figures (figures/explain/): forecasts of the given models are "
@@ -273,6 +331,11 @@ def main(argv=None):
         from .real import RESULTS
         if os.path.exists(f"{RESULTS}/real_A.csv"):
             real_A_report()
+        if os.path.exists(f"{RESULTS}/real_B.csv"):
+            if os.path.exists("data/real/smard_410_DE.csv"):       # gate B needs the windows' data
+                real_B_report()
+            else:
+                print("real_B report skipped: data/real/ is missing (python scripts/fetch_smard.py)")
         sys.exit(0)
 
     if a.t5_samples:
@@ -408,6 +471,19 @@ def main(argv=None):
         df.to_csv(f"{RESULTS}/real_A{a.suffix}.csv", index=False)
         print(f"saved: {RESULTS}/real_A{a.suffix}.csv ({len(df)} rows, models: {', '.join(models)})")
         real_A_report()
+        sys.exit(0)
+
+    if a.realB:
+        # real-data pilot, experiment B (docs/REAL_design.md); Moirai: .venv-moirai with --suffix _moirai
+        import pandas as pd
+        from .real import RESULTS, real_B_rows
+        from .recurrence import h4_baselines
+        win, ctx = real_windows_ctx()
+        models = {**(h4_baselines(24) if a.suffix == "" else {}), **tsfm}
+        df = pd.DataFrame(real_B_rows(models, win, ctx))
+        df.to_csv(f"{RESULTS}/real_B{a.suffix}.csv", index=False)
+        print(f"saved: {RESULTS}/real_B{a.suffix}.csv ({len(df)} rows, models: {', '.join(models)})")
+        real_B_report()
         sys.exit(0)
 
     if a.grid:

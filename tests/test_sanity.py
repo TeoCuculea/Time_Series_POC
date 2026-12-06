@@ -526,3 +526,96 @@ def test_real_A_verdict_rules():
             r["echo"] -= 0.15
     res, text, _ = real_A_verdict(pd.DataFrame(rows))
     assert res.set_index("model").loc["chronos_bolt_small", "contradicts"] and "NOT" in text
+
+
+# ---------------------------------------------------------------- real-data pilot, experiment B
+
+def _fake_B_windows(n=40, seed=0):
+    """n fake windows: daily shape + a different level for each day (weekday / weekend) + noise;
+    6 ISO-week clusters. Returns (windows, contexts (n, 192))."""
+    import pandas as pd
+    from echo.real import C, P
+    rng = np.random.default_rng(seed)
+    t = np.arange(C)
+    day_level = rng.normal(0, 40, size=(n, C // P)).repeat(P, axis=1)
+    ctx = 1000 + 100 * np.sin(2 * np.pi * (t % P) / P) + day_level + rng.normal(0, 5, (n, C))
+    win = pd.DataFrame(dict(region="DE", origin=[f"o{i}" for i in range(n)],
+                            week=[f"2026-W{i % 6:02d}" for i in range(n)]))
+    return win, ctx
+
+
+def _nan_aware_model(batch, h):
+    """A deterministic fake TSFM that skips NaN: weighted per-hour mean of the last 3 days."""
+    from echo.real import P
+    x = np.asarray(batch, dtype=float)[:, -3 * P:].reshape(len(batch), 3, P)
+    w = np.array([0.2, 0.3, 0.5])[None, :, None] * ~np.isnan(x)
+    return (np.nansum(x * w, axis=1) / w.sum(axis=1))[:, :h]
+
+
+def test_real_B_gate_on_fake_windows():
+    # the linear baselines meet the exact (untreated) and per-window (nan_mask) values; the
+    # nan_mask values really differ from 0 / 1 here (days differ), so the per-window formula matters
+    import pandas as pd
+    from echo.real import real_B_expected, real_B_gate, real_B_rows
+    from echo.recurrence import h4_baselines
+    win, ctx = _fake_B_windows()
+    df = pd.DataFrame(real_B_rows(h4_baselines(24), win, ctx))
+    gate = real_B_gate(df, ctx)
+    assert len(gate) == 8 and gate["ok"].all(), gate
+    exp = real_B_expected(ctx)
+    assert np.abs(exp["seasonal_naive", "nan_mask", 1]).max() > 0.05
+    assert np.abs(exp["seasonal_mean", "nan_mask", 8] - 1).max() > 0.005
+
+
+def test_real_B_m1_untreated_equals_experiment_A():
+    # m = 1 untreated is the cell burst P/2, 5σ, k = 1, σ std of experiment A, window by window
+    import pandas as pd
+    from echo.real import real_A_rows, real_B_gate, real_B_rows
+    from echo.recurrence import h4_baselines
+    win, ctx = _fake_B_windows(n=12)
+    models = {**h4_baselines(24), "fake_tsfm": _nan_aware_model}
+    a = pd.DataFrame(real_A_rows(models, win, ctx, np.zeros((len(ctx), 24))))
+    b = pd.DataFrame(real_B_rows(models, win, ctx))
+    gate = real_B_gate(b, ctx, a)
+    same = gate[gate.check.str.startswith("m=1 untreated == A")]
+    assert len(same) == len(models) and same["ok"].all() and (same["max_dev"] == 0).all(), same
+
+
+def test_real_B_ratio_is_paired():
+    # remedy = 0.9 × untreated on every window -> ratio 0.9 with a CI of zero width (same
+    # clusters in numerator and denominator); K holds, F is reported
+    import pandas as pd
+    from echo.real import real_B_summary
+    rng = np.random.default_rng(1)
+    rows = []
+    for i in range(30):
+        e8 = rng.uniform(0.5, 1.5)
+        for how, f in (("untreated", 1.0), ("nan_mask", 0.9), ("interp", 0.5)):
+            for m, e in ((1, rng.normal(0, 0.05)), (8, e8 * f)):
+                rows.append(dict(model="chronos_2", remedy=how, m=m, series=i, echo=e, week=f"W{i % 7}"))
+    s = real_B_summary(pd.DataFrame(rows)).set_index("remedy")
+    r = s.loc["nan_mask"]
+    assert r["ratio8"] == pytest.approx(0.9) and r["ratio8_lo"] == pytest.approx(0.9) and r["ratio8_hi"] == pytest.approx(0.9)
+    assert r["K"] and r["diff_interp"] == pytest.approx(0.4) and r["diff_lo"] == pytest.approx(0.4)
+
+
+def test_real_B_verdict_rules():
+    # Amendment 1, item 3: at most one applicable model failing -> replicates; two -> does not;
+    # fewer than 3 applicable (E8 untreated < 0.5) -> inconclusive
+    import pandas as pd
+    from echo.real import B_NATIVE, real_B_verdict
+
+    def summ(e8, ratio_lo, diff_lo):
+        rows = []
+        for k, m in enumerate(B_NATIVE):
+            rows.append(dict(model=m, remedy="untreated", E8=e8[k]))
+            rows.append(dict(model=m, remedy="nan_mask", E8=0.0, K_applies=e8[k] >= 0.5, ratio8=ratio_lo[k],
+                             ratio8_lo=ratio_lo[k], diff_interp=diff_lo[k], diff_lo=diff_lo[k]))
+        return pd.DataFrame(rows)
+    ok, bad = [1] * 5, [0.9] * 5
+    _, text = real_B_verdict(summ(ok, [0.85, 0.9, 0.7, 0.9, 0.9], [0.1] * 5))     # 1 fails (i)
+    assert text.startswith("B REPLICATES")
+    _, text = real_B_verdict(summ(ok, [0.85, 0.9, 0.7, 0.9, 0.9], [0.1, -0.01, 0.1, 0.1, 0.1]))   # 2 fail
+    assert text.startswith("B does NOT replicate")
+    res, text = real_B_verdict(summ([1, 1, 0.3, 0.2, 0.4], bad, [0.1] * 5))       # 2 applicable
+    assert text.startswith("B is INCONCLUSIVE") and res["applicable"].sum() == 2
