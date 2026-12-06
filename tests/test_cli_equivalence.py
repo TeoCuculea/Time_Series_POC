@@ -194,9 +194,11 @@ def stand_ins(tmp):
         open(os.path.join(tmp, p), "w").close()
 
 
-def record(argv, monkeypatch, tmp_path):
-    """Run main(argv) with the recorders; returns the list of [function, args, kwargs]."""
+def record(argv, monkeypatch, tmp_path, raw=False, want_exit=0):
+    """Run main(argv) with the recorders; returns the list of [function, args, kwargs].
+    raw=True: as if run from .venv-moirai (ECHO_RAW_ONLY=1); want_exit: the expected exit code."""
     calls = []
+    monkeypatch.setenv("ECHO_RAW_ONLY", "1" if raw else "0")
     root = str(tmp_path)
 
     def recorder(label, make):
@@ -214,10 +216,12 @@ def record(argv, monkeypatch, tmp_path):
         ["DataFrame.to_csv", ser([path], root), ser(k, root)]))
     stand_ins(root)
     monkeypatch.chdir(tmp_path)
+    code = 0
     try:
         cli.main(argv)
     except SystemExit as e:
-        assert e.code in (0, None), f"exit code {e.code}"
+        code = e.code or 0
+    assert code == want_exit, f"exit code {code}, expected {want_exit}"
     return calls
 
 
@@ -260,3 +264,45 @@ def test_every_readme_command_is_covered():
     flags = {re.match(r"\| `(--[\w-]+)", line).group(1) for line in table}
     covered = {a for _, argv in COMMANDS for a in argv if a.startswith("--")}
     assert flags and flags <= covered, f"not covered: {sorted(flags - covered)}"
+
+
+# ---------------------------------------------------------------- run from .venv-moirai: raw CSV only
+# Summaries, gates, verdicts and exploratory tables are written only from .venv
+RAW_RUNS = [
+    ["--h4", "--tsfm", "moirai", "--suffix", "_moirai"],
+    ["--realA", "--tsfm", "moirai", "--suffix", "_moirai"],
+    ["--realB", "--tsfm", "moirai", "--suffix", "_moirai"],
+    ["--h3", "--tsfm", "moirai", "--suffix", "_moirai"],
+    ["--plaus", "--tsfm", "moirai", "--suffix", "_moirai"],
+    ["--persist", "--tsfm", "moirai", "--suffix", "_moirai"],
+    ["--maskcost", "--tsfm", "moirai", "--suffix", "_moirai"],
+    ["--h4-interp", "--tsfm", "moirai"],
+    ["--grid2", "--tsfm", "moirai", "--out", "results/grid2_moirai.csv"],
+]
+RAW_FILE = r"results/(real/)?[A-Za-z0-9_]+_moirai\.csv|results/real/real_windows\.csv|results/explore_h4_interp\.csv"
+DERIVED = ("gate", "summary", "verdict", "explore", "report", "position_r2", "deviation")
+
+
+@pytest.mark.parametrize("argv", RAW_RUNS, ids=[" ".join(a[:3]) for a in RAW_RUNS])
+def test_moirai_venv_writes_raw_csv_only(argv, monkeypatch, tmp_path, capsys):
+    import re
+    calls = record(argv, monkeypatch, tmp_path, raw=True)
+    written = [c[1][0] for c in calls if c[0] == "DataFrame.to_csv"]
+    assert written and all(re.fullmatch(RAW_FILE, w) for w in written), written
+    assert not [c[0] for c in calls if any(d in c[0] for d in DERIVED)]
+    assert cli.RAW_ONLY_MSG in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("flag", ["--summaries", "--main", "--main2", "--exceed", "--parrotcorr"])
+def test_moirai_venv_refuses_summary_commands(flag, monkeypatch, tmp_path, capsys):
+    calls = record([flag], monkeypatch, tmp_path, raw=True, want_exit=1)
+    assert not [c for c in calls if c[0] == "DataFrame.to_csv"]
+    assert cli.RAW_ONLY_MSG in capsys.readouterr().out
+
+
+def test_raw_only_follows_the_interpreter(monkeypatch):
+    monkeypatch.delenv("ECHO_RAW_ONLY", raising=False)
+    monkeypatch.setattr(cli.sys, "prefix", os.path.join(ROOT, ".venv-moirai"))
+    assert cli.raw_only()
+    monkeypatch.setattr(cli.sys, "prefix", os.path.join(ROOT, ".venv"))
+    assert not cli.raw_only()

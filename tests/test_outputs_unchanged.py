@@ -1,4 +1,4 @@
-"""The CSVs the CPU commands produce are the ones in git (no GPU; ~3–4 min, marked slow).
+"""The CSVs the CPU commands produce are the ones in git, byte for byte (no GPU; ~5 min, marked slow).
 
 Each test copies the code of the working tree (echo/, echo_poc.py) and the results/ of the git
 index into a tmp folder, runs the commands there and compares every CSV with the index version
@@ -10,6 +10,7 @@ repo are never touched. No CSV holds a run date, so no column is left out of the
   - test_*_gate_baselines: --h4, --realA, --realB with the baselines only (the gates on CPU)
     -> the baseline rows of h4.csv / real_A.csv / real_B.csv equal the same rows in git, the
     pilot windows equal, every gate check passes;
+  - test_grid2_baselines: --grid2 without a TSFM -> the baseline rows of grid2.csv equal git;
   - test_fake_model_full_paths: a deterministic NaN-aware fake model through --h4 and --realB
     with the full write paths (its own file, seen by the gate and the summary).
 
@@ -27,17 +28,9 @@ import pandas as pd
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENV = {**os.environ, "PYTHONIOENCODING": "utf-8", "MPLBACKEND": "Agg"}
+ENV = {**os.environ, "PYTHONIOENCODING": "utf-8", "MPLBACKEND": "Agg", "ECHO_RAW_ONLY": "0"}
 HAS_REAL = bool(glob.glob(os.path.join(ROOT, "data", "real", "smard_410_*.csv")))
 NO_REAL = "data/real/smard_410_*.csv missing (not in git): python scripts/fetch_smard.py"
-
-# Written last from .venv-moirai (other numpy / pandas), so they differ from a .venv rebuild by
-# float rounding only (max |diff| 1.1e-13 on 6 Dec 2026): compared at 1e-12, text columns exact
-# except numbers below 1e-12 inside them (tiny())
-FLOAT_NOISE = {f"results/real/{n}.csv" for n in (
-    "real_A_gate", "real_A_summary", "real_A_verdict", "real_B_explore", "real_B_gate",
-    "real_B_nan_deviation", "real_B_summary", "real_B_verdict")}
-NOISE_TOL = 1e-12
 
 pytestmark = pytest.mark.slow
 
@@ -84,26 +77,7 @@ def text(path):
         return f.read().replace("\r\n", "\n")
 
 
-def tiny(col):
-    """Text cells with numbers below 1e-12 written in e-notation (gate details such as
-    'max |echo - 0.125| = 4.02e-16') masked as <tiny>; NaN as <NA>."""
-    return col.fillna("<NA>").astype(str).str.replace(r"\d(?:\.\d+)?e-(?:1[2-9]|[2-9]\d)", "<tiny>", regex=True)
-
-
-def same_up_to_noise(a, b):
-    """Two CSV texts: same columns / shape, same text cells (but <tiny>), numbers within NOISE_TOL."""
-    from io import StringIO
-    x, y = pd.read_csv(StringIO(a)), pd.read_csv(StringIO(b))
-    if list(x.columns) != list(y.columns) or x.shape != y.shape:
-        return False
-    for c in x.columns:
-        if pd.api.types.is_numeric_dtype(x[c]) and not pd.api.types.is_bool_dtype(x[c]):
-            u, v = x[c].to_numpy(float), y[c].to_numpy(float)
-            if not (np.array_equal(np.isnan(u), np.isnan(v)) and np.nanmax(np.abs(u - v), initial=0) <= NOISE_TOL):
-                return False
-        elif not tiny(x[c]).equals(tiny(y[c])):
-            return False
-    return True
+BASE = {"seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP"}
 
 
 def lines_of(csv_text, models):
@@ -124,8 +98,7 @@ def test_cpu_rebuild_identical(copy, ref):
     produced = sorted(os.path.relpath(f, copy).replace("\\", "/")
                       for f in glob.glob(str(copy / "results" / "**" / "*.csv"), recursive=True))
     assert sorted(ref) == produced, "a CSV appeared or disappeared"
-    diff = [p for p in produced if text(copy / p) != ref[p]
-            and not (p in FLOAT_NOISE and same_up_to_noise(text(copy / p), ref[p]))]
+    diff = [p for p in produced if text(copy / p) != ref[p]]
     assert not diff, f"differ from git: {diff}"
 
 
@@ -157,6 +130,12 @@ def test_realB_gate_baselines(copy, ref):
     assert pd.read_csv(copy / "results/real/real_B_gate.csv").ok.all(), out
 
 
+def test_grid2_baselines(copy, ref):
+    """--grid2 on CPU (baselines only, 100 series): their rows of grid2.csv, text for text."""
+    run(copy, "--grid2", "--n", "100")
+    assert lines_of(text(copy / "results/grid2.csv"), BASE) == lines_of(ref["results/grid2.csv"], BASE)
+
+
 def fake_nan_model(batch_ctx, h):
     """Deterministic, NaN-aware: per-phase nanmean of the context periods (P = h), ± 1 as q0.1 / q0.9."""
     out = []
@@ -172,6 +151,7 @@ def test_fake_model_full_paths(copy, monkeypatch):
     import echo.cli as cli
     monkeypatch.setattr(cli, "TSFM_MODELS", {**cli.TSFM_MODELS, "fake": ("fake_nan", lambda: fake_nan_model)})
     monkeypatch.setenv("MPLBACKEND", "Agg")
+    monkeypatch.setenv("ECHO_RAW_ONLY", "0")
     monkeypatch.chdir(copy)
     with pytest.raises(SystemExit):
         cli.main(["--h4", "--tsfm", "fake", "--suffix", "_fake", "--n", "10"])

@@ -32,6 +32,20 @@ EXAMPLES = """examples:
 If several commands are given, the first one in the list above runs."""
 
 
+RAW_ONLY_MSG = ("raw CSV only (run from .venv-moirai): summaries, gates, verdicts and exploratory tables are "
+                "written only from .venv; rebuild them there with: python echo_poc.py --summaries")
+
+
+def raw_only():
+    """True when run from .venv-moirai: only the raw per-series CSV of the models is written.
+    ECHO_RAW_ONLY=1 / 0 forces it (tests)."""
+    import os
+    env = os.environ.get("ECHO_RAW_ONLY")
+    if env is not None:
+        return env == "1"
+    return os.path.basename(os.path.normpath(sys.prefix)).lower() == ".venv-moirai"
+
+
 def h4_report():
     """Gate, summary, verdicts and figure from results/h4.csv + results/h4_<suffix>.csv (no models)."""
     import glob
@@ -238,6 +252,10 @@ def parse_args(argv=None):
 
 def main(argv=None):
     a = parse_args(argv)
+    if raw_only():
+        print(RAW_ONLY_MSG)
+        if a.main or a.main2 or a.exceed or a.parrotcorr or a.summaries:
+            sys.exit(1)        # these commands only write summaries / tables: nothing to do here
 
     if a.main:
         # needs no models: only reads the CSV produced by --grid
@@ -357,6 +375,10 @@ def main(argv=None):
         df = pd.DataFrame(rows)
         os.makedirs("results", exist_ok=True)
         df.to_csv("results/explore_t5_samples.csv", index=False)
+        if raw_only():
+            save_show(show, "results/explore_t5_samples.npz")
+            print("saved: results/explore_t5_samples.csv, .npz")
+            sys.exit(0)
         summ = t5_samples_summary(df)
         summ.to_csv("results/explore_t5_samples_summary.csv", index=False)
         save_show(show, "results/explore_t5_samples.npz")
@@ -439,6 +461,9 @@ def main(argv=None):
                                   baselines=False))
         os.makedirs("results", exist_ok=True)
         df.to_csv("results/explore_h4_interp.csv", index=False)
+        if raw_only():
+            print("saved: results/explore_h4_interp.csv")
+            sys.exit(0)
         summ = explore_interp_summary(df)
         summ.to_csv("results/explore_h4_interp_summary.csv", index=False)
         print("saved: results/explore_h4_interp.csv, results/explore_h4_interp_summary.csv")
@@ -454,6 +479,8 @@ def main(argv=None):
         os.makedirs("results", exist_ok=True)
         df.to_csv(f"results/h4{a.suffix}.csv", index=False)
         print(f"saved: results/h4{a.suffix}.csv ({len(df)} rows)")
+        if raw_only():
+            sys.exit(0)
         h4_report()
         sys.exit(0)
 
@@ -479,6 +506,8 @@ def main(argv=None):
         df = pd.DataFrame(real_A_rows(models, win, ctx, truth))
         df.to_csv(f"{RESULTS}/real_A{a.suffix}.csv", index=False)
         print(f"saved: {RESULTS}/real_A{a.suffix}.csv ({len(df)} rows, models: {', '.join(models)})")
+        if raw_only():
+            sys.exit(0)
         real_A_report()
         sys.exit(0)
 
@@ -492,6 +521,8 @@ def main(argv=None):
         df = pd.DataFrame(real_B_rows(models, win, ctx))
         df.to_csv(f"{RESULTS}/real_B{a.suffix}.csv", index=False)
         print(f"saved: {RESULTS}/real_B{a.suffix}.csv ({len(df)} rows, models: {', '.join(models)})")
+        if raw_only():
+            sys.exit(0)
         real_B_report()
         sys.exit(0)
 
@@ -547,6 +578,9 @@ def main(argv=None):
         df = pd.DataFrame(h3_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
         df.to_csv(f"results/h3{a.suffix}.csv", index=False)
+        if raw_only():
+            print(f"saved: results/h3{a.suffix}.csv")
+            sys.exit(0)
         summ = h3_summary(df)
         summ.to_csv(f"results/h3_summary{a.suffix}.csv", index=False)
         print(f"saved: results/h3{a.suffix}.csv, results/h3_summary{a.suffix}.csv")
@@ -560,6 +594,9 @@ def main(argv=None):
         df = pd.DataFrame(plausibility_test(tsfm, n_series=a.n))
         os.makedirs("results", exist_ok=True)
         df.to_csv(f"results/plausibility{a.suffix}.csv", index=False)
+        if raw_only():
+            print(f"saved: results/plausibility{a.suffix}.csv")
+            sys.exit(0)
         summ, excl = plausibility_summary(df)
         summ.to_csv(f"results/plausibility_summary{a.suffix}.csv", index=False)
         excl.to_csv(f"results/plausibility_excluded{a.suffix}.csv", index=False)

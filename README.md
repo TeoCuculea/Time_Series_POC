@@ -29,7 +29,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` (`python -m pytest -q -rs` also shows why a test was skipped) |
 | `tests/test_docs.py` | the POC docx generated into a tmp folder and checked by `check_doc_numbers.py` (0 differences, 0 numbers not covered); a number changed on purpose must be caught (exit 1, that check named); skipped if a figure is missing |
 | `tests/test_cli_equivalence.py` | every command of the table below run with recorders instead of the experiment functions, models, figures and CSV reads / writes: the calls, their arguments and the CSV paths must equal `tests/data/cli_calls.json` (rewritten only on purpose: `ECHO_UPDATE_CLI_CALLS=1`) |
-| `tests/test_outputs_unchanged.py` | marked `slow` (~4.5 min; skip with `python -m pytest -m "not slow"`): in a tmp copy, the CPU commands (`--concat-grid2`, `--main`, `--main2`, `--exceed`, `--parrotcorr`, `--summaries` ×3) must give the CSVs of git; the gates of `--h4`, `--realA`, `--realB` on the baselines; a fake NaN-aware model through `--h4` and `--realB`. The `--realA` / `--realB` parts are skipped without `data/real/` |
+| `tests/test_outputs_unchanged.py` | marked `slow` (~4.5 min; skip with `python -m pytest -m "not slow"`): in a tmp copy, the CPU commands (`--concat-grid2`, `--main`, `--main2`, `--exceed`, `--parrotcorr`, `--summaries` ×3) must give the CSVs of git; byte for byte; the gates of `--h4`, `--realA`, `--realB` and the rows of `--grid2` on the baselines; a fake NaN-aware model through `--h4` and `--realB`. The `--realA` / `--realB` parts are skipped without `data/real/` |
 | `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
 | `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
 | `NOTES.md` | versions, licences, run settings that may matter |
@@ -87,6 +87,12 @@ without a model work only on CSVs and need no GPU.
 | `--parrotcorr` | TSFM echo vs. context parroting echo, series by series (from `grid2.csv`) | `results/parrot_agreement.csv` |
 | `--realB` (baselines only = gate B on CPU; then `--realB --tsfm small,base,c2,timesfm,tirex,t5`, and `--realB --tsfm moirai --suffix _moirai` from `.venv-moirai`) | real-data pilot, experiment B (design: `docs/REAL_design.md`, section 8 + Amendment 1): the same 100 windows, burst P/2 5σ on the last m = 1 / 8 days × remedy on day −1 (untreated, nan_mask, interp), + the exploratory arm of Amendment 2 (untreated and nan_mask at m = 2, seasonal_med3 at m = 1 and 2; 11 batches per model); gate B (exact untreated values, per-window nan_mask / seasonal_med3 values, m = 1 untreated == A window by window), summary with paired cluster-bootstrap ratios and verdict (verdict cells only), exploratory table | `results/real/real_B*.csv`, `real_B_gate.csv`, `real_B_nan_deviation.csv`, `real_B_summary.csv`, `real_B_verdict.csv`, `real_B_explore.csv` |
 | `--summaries [--suffix _moirai]` | bootstrap summaries, H4 report, real-data pilot A and B reports and the H3 / persistence / plausibility / pilot figures, rebuilt from the per-series CSVs (no GPU) | `results/h3_summary*.csv`, `results/plausibility_summary.csv`, `_excluded`, `plaus_position_r2.csv`, `results/real/real_A_*.csv`, `results/real/real_B_*.csv`, `figures/h3/h3_echo_remedy.png`, `figures/persistence/persist_dh*.png`, `figures/plausibility/plaus_*.png`, `figures/real/real_vs_synth.png`, `figures/real/real_B.png` |
+
+**Rule: summaries, gates, verdicts and exploratory tables are written only from `.venv`.** Run from
+`.venv-moirai`, a command writes only the raw Moirai CSV (e.g. `results/h4_moirai.csv`) and prints that
+the summaries are rebuilt with `python echo_poc.py --summaries` from `.venv`; `--summaries`, `--main`,
+`--main2`, `--exceed` and `--parrotcorr` stop there with exit code 1 (`raw_only()` in `echo/cli.py`,
+tested in `tests/test_cli_equivalence.py`). So every summary comes from one numpy / pandas.
 
 Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands above):
 `grid/`, `persistence/`, `plausibility/`, `examples/`, `explain/`, `h3/`, `h4/` and `real/`.
