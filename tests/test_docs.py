@@ -2,7 +2,7 @@
 
 make_doc.py writes the docx into a tmp folder; scripts/check_doc_numbers.py must find 0
 differences and 0 numbers not covered on it, and must catch one number changed on purpose.
-Needs the figures in figures/ (not versioned; rebuilt with --main2, --summaries, ...): the
+The same --date gives the same bytes. Needs the figures in figures/ (rebuilt with main2, summaries): the
 tests are skipped if one is missing."""
 
 import os
@@ -81,3 +81,22 @@ def test_versioned_figures_are_the_docx_ones_and_the_examples():
                                  check=True).stdout.split())
     assert docx_figs <= tracked, f"not tracked: {sorted(docx_figs - tracked)}"
     assert any(f.startswith("figures/examples/one_") for f in tracked)
+
+
+def test_same_date_gives_the_same_bytes(docx_path, tmp_path):
+    """Two runs of make_doc.py with the same --date give the same docx byte for byte; the zip time stamps
+    and created / modified in docProps/core.xml are that date (00:00 UTC)."""
+    import time
+    import zipfile
+    outs = []
+    for i in range(2):
+        out = str(tmp_path / f"poc_{i}.docx")
+        code, log = run(MAKE_DOC, out, "--date", "2026-11-22")
+        assert code == 0, log
+        outs.append(open(out, "rb").read())
+        time.sleep(2.1)                         # zip time stamps have a 2 s resolution
+    assert outs[0] == outs[1]
+    with zipfile.ZipFile(tmp_path / "poc_0.docx") as z:
+        assert {i.date_time for i in z.infolist()} == {(2026, 11, 22, 0, 0, 0)}
+        core = z.read("docProps/core.xml").decode()
+    assert core.count(">2026-11-22T00:00:00Z<") == 2, core

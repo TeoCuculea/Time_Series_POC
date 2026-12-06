@@ -218,3 +218,10 @@ the CSVs in `results/`; the tags mark the code version that produced them.
   design or by a sentence of the docx (e.g. the verdict-A order) stay where they are.
 - `tests/test_models_registry.py`: the registry reproduces exactly the old dicts (copied verbatim from
   commit 038e642) and each loader calls the same wrapper with the same arguments.
+
+## 6 Dec 2026 — deterministic docx (branch `refactor-models`)
+
+- `scripts/make_doc.py` (`save_fixed`): created / modified in `docProps/core.xml` and the time stamps of the
+  zip entries = the status date (`--date`, 00:00 UTC); before, the zip stamps were the time of the run and
+  core.xml kept the python-docx template dates (23 Dec 2013). The same content and the same `--date` give
+  the same bytes (`tests/test_docs.py`), so `rebuild` on the same day leaves the docx unchanged in git.

@@ -876,5 +876,24 @@ para("Cod: pachetul echo/ (punct de intrare echo_poc.py); comenzile sunt în doc
      "figurile, sumarele, acest document și verificările. Figurile sunt etichetate în engleză.",
      size=10, color=MUTED)
 
-doc.save(OUT)
+
+
+def save_fixed(doc, out, date):
+    """Save the docx so that the same content and the same --date give the same bytes: created / modified
+    in docProps/core.xml and the time stamps of the zip entries = date, 00:00 (UTC); entries in the same
+    order, deflated, with fixed attributes."""
+    import io
+    import zipfile
+    stamp = datetime.datetime(date.year, date.month, date.day, tzinfo=datetime.timezone.utc)
+    doc.core_properties.created = doc.core_properties.modified = stamp
+    buf = io.BytesIO()
+    doc.save(buf)
+    with zipfile.ZipFile(buf) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            info = zipfile.ZipInfo(item.filename, date_time=(date.year, date.month, date.day, 0, 0, 0))
+            info.compress_type, info.create_system, info.external_attr = zipfile.ZIP_DEFLATED, 0, 0o600 << 16
+            dst.writestr(info, src.read(item.filename))
+
+
+save_fixed(doc, OUT, _args.date)
 print("saved", OUT)
