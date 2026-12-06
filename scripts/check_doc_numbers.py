@@ -18,7 +18,8 @@ row with a regex and compares every number in it with its CSV value:
   - 5.6 ΔR² range                                     <- plaus_position_r2.csv
   - 5.6 exploratory ρ per amp. (echo vs. exceed_frac) <- grid2_exceed.csv (formula of plot_exceed)
   - 5.7 H4 table and exploratory table                <- h4_summary.csv, explore_h4_interp_summary.csv
-  - 5.7 H4 and exploratory paragraphs (E8 range, F / K counts, ratios, seasonal_med3 at m = 2)
+  - 5.7 H4 and exploratory paragraphs (E8 range, E2 untreated range and cells ≥ 0.5 with their
+    exceptions, F / K counts, ratios, seasonal_med3 at m = 2)
   - 5.1 baselines, 5.2 other bullets (P/4, Bolt, T5, TimesFM / TiRex, Spearman, level step)
                                                       <- grid2.csv, parrot_agreement.csv
   - 6 "Stadiul ipotezelor" table (H1–H4 rows)         <- the files above
@@ -74,6 +75,8 @@ EXCLUDE = [
     (r"ecou ≥ (0,3) la cel puțin (2 din 5)", "H1 criterion"),
     (r"reducere ≥ (50%)", "H3 criterion"),
     (r"pragul (?:H1 )?\(?(0,3)", "H1 threshold"),
+    (r"Pragul de (0,3) din H1 e o convenție", "H1 threshold: a convention"),
+    (r"cu E2 ≥ (0,5) în", "H4 m = 2: the 'follows the pattern' bar of rule B"),
     (r"ecou > (0,5)", "frac_high threshold"),
     (r"peste (0,5)", "frac_high threshold"),
     (r"\[(−0,15); (0,15)\]", "H4 rule F"),
@@ -390,6 +393,18 @@ def checks(c):
     c.count("H4 seasonal_med3: cells with F and K", m, 1, 2,
             int(sum(bool(sm(k, P, "F")) and bool(sm(k, P, "K")) for k, P in cells)), len(cells))
     c.range_("H4 seasonal_med3 E2, 7 TSFMs", m, 3, 4, pd.Series([sm(k, P, "E2") for k, P in cells]))
+    m = c.find("H4 m = 2 sentence", rf"tratează deja m = 2 ca tipar: fără remediere, E2 e între {G} și {G}, cu E2 ≥ 0,5 "
+                                    rf"în {G} din {G} celule(?: \(excepția: ([^)]*)\))?\. Cu seasonal_med3, E2 rămâne "
+                                    rf"cel mult {G}\.")
+    e2u = pd.Series([un(k, P, "E2") for k, P in cells])
+    c.range_("H4 untreated E2, 7 TSFMs", m, 1, 2, e2u)
+    c.count("H4 untreated E2 ≥ 0.5, cells", m, 3, 4, int((e2u >= 0.5).sum()), len(cells))
+    if m:
+        lab = dict((k, l) for l, k in NAMES)
+        want = sorted(f"{lab[k]} la P = {P}" for k, P in cells if un(k, P, "E2") < 0.5)
+        got = sorted(x for x in (m.group(5) or "").split(", ") if x)
+        c.rows.append(("H4 untreated E2 < 0.5: the cells named (1 = as the CSV)", int(got == want), 1, 0, "#"))
+    c.bound("H4 seasonal_med3 E2 ≤ x, 7 TSFMs (largest)", m, 6, pd.Series([sm(k, P, "E2") for k, P in cells]), False)
 
     # [M] 5.7 exploratory paragraph
     m = c.find("explore paragraph", rf"E1 ≈ 0 \(≤ {G}\) la {G} din {G} celule\. Excepția e TiRex la P = 48 \({G}; fără "

@@ -272,6 +272,7 @@ table(["", "Ipoteza", "Criteriu"],
        ["H4", "Un remediu bun elimină ecoul evenimentelor unice fără să șteargă evenimentele "
               "care se repetă.", "F și K, regulă fixată înainte de rulare (docs/H4_design.md)"]],
       [1.2, 9.0, 6.2], bold_first_col=True)
+para("Pragul de 0,3 din H1 e o convenție fixată înainte de prima rulare, nu o valoare derivată teoretic.")
 
 # ---------------------------------------------------------------- 3
 doc.add_heading("4. Metoda", level=1)
@@ -470,13 +471,29 @@ def h4_rows():
 
 para("Ecoul la m = 1 / 2 / 4 / 8 (media pe 100 de serii; intervalele de încredere sunt în "
      "results/h4_summary.csv):")
+def h4_m2_text():
+    """Sentence on m = 2, read from results/h4_summary.csv over the 14 TSFM cells (7 models × P = 24, 48):
+    E2 untreated range, cells with E2 ≥ 0.5 (the 'follows the pattern' bar of rule B) and their
+    exceptions, largest E2 with seasonal_med3."""
+    import pandas as pd
+    s = pd.read_csv(f"{ROOT}/results/h4_summary.csv").set_index(["model", "period", "remedy"])
+    cells = [(key, label, P) for key, label in NAMES for P in (24, 48)]
+    e2 = [s.loc[(key, P, "untreated"), "E2"] for key, _, P in cells]
+    low = [f"{label} la P = {P}" for (key, label, P), v in zip(cells, e2) if v < 0.5]
+    med3 = max(s.loc[(key, P, "seasonal_med3"), "E2"] for key, _, P in cells)
+    exc = f" (excepția: {', '.join(low)})" if low else ""
+    return (f"Majoritatea modelelor tratează deja m = 2 ca tipar: fără remediere, E2 e între {f2(min(e2))} și "
+            f"{f2(max(e2))}, cu E2 ≥ 0,5 în {len(e2) - len(low)} din {len(e2)} celule{exc}. "
+            f"Cu seasonal_med3, E2 rămâne cel mult {f2(med3)}.")
+
+
 table(["Model", "Fără remediere", "nan_mask", "Raport K (IC 95%)", "K"], h4_rows(),
       [4.2, 3.9, 3.9, 3.0, 0.9], bold_first_col=True)
 para("Fără remediere, toate cele 7 modele copiază tiparul recurent (E8 = 0,99–1,01), iar unele "
      "filtrează deja evenimentul unic (E1 ≤ 0,05 la TiRex la P = 24, la Chronos-2 și T5 la P = 48; "
      "TimesFM 0,11 la ambele). "
      "Modelele disting deci evenimentul unic de cel recurent; diferă doar cât de mult din "
-     "evenimentul unic lasă să treacă.")
+     "evenimentul unic lasă să treacă. " + h4_m2_text())
 bullet("F e îndeplinit în toate cele 14 celule (Moirai la P = 48 la limită: E1 = −0,10). "
        "După regula pre-înregistrată, nan_mask păstrează tiparul (K pică în 4 din 14 celule), "
        "dar toate eșecurile sunt la modelele care umplu NaN intern: TimesFM (interpolare liniară, "

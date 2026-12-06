@@ -248,6 +248,11 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     the verdict. Figure `figures/real/real_B.png` (K per model, nan_mask next to interp, line
     0.8), drawn by `--realB` and `--summaries`. Pilot row in 6 and section 8 updated;
     `check_doc_numbers.py`: 747 checks, 0 differences, 0 numbers not covered.
+22. **Two sentences added to the docx** (6 Dec 2026). Section 3: the 0.3 threshold of H1 is a
+    convention fixed before the first run, not derived from theory. Section 5.7, from
+    `results/h4_summary.csv`: without a remedy most models already treat m = 2 as a pattern (E2
+    range, cells with E2 ≥ 0.5), and with seasonal_med3 E2 stays at most its maximum.
+    `check_doc_numbers.py`: 753 checks, 0 differences, 0 numbers not covered (the new reference).
 
 ## The hypotheses, where we stand
 
