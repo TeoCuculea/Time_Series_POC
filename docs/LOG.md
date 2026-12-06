@@ -206,3 +206,15 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 - README shortened (three recipes, folder structure, tests, links); the command table and the output
   conventions moved to `docs/COMMANDS.md`, the README logs to this file (unchanged). The docx section
   "Reproducere" points to `docs/COMMANDS.md` and `docs/LOG.md` and names `rebuild` (text only, no number).
+
+## 6 Dec 2026 — reorganization, step 3b (a): the model registry (branch `refactor-models`)
+
+- `MODELS` in `echo/models.py`: one `ModelSpec` per TSFM (CLI key, CSV name, display name, short name in
+  the docx text, NaN handling, environment, in the H4 / B rule, colour, marker, Chronos ID, loader). The
+  NaN handling moved there from `echo/recurrence.py` (with the baselines', `BASELINE_NAN`).
+- Read from it: the CLI (`CHRONOS_MODELS`, `TSFM_MODELS`, `DEFAULT_KEYS`), the figures (`TSFM_STYLE`,
+  `REAL_B_ORDER`), H4 (`NAN_HANDLING`), the pilot (`B_NATIVE = NAN_RULE`), `scripts/make_doc.py` and
+  `scripts/check_doc_numbers.py` (names, labels, short names, the native-NaN models). Orders fixed by a
+  design or by a sentence of the docx (e.g. the verdict-A order) stay where they are.
+- `tests/test_models_registry.py`: the registry reproduces exactly the old dicts (copied verbatim from
+  commit 038e642) and each loader calls the same wrapper with the same arguments.

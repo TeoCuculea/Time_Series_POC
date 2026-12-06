@@ -4,7 +4,7 @@ import numpy as np
 
 from .data import inject, layout, make_series, make_twins, proportional_configs
 from .metrics import echo_ratio, mean_ci_table, split_q
-from .models import Forecaster
+from .models import MODELS, NAN_RULE, Forecaster
 from .paths import FIG_DIRS, fig_path, res_path  # noqa: F401  (FIG_DIRS, fig_path re-exported)
 from .plausibility import AMP_BINS, position_r2, upward_rows
 
@@ -122,17 +122,8 @@ def plot_one(forecaster: Forecaster, name, period=24, n_periods_ctx=8, kind="spi
     return out, r_in, r_abs, r_out
 
 
-# Models shown in colour (slots 1-3 of the validated palette + different markers,
-# so that identity does not depend on colour alone)
-TSFM_STYLE = {
-    "chronos_bolt_small": ("Chronos-Bolt small", "#2a78d6", "o"),
-    "chronos_bolt_base": ("Chronos-Bolt base", "#eb6834", "s"),
-    "chronos_2": ("Chronos-2", "#1baf7a", "^"),
-    "timesfm_2p5": ("TimesFM 2.5", "#eda100", "v"),
-    "tirex": ("TiRex", "#e87ba4", "P"),
-    "chronos_t5_small": ("Chronos T5 small", "#008300", "X"),
-    "moirai_2_small": ("Moirai 2.0 small", "#6250d6", "*"),
-}
+# Models shown in colour: CSV name -> (display name, colour, marker), from the registry (echo/models.py)
+TSFM_STYLE = {m.name: (m.label, m.color, m.marker) for m in MODELS}
 
 
 H1_THRESHOLD = 0.3
@@ -1060,8 +1051,7 @@ def plot_real_vs_synth(real_summ, synth_summ, verdicts, group, out=fig_path("rea
 
 
 # Experiment B order: the 5 native-NaN models (the rule), then the 2 reported ones
-REAL_B_ORDER = ("chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small",
-                "moirai_2_small", "timesfm_2p5")
+REAL_B_ORDER = (*NAN_RULE, "moirai_2_small", "timesfm_2p5")
 
 
 def plot_real_B(summ, verdict_text=None, out=fig_path("real", "real_B.png")):

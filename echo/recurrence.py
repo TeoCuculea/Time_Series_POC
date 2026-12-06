@@ -7,21 +7,14 @@ from .baselines import (batchify, context_parrot, context_parrot_fullP, fill_nan
                         seasonal_mean, seasonal_median, seasonal_naive)
 from .data import layout, make_series, make_twins_repeated, proportional_configs, repair
 from .metrics import bootstrap_ci, echo_ratio, group_seed, mean_ci_table, split_q
-from .models import Forecaster
+from .models import NAN_HANDLING, Forecaster  # noqa: F401  (NAN_HANDLING re-exported)
 
 # 3 remedies, applied to the most recent occurrence only
 H4_REMEDIES = ("untreated", "nan_mask", "seasonal_med3")
 # 4 values: one-off (1) ... every period of the 8-period context (8)
 H4_MS = (1, 2, 4, 8)
 
-# How each model sees the NaN of nan_mask (see the design, section 5)
-NAN_HANDLING = {
-    "chronos_bolt_small": "native", "chronos_bolt_base": "native", "chronos_2": "native",
-    "chronos_t5_small": "native", "tirex": "native",
-    "moirai_2_small": "causal_mean_fill", "timesfm_2p5": "linear_interp",
-    "seasonal_naive": "seasonal_fill", "context_parrot": "seasonal_fill",
-    "parrot_fullP": "seasonal_fill", "seasonal_mean": "nan_aware", "seasonal_median": "nan_aware",
-}
+# How each model sees the NaN of nan_mask (see the design, section 5): NAN_HANDLING in echo/models.py
 BASELINES = ("seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP")
 
 

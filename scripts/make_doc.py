@@ -25,6 +25,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
 sys.path.insert(0, ROOT)
+from echo.models import LABEL, MODELS, NAN_RULE, SHORT  # noqa: E402  (the model registry)
 from echo.paths import RESULT_DIRS, res_path  # noqa: E402  (results folders: echo/paths.py)
 _ap = argparse.ArgumentParser(description="Generate the POC document.")
 _ap.add_argument("out", nargs="?", default=os.path.join(ROOT, "docs", "POC_ecoul_anomaliilor.docx"))
@@ -141,9 +142,7 @@ def figure(path, caption, width_cm):
 
 
 # The 7 TSFMs in table order: CSV name -> label
-NAMES = [("chronos_bolt_small", "Chronos-Bolt small"), ("chronos_bolt_base", "Chronos-Bolt base"),
-         ("chronos_2", "Chronos-2"), ("timesfm_2p5", "TimesFM 2.5"), ("tirex", "TiRex"),
-         ("chronos_t5_small", "Chronos T5 small"), ("moirai_2_small", "Moirai 2.0 small")]
+NAMES = [(m.name, m.label) for m in MODELS]      # from the registry (echo/models.py)
 
 
 def f2(v):
@@ -194,7 +193,7 @@ def cost_text():
     rng = lambda x, f: f"+{f(x.min())}–{f(x.max())}%"
     nan = c["nan_mask"]
     low = nan[nan.index.get_level_values(0).isin(
-        ["chronos_bolt_small", "chronos_bolt_base", "chronos_2", "chronos_t5_small", "tirex"])]
+        NAN_RULE)]
     t5, moi = nan["chronos_t5_small"], nan["moirai_2_small"]
     return ("Costul unei alarme false (mascarea unui segment normal, eroarea MAE pe tot orizontul, k = 1): "
             f"cu NaN (nan_mask), Chronos (inclusiv T5: +{p1(t5[24])}% / +{p1(t5[48])}%) și TiRex pierd puțin "
@@ -520,8 +519,7 @@ def explore_rows():
     h4 = pd.read_csv(f"{ROOT}/{res_path('h4_summary.csv')}").set_index(["model", "period", "remedy"])
     f = lambda v: f"{v:.2f}".replace("-0.00", "0.00").replace(".", ",")
     rows = []
-    for key, label in (("chronos_bolt_small", "Chronos-Bolt small"), ("chronos_bolt_base", "Chronos-Bolt base"),
-                       ("chronos_2", "Chronos-2"), ("tirex", "TiRex"), ("chronos_t5_small", "Chronos T5 small")):
+    for key, label in ((m, LABEL[m]) for m in NAN_RULE):
         for P in (24, 48):
             r = s.loc[(key, P)]
             rows.append([f"{label}, P = {P}", f"{f(r['E1'])} [{f(r['E1_lo'])}; {f(r['E1_hi'])}]",
@@ -646,8 +644,7 @@ def real_status():
     """Section 6 row and the section 7 limitation, from the pilot CSVs: (A replicates?, row text,
     the models that change class under σ = mad)."""
     s, v, g, _, _ = real_tables()
-    label = {"chronos_bolt_base": "Bolt base", "chronos_bolt_small": "Bolt small", "chronos_2": "Chronos-2",
-             "timesfm_2p5": "TimesFM", "tirex": "TiRex", "moirai_2_small": "Moirai"}
+    label = SHORT
     cnt = lambda sd, col: int(v[sd][col].sum())
     ok = cnt("std", "contradicts") == 0 and cnt("std", "replicates") >= 5       # rule A, design section 7
     flip = " și ".join(label[m] for m in v["mad"][v["mad"]["contradicts"]].index)
@@ -680,7 +677,7 @@ para(_other)
 
 
 # ---------------------------------------------------------------- 5.9 real-data pilot, experiment B
-B_NATIVE_ORDER = ("chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small")
+B_NATIVE_ORDER = NAN_RULE      # chronos_bolt_small, chronos_bolt_base, chronos_2, tirex, chronos_t5_small
 B_REPORTED = ("moirai_2_small", "timesfm_2p5")      # reported only: no native NaN
 
 

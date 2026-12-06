@@ -2,6 +2,10 @@
 
 (Until 6 Dec 2026 this file was `NOTES.md` at the repo root.)
 
+In the code, the 7 models are described in one place, the registry `MODELS` in `echo/models.py`
+(CLI key, CSV name, display and short names, NaN handling, environment, whether the model is in
+the H4 / experiment B rule, figure style, loader); since 6 Dec 2026 (reorganization, step 3b a).
+
 ## Models used
 
 | Model | Hugging Face ID | Package (version) | Licence |

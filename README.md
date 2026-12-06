@@ -67,7 +67,7 @@ echo/                  the code
   data.py              synthetic series, anomaly injection, twins, repairs
   metrics.py           echo, interval width, exceedance, bootstrap / cluster-bootstrap CIs
   baselines.py         seasonal naive / mean / median, context parroting
-  models.py            the Forecaster interface and the TSFM wrappers
+  models.py            the Forecaster interface, the TSFM wrappers and the model registry (MODELS)
   grid.py              the base grid (synthetic or given contexts, e.g. real windows)
   persistence.py       persistence vs. phase copying
   masking.py           H3 (masking), the cost of a false alarm

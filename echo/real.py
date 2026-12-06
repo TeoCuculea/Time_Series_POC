@@ -8,6 +8,7 @@ import numpy as np
 from .paths import RESULT_DIRS
 from .data import proportional_configs
 from .metrics import group_seed, mean_ci_table
+from .models import NAN_RULE
 
 TZ = "Europe/Berlin"
 RESULTS = RESULT_DIRS["real"]                # all pilot outputs (real_windows, real_A*, later real_B*)
@@ -286,7 +287,7 @@ B_MAIN = tuple((m, how) for m in B_MS for how in B_REMEDIES)          # the 6 ce
 B_EXPLORE = ((2, "untreated"), (2, "nan_mask"), (1, "seasonal_med3"), (2, "seasonal_med3"))
 B_AMP = 5                                     # 5σ, σ = std of the clean context
 # The 5 models that receive NaN natively (the verdict); Moirai / TimesFM are reported only
-B_NATIVE = ("chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small")
+B_NATIVE = NAN_RULE      # chronos_bolt_small, chronos_bolt_base, chronos_2, tirex, chronos_t5_small
 B_E8_MIN, B_K_RATIO, B_F_BAND = 0.5, 0.8, 0.15
 B_GATE_TOL, B_GATE_NAN_TOL = 0.02, 1e-6       # untreated exact values / per-window nan_mask values
 

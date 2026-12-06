@@ -7,7 +7,7 @@ from .data import proportional_configs
 from .paths import RESULT_DIRS, res_path
 from .baselines import (batchify, context_parrot, context_parrot_fullP, seasonal_mean,
                         seasonal_median, seasonal_naive)
-from .models import CHRONOS_MODELS, TSFM_MODELS, make_chronos
+from .models import CHRONOS_MODELS, DEFAULT_KEYS, TSFM_MODELS, make_chronos
 from .grid import (GRID2_EXTRA, add_exceedance, concat_grid2, parrot_agreement, run, seed_runs,
                    seed_spread, summarize)
 from .persistence import patch_test, persistence_test
@@ -527,8 +527,7 @@ def main(argv=None):
     # --tsfm = the 5 base models; --tsfm t5 or --tsfm moirai = only the chosen ones
     # (moirai only with the interpreter from .venv-moirai)
     if a.tsfm is not None:
-        default = ["small", "base", "c2", "timesfm", "tirex"]
-        for key in (a.tsfm.split(",") if a.tsfm else default):
+        for key in (a.tsfm.split(",") if a.tsfm else DEFAULT_KEYS):
             name, loader = TSFM_MODELS[key]
             if name not in tsfm:
                 tsfm[name] = loader()

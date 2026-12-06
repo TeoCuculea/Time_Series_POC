@@ -1,7 +1,8 @@
-"""TSFM wrappers: all return forecast(batch_ctx, h) -> (batch, horizon, 3)."""
+"""TSFM wrappers: all return forecast(batch_ctx, h) -> (batch, horizon, 3); MODELS = the model registry."""
 
 import math
-from typing import Protocol, runtime_checkable
+from dataclasses import dataclass
+from typing import Callable, Protocol, runtime_checkable
 
 import numpy as np
 
@@ -205,20 +206,66 @@ def make_tirex(model_id="NX-AI/TiRex", device="cuda") -> Forecaster:
     return forecast
 
 
-# Available Chronos models: short name -> (name in the table, Hugging Face ID)
-CHRONOS_MODELS = {
-    "small": ("chronos_bolt_small", "amazon/chronos-bolt-small"),
-    "base": ("chronos_bolt_base", "amazon/chronos-bolt-base"),
-    "c2": ("chronos_2", "amazon/chronos-2"),
-}
+# ---------------------------------------------------------------- the model registry
+# The only place that describes the 7 TSFMs; the CLI, figures, H4, the real-data pilot, make_doc.py and
+# check_doc_numbers.py read from it (tests/test_models_registry.py: it reproduces the old dicts).
+
+@dataclass(frozen=True)
+class ModelSpec:
+    """One TSFM.
+
+    key: short CLI name (--tsfm KEY); name: model name in the CSVs; label: display name (figures,
+    docx tables); short: short name in the docx text; nan: how the model sees the NaN of nan_mask,
+    3 values: native / causal_mean_fill / linear_interp (docs/H4_design.md, section 5);
+    venv: environment it runs in, 2 values: .venv / .venv-moirai; nan_rule: in the H4 / experiment B
+    rule (native NaN); color, marker: figure style; chronos_id: Hugging Face ID when loaded with
+    make_chronos (--chronos KEY), else None; loader: function that loads the model."""
+    key: str
+    name: str
+    label: str
+    short: str
+    nan: str
+    venv: str
+    nan_rule: bool
+    color: str
+    marker: str
+    chronos_id: str | None
+    loader: Callable[[], Forecaster]
 
 
-# All TSFMs: short name -> (name in the table, function that loads the model)
-TSFM_MODELS = {
-    **{key: (name, lambda mid=mid: make_chronos(mid))
-       for key, (name, mid) in CHRONOS_MODELS.items()},
-    "timesfm": ("timesfm_2p5", make_timesfm),
-    "tirex": ("tirex", make_tirex),
-    "t5": ("chronos_t5_small", make_chronos_t5),
-    "moirai": ("moirai_2_small", make_moirai),     # only from .venv-moirai
-}
+# 7 TSFMs, in the order of the tables and figures; colours: slots of the validated palette, plus
+# different markers, so that identity does not depend on colour alone
+MODELS = (
+    ModelSpec("small", "chronos_bolt_small", "Chronos-Bolt small", "Bolt small", "native", ".venv", True,
+              "#2a78d6", "o", "amazon/chronos-bolt-small", lambda: make_chronos("amazon/chronos-bolt-small")),
+    ModelSpec("base", "chronos_bolt_base", "Chronos-Bolt base", "Bolt base", "native", ".venv", True,
+              "#eb6834", "s", "amazon/chronos-bolt-base", lambda: make_chronos("amazon/chronos-bolt-base")),
+    ModelSpec("c2", "chronos_2", "Chronos-2", "Chronos-2", "native", ".venv", True,
+              "#1baf7a", "^", "amazon/chronos-2", lambda: make_chronos("amazon/chronos-2")),
+    ModelSpec("timesfm", "timesfm_2p5", "TimesFM 2.5", "TimesFM", "linear_interp", ".venv", False,
+              "#eda100", "v", None, lambda: make_timesfm()),
+    ModelSpec("tirex", "tirex", "TiRex", "TiRex", "native", ".venv", True,
+              "#e87ba4", "P", None, lambda: make_tirex()),
+    ModelSpec("t5", "chronos_t5_small", "Chronos T5 small", "T5", "native", ".venv", True,
+              "#008300", "X", None, lambda: make_chronos_t5()),
+    ModelSpec("moirai", "moirai_2_small", "Moirai 2.0 small", "Moirai", "causal_mean_fill", ".venv-moirai", False,
+              "#6250d6", "*", None, lambda: make_moirai()),
+)
+BY_KEY = {m.key: m for m in MODELS}                  # --tsfm key -> ModelSpec
+BY_NAME = {m.name: m for m in MODELS}                # CSV name -> ModelSpec
+LABEL = {m.name: m.label for m in MODELS}            # CSV name -> display name
+SHORT = {m.name: m.short for m in MODELS}            # CSV name -> short name in the docx text
+NAN_RULE = tuple(m.name for m in MODELS if m.nan_rule)   # the 5 native-NaN models (H4 / experiment B rule)
+DEFAULT_KEYS = ("small", "base", "c2", "timesfm", "tirex")   # --tsfm alone: the 5 base models
+
+# How the baselines see the NaN of nan_mask, 2 values: seasonal_fill (NaN filled from the previous
+# period) / nan_aware (nanmean, nanmedian)
+BASELINE_NAN = {"seasonal_naive": "seasonal_fill", "context_parrot": "seasonal_fill",
+                "parrot_fullP": "seasonal_fill", "seasonal_mean": "nan_aware", "seasonal_median": "nan_aware"}
+# Model name (TSFM or baseline) -> how it sees the NaN of nan_mask
+NAN_HANDLING = {**{m.name: m.nan for m in MODELS}, **BASELINE_NAN}
+
+# Chronos models of --chronos: short name -> (name in the CSVs, Hugging Face ID)
+CHRONOS_MODELS = {m.key: (m.name, m.chronos_id) for m in MODELS if m.chronos_id}
+# All TSFMs: short name -> (name in the CSVs, function that loads the model); moirai only from .venv-moirai
+TSFM_MODELS = {m.key: (m.name, m.loader) for m in MODELS}

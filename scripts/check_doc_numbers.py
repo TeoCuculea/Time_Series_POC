@@ -50,6 +50,7 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from echo.models import MODELS, NAN_RULE, SHORT  # noqa: E402  (the model registry)
 from echo.paths import RESULT_DIRS, res_path  # noqa: E402  (results folders: echo/paths.py)
 TOL = 0.005          # rounding to the printed digits never exceeds it
 APPROX_TOL = 0.05    # for "≈ 0" / "≈ 1"
@@ -58,11 +59,9 @@ NUM = r"[−-]?\d+(?:,\d+)?"
 G = f"({NUM})"       # one number, captured
 
 # Labels in the docx -> model names in the CSVs (7 TSFMs, 2 parroting variants)
-NAMES = [("Chronos-Bolt small", "chronos_bolt_small"), ("Chronos-Bolt base", "chronos_bolt_base"),
-         ("Chronos-2", "chronos_2"), ("TimesFM 2.5", "timesfm_2p5"), ("TiRex", "tirex"),
-         ("Chronos T5 small", "chronos_t5_small"), ("Moirai 2.0 small", "moirai_2_small")]
+NAMES = [(m.label, m.name) for m in MODELS]      # from the registry (echo/models.py)
 PARROTS = [("context parroting", "context_parrot"), ("context parroting fullP", "parrot_fullP")]
-NATIVE_NAN = ["chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small"]
+NATIVE_NAN = list(NAN_RULE)
 H3_COLS = ["nan_mask", "nan_mask_center50", "interp", "seasonal"]     # the 4 repairs of the H3 table
 
 # Numbers that could be results: percentage, low end of a percentage range, decimal, "N din M"
@@ -279,8 +278,7 @@ def checks(c):
                 et.loc[gap, "high"], 100)
 
     # [E] 5.4 interval widening (width_abs_in), P = 24 / P = 48
-    short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Chronos-2", "chronos_2"),
-             ("TiRex", "tirex"), ("TimesFM", "timesfm_2p5")]
+    short = [(SHORT[n], n) for n in ("chronos_bolt_base", "chronos_bolt_small", "chronos_2", "tirex", "timesfm_2p5")]
     m = c.find("widening", "în unități de anomalie: " + ", ".join(rf"{esc(l)} {G} / {G}" for l, _ in short)
                + r" \(P = 24 / P = 48\)")
     for j, (label, key) in enumerate(short):
@@ -551,8 +549,7 @@ def checks(c):
 
     # [R2] 5.8 pilot in section 6 (status row) and section 7 (limitation): counts, D, the models
     # that change class under σ = mad (names compared with real_A_verdict_mad.csv)
-    short_ro = {"chronos_bolt_base": "Bolt base", "chronos_bolt_small": "Bolt small", "chronos_2": "Chronos-2",
-                "timesfm_2p5": "TimesFM", "tirex": "TiRex", "moirai_2_small": "Moirai"}
+    short_ro = SHORT
     flip = " și ".join(short_ro[k] for k in contra)
     v = vd["std"]
     m = c.find("status pilot A", rf"^Pilot \| A (replică|nu replică), B .*? pe date reale .*? \| Consumul din Germania "
@@ -581,7 +578,7 @@ def checks(c):
     bv = read_real("real_B_verdict").set_index("model")
     bg = read_real("real_B_gate")
     bx = read_real("real_B_explore")
-    nat_b = ["chronos_bolt_small", "chronos_bolt_base", "chronos_2", "tirex", "chronos_t5_small"]
+    nat_b = list(NAN_RULE)
     rep_b = ["moirai_2_small", "timesfm_2p5"]
     xv = lambda kind, mdl, cell: bx[(bx.kind == kind) & (bx.model == mdl) & (bx.cell == cell)]["mean"].iloc[0]
     app = bv[bv.applicable]
@@ -655,7 +652,7 @@ def checks(c):
     c.range_("status pilot B: K interp", m, 8, 9, k_int)
 
     # [K] 6 "Stadiul ipotezelor" table
-    short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Moirai", mo)]
+    short = [(SHORT[n], n) for n in ("chronos_bolt_base", "chronos_bolt_small", mo)]
     m = c.find("status H1", r"^H1 \| .*?\(P = 24 / 48\): "
                + ", ".join(rf"{esc(l)} {G} / {G}(?: \([^)]*\))?" for l, _ in short)
                + rf"; Chronos-2 {G} / {G}\. Chronos T5 \({G} / {G}\), TimesFM și TiRex rămân sub {G}\.")
