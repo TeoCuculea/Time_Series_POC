@@ -325,3 +325,64 @@ Conditions (i) and (ii) themselves do not change.
 
   They are not part of the decision rule. The verdict for A is still the one on σ = std
   (`real_A_verdict.csv`), as pre-registered.
+
+## Amendment 2 (after gate B on the baselines, before any TSFM run for B) — 6 Dec 2026
+
+Written after `--realB` was run with the baselines only (gate B: 13 of 13 pass, commit
+5113eb9) and before any TSFM run for experiment B. It adds an exploratory arm and fixes how
+condition (ii) is read. The verdict rule for B (section 8 and Amendment 1, item 3) does not
+change.
+
+**1. Exploratory arm, no role in the verdict.**
+- Same 100 windows and the same burst (P/2, 5σ with σ = std of the clean context, hours
+  05–16). As in section 8, the remedy touches only the most recent occurrence.
+- Added cells:
+  - untreated at m = 2 (the burst on days −1 and −2);
+  - nan_mask at m = 2 (day −1 masked, day −2 still carries the burst);
+  - seasonal_med3 at m = 1 and m = 2: each hour of the masked occurrence is replaced by the
+    median of the same hour on days −2, −3, −4 of the anomalous context.
+- Cost: 4 more batches per model (11 instead of 7).
+- Reported: E1 and E2 with cluster-bootstrap CIs (ISO weeks, section 6); E1 with
+  seasonal_med3 also split by origin day (Thursday / Friday). No threshold, no decision rule.
+
+**2. Predictions, written before the run.** Synthetic reference: H4, `results/h4_summary.csv`.
+- untreated, m = 2: a large echo, as on synthetic data (E2 = 0.47–1.05 over the 7 TSFMs
+  and both P).
+- nan_mask, m = 2: close to 0, as on synthetic data (E2 = 0.01–0.33 over the native-NaN
+  models and both P, the largest for T5 at P = 24).
+- seasonal_med3, m = 2: close to 0 (synthetic: 0.01–0.14). Day −2 carries the burst, so at
+  most hours it is the largest of the three values and the median comes from a clean day.
+- seasonal_med3, m = 1: close to 0, but probably larger in absolute value than on synthetic
+  data (synthetic: |E1| ≤ 0.002, max 0.0015). The real days differ, so the median of days
+  −2 to −4 is not a copy of day −1. The effect is expected mainly for Thursday origins (45
+  of the 100 windows): their days −2 to −4 are Tuesday, Monday and Sunday. For Friday
+  origins (55) they are Monday to Wednesday.
+- The exploratory comparison of nan_mask with seasonal_med3 is made at E1 and at E2.
+
+**3. How condition (ii) is read (fixed now).**
+- On real load, interp also cuts the normal daily profile, not only the anomaly: the
+  straight line between hours 04 and 17 removes the daytime hump.
+- With the baselines, seasonal naive gives −0.29 with interp at both m = 1 and m = 8
+  (`results/real/real_B_summary.csv`, commit 5113eb9).
+- Condition (ii) therefore favours nan_mask partly for this reason, and not only because
+  NaN tells the model that the values are missing.
+- The verdict stays exactly as pre-registered. Next to it, the comparison of nan_mask with
+  seasonal_med3 at m = 1 and m = 2 (E1, E2) is reported as exploratory.
+
+**4. Extended gate (baselines only, on CPU, before any TSFM).**
+- untreated, m = 2: naive = 1, mean = 2/8 = 0.25, tolerance 0.02 on every window.
+- nan_mask, m = 2, and seasonal_med3, m = 1 and m = 2: the expected value is computed per
+  window from that window's data, with tolerance 1e-6. The formulas use these terms:
+  - c₋ⱼ = clean day −j;
+  - M = per-hour median of days −2, −3, −4 of the anomalous context;
+  - x̄8 / x̄7 = per-hour mean of the clean context over the 8 days / without day −1;
+  - the bracket = mean over the L hours of the occurrence;
+  - inj = the injected deviation of one occurrence.
+
+  | baseline | nan_mask, m = 2 | seasonal_med3, m = 1 | seasonal_med3, m = 2 |
+  |---|---|---|---|
+  | seasonal_naive (NaN filled from day −2) | 1 + [c₋₂ − c₋₁] / inj | [M − c₋₁] / inj | [M − c₋₁] / inj |
+  | seasonal_mean (nanmean over 7 days) | 1/7 + [x̄7 − x̄8] / inj | [M − c₋₁] / (8 · inj) | 1/8 + [M − c₋₁] / (8 · inj) |
+
+  At m = 1, M is the median of three clean days; at m = 2, day −2 carries the burst.
+- The median and parroting rows of the arm are reported, not gated.
