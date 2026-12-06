@@ -33,12 +33,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = os.path.join(ROOT, "tests", "data", "cli_calls.json")
 UPDATE = os.environ.get("ECHO_UPDATE_CLI_CALLS") == "1"
 
-# The README command table (+ the default run without a command): (id, argv), 32 invocations
+# The README command table (+ the default run without a command): (id, argv), 30 invocations
 COMMANDS = [
     ("default", []),
     ("plot", ["--plot", "--chronos", "small", "--kind", "burst", "--len", "0.5", "--period", "48"]),
-    ("grid", ["--grid", "--chronos"]),
-    ("main", ["--main"]),
     ("grid2", ["--grid2", "--tsfm", "--n", "100"]),
     ("main2", ["--main2"]),
     ("persist", ["--persist", "--tsfm"]),
@@ -153,7 +151,6 @@ RETURNS = {
     (cli, "typical_seed"): lambda *a, **k: 7,
     (cli, "typical_seed_gap"): lambda *a, **k: 21,
     (cli, "plot_by_length"): lambda *a, **k: ("fig.png", dummy()),
-    (cli, "plot_main"): lambda *a, **k: ("fig.png", dummy()),
     (cli, "plot_one"): lambda *a, **k: ("fig.png", 0.0, 0.0, 0.0),
     (cli, "plot_plausibility"): lambda *a, **k: ("fig1.png", "fig2.png"),
     (cli, "plot_dose_abs"): lambda *a, **k: ("fig.png", None),
@@ -293,7 +290,7 @@ def test_moirai_venv_writes_raw_csv_only(argv, monkeypatch, tmp_path, capsys):
     assert cli.RAW_ONLY_MSG in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("flag", ["--summaries", "--main", "--main2", "--exceed", "--parrotcorr"])
+@pytest.mark.parametrize("flag", ["--summaries", "--main2", "--exceed", "--parrotcorr"])
 def test_moirai_venv_refuses_summary_commands(flag, monkeypatch, tmp_path, capsys):
     calls = record([flag], monkeypatch, tmp_path, raw=True, want_exit=1)
     assert not [c for c in calls if c[0] == "DataFrame.to_csv"]

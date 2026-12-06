@@ -5,7 +5,7 @@ index into a tmp folder, runs the commands there and compares every CSV with the
 (line endings normalized: git stores LF, pandas writes CRLF on Windows). The results/ of the
 repo are never touched. No CSV holds a run date, so no column is left out of the comparison.
 
-  - test_cpu_rebuild_identical: --concat-grid2, --main, --main2, --exceed, --parrotcorr and
+  - test_cpu_rebuild_identical: --concat-grid2, --main2, --exceed, --parrotcorr and
     --summaries (no suffix, _moirai, _t5) -> every CSV of results/ equal to git;
   - test_*_gate_baselines: --h4, --realA, --realB with the baselines only (the gates on CPU)
     -> the baseline rows of h4.csv / real_A.csv / real_B.csv equal the same rows in git, the
@@ -91,7 +91,7 @@ def test_cpu_rebuild_identical(copy, ref):
     run(copy, "--concat-grid2")
     par = subprocess.Popen([sys.executable, "echo_poc.py", "--parrotcorr"], cwd=copy, env=ENV,
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)   # 80 s: alongside the rest
-    for args in (["--main"], ["--main2"], ["--exceed"], ["--summaries"], ["--summaries", "--suffix", "_moirai"],
+    for args in (["--main2"], ["--exceed"], ["--summaries"], ["--summaries", "--suffix", "_moirai"],
                  ["--summaries", "--suffix", "_t5"]):
         run(copy, *args)
     assert par.wait() == 0, par.stderr.read().decode("utf-8", "replace")

@@ -15,7 +15,7 @@ from .masking import h3_summary, h3_test, mask_cost_test
 from .recurrence import explore_interp_summary, h4_gate, h4_summary, h4_test, h4_verdict
 from .plausibility import plausibility_summary, plausibility_test, position_r2, upward_rows
 from .plots import (explain_forecasts, load_explain, plot_by_length, plot_exceed, plot_explain_echo,
-                    plot_explain_gap, plot_h3, plot_main, plot_one, plot_persistence, plot_plausibility,
+                    plot_explain_gap, plot_h3, plot_one, plot_persistence, plot_plausibility,
                     fig_path, plot_dose_abs, plot_h4, plot_t5_samples, typical_seed, typical_seed_gap)
 
 EXAMPLES = """examples:
@@ -23,8 +23,6 @@ EXAMPLES = """examples:
   python echo_poc.py --chronos                + all Chronos models
   python echo_poc.py --chronos small,c2       + only the chosen ones
   python echo_poc.py --plot --chronos small --kind burst --amp 3 --seed 3
-  python echo_poc.py --grid --chronos         grid P=24 and 48 -> results/legacy/grid.csv
-  python echo_poc.py --main                   main figure from results/legacy/grid.csv
   python echo_poc.py --summaries              bootstrap summaries from the per-series CSVs
   python echo_poc.py --grid2 --chronos --n 100  proportional anomalies + uncertainty
   python echo_poc.py --grid2 --tsfm --n 100     same, with the 5 base TSFMs
@@ -179,7 +177,6 @@ def parse_args(argv=None):
                                 description="The echo of anomalies in TSFMs: experiments and figures.",
                                 epilog=EXAMPLES, formatter_class=argparse.RawDescriptionHelpFormatter)
     cmd = p.add_argument_group("commands (from CSVs, no GPU)")
-    cmd.add_argument("--main", action="store_true", help=f"echo figure with CIs from {res_path('grid.csv')}")
     cmd.add_argument("--main2", action="store_true", help=f"figures by anomaly length from {res_path('grid2.csv')}")
     cmd.add_argument("--exceed", action="store_true", help=f"interval exceedance from {res_path('grid2.csv')}")
     cmd.add_argument("--concat-grid2", action="store_true",
@@ -194,7 +191,6 @@ def parse_args(argv=None):
                           "and the persistence / plausibility figures from the per-series CSVs "
                           "(with --suffix: e.g. h3_moirai.csv, persist_curves_moirai.csv)")
     run_ = p.add_argument_group("commands (run models)")
-    run_.add_argument("--grid", action="store_true", help=f"old grid: fixed lengths -> {res_path('grid.csv')}")
     run_.add_argument("--grid2", action="store_true", help=f"anomalies proportional to P -> {res_path('grid2.csv')}")
     run_.add_argument("--persist", action="store_true", help="persistence vs. phase, patch test (TSFMs)")
     run_.add_argument("--h3", action="store_true", help="H3: masking / interpolation / imputation (TSFMs)")
@@ -234,8 +230,8 @@ def parse_args(argv=None):
     mod.add_argument("--tsfm", nargs="?", const="", metavar="KEYS",
                      help=f"TSFMs, comma-separated ({','.join(TSFM_MODELS)}); alone = the 5 base ones")
     opt = p.add_argument_group("options")
-    opt.add_argument("--csv", help="input CSV for --main / --main2 / --exceed")
-    opt.add_argument("--out", help="output CSV for --grid / --grid2 / --concat-grid2")
+    opt.add_argument("--csv", help="input CSV for --main2 / --exceed / --parrotcorr")
+    opt.add_argument("--out", help="output CSV for --grid2 / --concat-grid2")
     opt.add_argument("--n", type=int, default=100, help="series per combination (default 100)")
     opt.add_argument("--seeds", default="0,1,2", help="sampling seeds for --t5-seeds (default 0,1,2; 0 = grid2.csv)")
     opt.add_argument("--period", type=int, default=24, help="period for --plot and the default run")
@@ -255,24 +251,8 @@ def main(argv=None):
     a = parse_args(argv)
     if raw_only():
         print(RAW_ONLY_MSG)
-        if a.main or a.main2 or a.exceed or a.parrotcorr or a.summaries:
+        if a.main2 or a.exceed or a.parrotcorr or a.summaries:
             sys.exit(1)        # these commands only write summaries / tables: nothing to do here
-
-    if a.main:
-        # needs no models: only reads the CSV produced by --grid
-        import os
-        import pandas as pd
-        csv = a.csv or res_path("grid.csv")
-        tabs = []
-        for k in (1, 2):
-            path, tab = plot_main(csv, k=k)
-            tabs.append(tab)
-            print(f"saved: {path}")
-        tab = pd.concat(tabs)
-        os.makedirs(RESULT_DIRS["legacy"], exist_ok=True)
-        tab.to_csv(res_path("summary_ci.csv"), index=False)
-        print(f"table with means and CIs: {res_path('summary_ci.csv')}")
-        sys.exit(0)
 
     if a.main2:
         # figures for the proportional grid (results/grid/grid2.csv), no GPU
@@ -525,20 +505,6 @@ def main(argv=None):
         if raw_only():
             sys.exit(0)
         real_B_report()
-        sys.exit(0)
-
-    if a.grid:
-        import os
-        import pandas as pd
-        rows = []
-        for P in (24, 48):
-            rows += run({**baselines(P), **tsfm}, period=P)
-            print(f"P={P}: done")
-        os.makedirs(RESULT_DIRS["legacy"], exist_ok=True)
-        out = a.out or res_path("grid.csv")
-        pd.DataFrame(rows).to_csv(out, index=False)   # one row per series
-        print(f"{len(rows)} rows saved to {out}\n")
-        print(summarize(rows).to_string())
         sys.exit(0)
 
     if a.grid2:

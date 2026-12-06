@@ -277,24 +277,6 @@ def test_position_r2_does_not_depend_on_label_names():
     np.testing.assert_allclose(a["r2_amp_pos"], b["r2_amp_pos"], atol=1e-12)
 
 
-def test_migration_renames_labels_and_keeps_numbers_as_text():
-    """scripts/migrate_names_en.py: header + listed string columns only; idempotent."""
-    import importlib.util
-    import pathlib
-    path = pathlib.Path(__file__).parents[1] / "scripts" / "migrate_names_en.py"
-    spec = importlib.util.spec_from_file_location("migrate_names_en", path)
-    mig = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mig)
-    old = ("model,variant,reducere,echo\r\n"
-           "m,anomalie,,0.1000000000000000055\r\n"
-           "m,masca,0.97,-1e-17\r\n")
-    new, n = mig.migrate_text(old)
-    assert new == ("model,variant,reduction,echo\r\n"
-                   "m,untreated,,0.1000000000000000055\r\n"
-                   "m,nan_mask,0.97,-1e-17\r\n")
-    assert n == 3 and mig.migrate_text(new) == (new, 0)
-
-
 def test_repeated_twins_keep_sigma_and_match_make_twins_at_m1():
     from echo.data import make_twins, make_twins_repeated
     clean = np.array([make_series(C, P, seed=s) for s in range(3)])

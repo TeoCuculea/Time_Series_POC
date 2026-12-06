@@ -6,7 +6,7 @@ Glob patterns work too: res_path("h4*.csv") -> results/h4/h4*.csv."""
 
 import re
 
-# 8 subfolders of results/ (mirroring figures/, + legacy/)
+# 7 subfolders of results/ (mirroring figures/)
 RESULT_DIRS = {
     "grid": "results/grid",                  # grid2*, summary2_ci, grid2_exceed, parrot_agreement, t5_seed_variability
     "persistence": "results/persistence",    # persist_*, explore_t5_samples*
@@ -15,12 +15,10 @@ RESULT_DIRS = {
     "h4": "results/h4",                      # h4*, explore_h4_interp*
     "explain": "results/explain",            # explain*.npz
     "real": "results/real",                  # real_* (real-data pilot)
-    "legacy": "results/legacy",              # grid.csv, summary_ci.csv (--grid, --main; not used by the docx)
 }
 
 # File name (without folder; {...} placeholders are ignored) -> folder key, first match wins
 RESULT_FILES = (
-    ("legacy", r"(grid|summary_ci)\.csv"),
     ("grid", r"grid2.*|summary2_ci.*|parrot_agreement.*|t5_seed_variability.*"),
     ("persistence", r"persist_.*|explore_t5_samples.*"),
     ("plausibility", r"plausibility.*|plaus_position_r2.*"),

@@ -31,7 +31,6 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `tests/test_docs.py` | the POC docx generated into a tmp folder and checked by `check_doc_numbers.py` (0 differences, 0 numbers not covered); a number changed on purpose must be caught (exit 1, that check named); skipped if a figure is missing |
 | `tests/test_cli_equivalence.py` | every command of the table below run with recorders instead of the experiment functions, models, figures and CSV reads / writes: the calls, their arguments and the CSV paths must equal `tests/data/cli_calls.json` (rewritten only on purpose: `ECHO_UPDATE_CLI_CALLS=1`) |
 | `tests/test_outputs_unchanged.py` | marked `slow` (~4.5 min; skip with `python -m pytest -m "not slow"`): in a tmp copy, the CPU commands (`--concat-grid2`, `--main`, `--main2`, `--exceed`, `--parrotcorr`, `--summaries` ×3) must give the CSVs of git; byte for byte; the gates of `--h4`, `--realA`, `--realB` and the rows of `--grid2` on the baselines; a fake NaN-aware model through `--h4` and `--realB`. The `--realA` / `--realB` parts are skipped without `data/real/` |
-| `scripts/migrate_names_en.py` | one-off: renamed the Romanian labels / columns in `results/*.csv` to English (`--check REV` compares with an older revision) |
 | `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
 | `NOTES.md` | versions, licences, run settings that may matter |
 | `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/<folder>/*.csv` (every result-like number: tables, 5.1–5.7 paragraphs, the hypothesis status table, T5 sampling noise); lists differences > max(0.005, half a printed digit) (exit code 1) and the result-like numbers no check covers |
@@ -44,7 +43,7 @@ Names used in the CSVs: the repairs (`variant` in `h3*.csv`) are `untreated`
 `nan_mask_center50`; `seasonal_med3` exists in `repair` but is not in the H3 run
 yet. Positions in the cycle (`label` in `plausibility*.csv`): `trough`, `slope`,
 `peak`. Until 2 Dec 2026 these were stored in Romanian; the CSVs were renamed
-with `scripts/migrate_names_en.py`, the numbers did not change.
+with a one-off script (`scripts/migrate_names_en.py`, removed in the cleanup; at the tag `pre-cleanup`), the numbers did not change.
 
 ## Two parroting baselines
 
@@ -69,8 +68,6 @@ without a model work only on CSVs and need no GPU.
 | command | what it does | output |
 |---|---|---|
 | `--plot --chronos small --kind burst --len 0.5 --period 48` | one series: forecasts, interval, `d(h)` | `figures/examples/one_*.png` |
-| `--grid --chronos` | initial grid: 6-step burst, P=24/48, 30 series | `results/legacy/grid.csv` |
-| `--main` | echo figure with bootstrap CIs (from `grid.csv`) | `figures/grid/main_*`, `results/legacy/summary_ci.csv` |
 | `--grid2 --tsfm --n 100` | anomalies proportional to P (P/4, P/2, P, level) + uncertainty | `results/grid/grid2.csv` |
 | `--main2` | figures by anomaly length (from `grid2.csv`) | `figures/grid/bylen_*`, `results/grid/summary2_ci.csv` |
 | `--persist --tsfm` | persistence vs. phase; offset ±3 (patch) | `results/persistence/persist_*.csv`, `figures/persistence/persist_dh*.png` |
@@ -100,8 +97,8 @@ Figures go to subfolders of `figures/` (not versioned; rebuilt by the commands a
 The mapping is `FIG_DIRS` in `echo/paths.py`.
 
 Results go to subfolders of `results/` that mirror `figures/`: `grid/`, `persistence/`,
-`plausibility/`, `h3/`, `h4/`, `explain/`, `real/`, and `legacy/` (`grid.csv`, `summary_ci.csv` of
-`--grid` / `--main`, not used by the docx). The folder of a file comes from its name
+`plausibility/`, `h3/`, `h4/`, `explain/` and `real/`. Grid v1 (`grid.csv`, `summary_ci.csv`, `--grid`,
+`--main`) was removed in the cleanup and is at the git tag `pre-cleanup`. The folder of a file comes from its name
 (`RESULT_FILES` in `echo/paths.py`): `res_path("h4_summary.csv")` → `results/h4/h4_summary.csv`.
 
 Bootstrap CIs: every group gets its own seed, computed from its key (model, P,
