@@ -1,4 +1,4 @@
-"""Check the numbers of the POC document against results/*.csv (report only).
+"""Check the numbers of the POC document against results/<folder>/*.csv (report only).
 
     python scripts/check_doc_numbers.py [DOCX]     # default: docs/POC_ecoul_anomaliilor.docx
                                                    # exit code 1 if a number differs or is not found
@@ -49,6 +49,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from echo.paths import RESULT_DIRS, res_path  # noqa: E402  (results folders: echo/paths.py)
 TOL = 0.005          # rounding to the printed digits never exceeds it
 APPROX_TOL = 0.05    # for "≈ 0" / "≈ 1"
 
@@ -117,14 +119,14 @@ def load_doc(path):
 
 
 def read(*names):
-    """results/<name>.csv for the names that exist, concatenated."""
-    files = [f"{ROOT}/results/{n}.csv" for n in names]
+    """results/<folder>/<name>.csv (folder from echo/paths.py) for the names that exist, concatenated."""
+    files = [f"{ROOT}/{res_path(n + '.csv')}" for n in names]
     return pd.concat([pd.read_csv(f) for f in files if os.path.exists(f)], ignore_index=True)
 
 
 def read_real(name):
     """results/real/<name>.csv (real-data pilot)."""
-    return pd.read_csv(f"{ROOT}/results/real/{name}.csv")
+    return pd.read_csv(f"{ROOT}/{RESULT_DIRS['real']}/{name}.csv")
 
 
 class Checker:
@@ -470,14 +472,14 @@ def checks(c):
     from echo.grid import seed_spread
     m = c.find("T5 sampling noise", rf"media ecoului variază cu cel mult ±{G} între seed-uri \(P = 24; ±{G} la "
                                     rf"P = 48\), iar o serie individuală cu ~{G}\.")
-    if os.path.exists(f"{ROOT}/results/t5_seed_variability.csv"):
+    if os.path.exists(f"{ROOT}/{res_path('t5_seed_variability.csv')}"):
         spread, tab = seed_spread(read("t5_seed_variability"))
         half = tab.groupby("period")["mean_halfrange"].max()
         c.value("T5 mean echo across 3 seeds: largest half-range, P = 24", m, 1, half[24])
         c.value("T5 mean echo across 3 seeds: largest half-range, P = 48", m, 2, half[48])
         c.value("T5 single series: mean SD across 3 seeds", m, 3, spread["series_sd"])
     elif m:
-        c.rows.append(("T5 sampling noise: results/t5_seed_variability.csv missing", None, None, TOL, "="))
+        c.rows.append((f"T5 sampling noise: {res_path('t5_seed_variability.csv')} missing", None, None, TOL, "="))
 
     # [R] 5.8 real-data pilot (experiment A): results/real/real_A_*.csv + summary2_ci.csv
     rs = read_real("real_A_summary")

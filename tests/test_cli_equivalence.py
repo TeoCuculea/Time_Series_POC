@@ -66,7 +66,7 @@ COMMANDS = [
     ("summaries", ["--summaries"]),
     ("summaries-moirai", ["--summaries", "--suffix", "_moirai"]),
     ("summaries-t5", ["--summaries", "--suffix", "_t5"]),
-    ("grid2-moirai", ["--grid2", "--tsfm", "moirai", "--out", "results/grid2_moirai.csv"]),
+    ("grid2-moirai", ["--grid2", "--tsfm", "moirai", "--out", "results/grid/grid2_moirai.csv"]),
 ]
 
 
@@ -277,9 +277,9 @@ RAW_RUNS = [
     ["--persist", "--tsfm", "moirai", "--suffix", "_moirai"],
     ["--maskcost", "--tsfm", "moirai", "--suffix", "_moirai"],
     ["--h4-interp", "--tsfm", "moirai"],
-    ["--grid2", "--tsfm", "moirai", "--out", "results/grid2_moirai.csv"],
+    ["--grid2", "--tsfm", "moirai", "--out", "results/grid/grid2_moirai.csv"],
 ]
-RAW_FILE = r"results/(real/)?[A-Za-z0-9_]+_moirai\.csv|results/real/real_windows\.csv|results/explore_h4_interp\.csv"
+RAW_FILE = r"results/(\w+/)?[A-Za-z0-9_]+_moirai\.csv|results/real/real_windows\.csv|results/h4/explore_h4_interp\.csv"
 DERIVED = ("gate", "summary", "verdict", "explore", "report", "position_r2", "deviation")
 
 

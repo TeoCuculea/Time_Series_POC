@@ -386,3 +386,16 @@ change.
 
   At m = 1, M is the median of three clean days; at m = 2, day −2 carries the burst.
 - The median and parroting rows of the arm are reported, not gated.
+
+## Note — 6 Dec 2026 (organization only; the text above is unchanged)
+
+The result files moved to subfolders of `results/` (`git mv`, contents unchanged; mapping in
+`echo/paths.py`). The pilot files were already in `results/real/` (note above); the other paths
+named in this document are now:
+
+| path in the text above | path now |
+|---|---|
+| `results/real_windows.csv`, `results/real_A*.csv`, `results/real_*.csv` | `results/real/real_windows.csv`, `results/real/real_A*.csv`, `results/real/real_*.csv` (moved earlier) |
+| `results/grid2.csv` (synthetic classes, section 7) | `results/grid/grid2.csv` |
+| `results/h4_summary.csv` (synthetic H4 reference) | `results/h4/h4_summary.csv` |
+| `results/summary2_ci.csv` (figure `real_vs_synth.png`) | `results/grid/summary2_ci.csv` |

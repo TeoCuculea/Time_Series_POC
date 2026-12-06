@@ -241,3 +241,16 @@ Descriptive only: **no decision rule.**
   the other 7 occurrences.
 - For Moirai (causal mean, not a line) this test is indirect.
 - Descriptive only; not part of the pre-registered verdict.
+
+## Note — 6 Dec 2026 (organization only; the text above is unchanged)
+
+The result files moved to subfolders of `results/` (`git mv`, contents unchanged; mapping in
+`echo/paths.py`). The paths named above are now:
+
+| path in the text above | path now |
+|---|---|
+| `results/h4.csv` (+ `h4_moirai.csv`) | `results/h4/h4.csv` (+ `results/h4/h4_moirai.csv`) |
+| `results/h4_summary.csv`, `results/h4_gate.csv` | `results/h4/h4_summary.csv`, `results/h4/h4_gate.csv` |
+| `results/explore_h4_interp*.csv` | `results/h4/explore_h4_interp*.csv` |
+| `results/explore_h4_interp_summary.csv` | `results/h4/explore_h4_interp_summary.csv` |
+| `results/grid2.csv`, `results/h3*.csv` (references of the gate) | `results/grid/grid2.csv`, `results/h3/h3*.csv` |

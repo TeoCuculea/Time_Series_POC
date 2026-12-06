@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from .paths import res_path
 from .data import AnomalyConfig, inject, layout, make_series, make_twins, proportional_configs
 from .metrics import echo_ratio, exceedance, split_q, width_change
 from .models import Forecaster
@@ -146,8 +147,8 @@ def parrot_agreement(df, parrots=("context_parrot", "parrot_fullP"), len_fracs=(
 
 # Models of grid2.csv run outside .venv, each in its own file: file -> model (2 models:
 # chronos_t5_small, moirai_2_small; Moirai only runs in .venv-moirai)
-GRID2_EXTRA = {"results/grid2_t5.csv": "chronos_t5_small",
-               "results/grid2_moirai.csv": "moirai_2_small"}
+GRID2_EXTRA = {res_path("grid2_t5.csv"): "chronos_t5_small",
+               res_path("grid2_moirai.csv"): "moirai_2_small"}
 GRID2_CFG = ["period", "kind", "L", "len_frac", "offset", "amp", "k"]   # columns of one configuration
 
 

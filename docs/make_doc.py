@@ -1,11 +1,11 @@
 """Generate docs/POC_ecoul_anomaliilor.docx (Romanian POC status document).
 
-Read from results/*.csv when the document is generated: the H1 table (summary2_ci.csv),
+Read from results/<folder>/*.csv when the document is generated: the H1 table (summary2_ci.csv),
 the H3 table (h3_summary*.csv), the false-alarm cost paragraph (mask_cost*.csv), the
 H4 tables (h4_summary.csv, explore_h4_interp_summary.csv) and the whole real-data pilot:
 section 5.8 (results/real/real_A_*.csv + summary2_ci.csv; figure figures/real/real_vs_synth.png)
 and 5.9 (results/real/real_B_*.csv; figure figures/real/real_B.png). The other numbers in the text
-are written by hand (taken from results/*.csv on 2 Dec 2026); after new runs, update them
+are written by hand (taken from results/<folder>/*.csv on 2 Dec 2026); after new runs, update them
 here, regenerate, then check with scripts/check_doc_numbers.py.
 Needs python-docx (in requirements-lock.txt). Run from the repo root:
     python docs/make_doc.py [OUT.docx] [--date YYYY-MM-DD]
@@ -24,6 +24,8 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+sys.path.insert(0, ROOT)
+from echo.paths import RESULT_DIRS, res_path  # noqa: E402  (results folders: echo/paths.py)
 _ap = argparse.ArgumentParser(description="Generate the POC document.")
 _ap.add_argument("out", nargs="?", default=os.path.join(ROOT, "docs", "POC_ecoul_anomaliilor.docx"))
 _ap.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today(),
@@ -150,14 +152,14 @@ def f2(v):
 
 
 def read_csvs(*names):
-    """results/<name>.csv for the names that exist, concatenated."""
+    """results/<folder>/<name>.csv (folder from echo/paths.py) for the names that exist, concatenated."""
     import pandas as pd
-    files = [f"{ROOT}/results/{n}.csv" for n in names]
+    files = [f"{ROOT}/{res_path(n + '.csv')}" for n in names]
     return pd.concat([pd.read_csv(f) for f in files if os.path.exists(f)], ignore_index=True)
 
 
 def h1_rows():
-    """Rows of the H1 table, from results/summary2_ci.csv: mean [CI] at P = 24 and 48
+    """Rows of the H1 table, from results/grid/summary2_ci.csv: mean [CI] at P = 24 and 48
     (burst P/2, 5σ, k = 1); the 7 TSFMs + the 2 context parroting variants."""
     s = read_csvs("summary2_ci")
     s = s[(s.cfg == "burst_0.5") & (s.amp == 5) & (s.k == 1) & (s.metric == "echo")].set_index(["model", "period"])
@@ -172,7 +174,7 @@ H3_COLS = ("nan_mask", "nan_mask_center50", "interp", "seasonal")   # the 4 repa
 
 
 def h3_rows():
-    """Rows of the H3 table, from results/h3_summary*.csv: reduction at P = 24 / 48 (burst P/2,
+    """Rows of the H3 table, from results/h3/h3_summary*.csv: reduction at P = 24 / 48 (burst P/2,
     5σ, k = 1); "—" where the untreated echo is < 0.2 (valid = False, reduction not reported)."""
     s = read_csvs("h3_summary", "h3_summary_moirai", "h3_summary_t5")
     s = s[(s.amp == 5) & (s.k == 1)].set_index(["model", "period", "variant"])
@@ -182,7 +184,7 @@ def h3_rows():
 
 
 def cost_text():
-    """The false-alarm cost paragraph, from results/mask_cost*.csv (k = 1): % MAE increase
+    """The false-alarm cost paragraph, from results/h3/mask_cost*.csv (k = 1): % MAE increase
     = mean(mae_<fill>) / mean(mae_full) − 1, per model and P."""
     m = read_csvs("mask_cost", "mask_cost_moirai", "mask_cost_t5")
     m = m[m.k == 1].groupby(["model", "period"]).mean(numeric_only=True)
@@ -347,7 +349,7 @@ bullet("dacă bimodalitatea ar veni din context parroting, modelul ar trebui să
        "k = 1) e în mare parte aproape de 0, cu intervale care includ 0 (câteva valori pozitive slabe, "
        "de exemplu Chronos-2 la P = 24: 0,28 [0,10; 0,45]). Iar dintre seriile pe care un model copiază "
        "(ecou > 0,5), parroting-ul copiază cam la fel de des ca în toate seriile "
-       "(results/parrot_agreement.csv). Ipoteza „parroting” nu e susținută.",
+       f"({res_path('parrot_agreement.csv')}). Ipoteza „parroting” nu e susținută.",
        "Verificare pe context parroting: ")
 bullet("toate modelele dau ecou ≈ 1, dar asta înseamnă urmărirea unui nivel nou, "
        "nu memorie de fază; folosit ca referință. Confirmare: parroting-ul original dă și el ≈ 1 "
@@ -381,7 +383,7 @@ para("Adăugat după rezultatele de persistență, nepre-înregistrat. La T5 (P 
      "explicația prin eșantionare: ecoul calculat pe media celor 20 de traiectorii arată aceeași tendință, "
      "iar împrăștierea traiectoriilor în fereastra de fază nu diferă între gap-uri. Diferența vine din "
      "ponderea seriilor care copiază anomalia (7% la gap 0 față de 19% la gap P/2, cu ecou > 0,5). "
-     "Cauza rămâne deschisă (results/explore_t5_samples*.csv, figures/persistence/t5_samples.png).",
+     f"Cauza rămâne deschisă ({res_path('explore_t5_samples*.csv')}, figures/persistence/t5_samples.png).",
      bold_lead="Exploratoriu. ")
 figure(f"{ROOT}/figures/persistence/persist_dh.png",
        "Figura 2. d(h) pe tot orizontul pentru patru distanțe față de origine "
@@ -454,9 +456,9 @@ para("Regula de decizie: F (filtrează evenimentul unic) = intervalul de încred
 
 
 def h4_rows():
-    """Rows of the H4 table, read from results/h4_summary.csv (E1 / E2 / E4 / E8)."""
+    """Rows of the H4 table, read from results/h4/h4_summary.csv (E1 / E2 / E4 / E8)."""
     import pandas as pd
-    s = pd.read_csv(f"{ROOT}/results/h4_summary.csv").set_index(["model", "period", "remedy"])
+    s = pd.read_csv(f"{ROOT}/{res_path('h4_summary.csv')}").set_index(["model", "period", "remedy"])
     f = f2
     rows = []
     for key, label in NAMES:
@@ -470,13 +472,13 @@ def h4_rows():
 
 
 para("Ecoul la m = 1 / 2 / 4 / 8 (media pe 100 de serii; intervalele de încredere sunt în "
-     "results/h4_summary.csv):")
+     f"{res_path('h4_summary.csv')}):")
 def h4_m2_text():
-    """Sentence on m = 2, read from results/h4_summary.csv over the 14 TSFM cells (7 models × P = 24, 48):
+    """Sentence on m = 2, read from results/h4/h4_summary.csv over the 14 TSFM cells (7 models × P = 24, 48):
     E2 untreated range, cells with E2 ≥ 0.5 (the 'follows the pattern' bar of rule B) and their
     exceptions, largest E2 with seasonal_med3."""
     import pandas as pd
-    s = pd.read_csv(f"{ROOT}/results/h4_summary.csv").set_index(["model", "period", "remedy"])
+    s = pd.read_csv(f"{ROOT}/{res_path('h4_summary.csv')}").set_index(["model", "period", "remedy"])
     cells = [(key, label, P) for key, label in NAMES for P in (24, 48)]
     e2 = [s.loc[(key, P, "untreated"), "E2"] for key, _, P in cells]
     low = [f"{label} la P = {P}" for (key, label, P), v in zip(cells, e2) if v < 0.5]
@@ -512,10 +514,10 @@ para("Adăugat după rezultatele H4, nepre-înregistrat. Întrebarea: pierderea 
 
 
 def explore_rows():
-    """Rows of the exploratory interp table (results/explore_h4_interp_summary.csv)."""
+    """Rows of the exploratory interp table (results/h4/explore_h4_interp_summary.csv)."""
     import pandas as pd
-    s = pd.read_csv(f"{ROOT}/results/explore_h4_interp_summary.csv").set_index(["model", "period"])
-    h4 = pd.read_csv(f"{ROOT}/results/h4_summary.csv").set_index(["model", "period", "remedy"])
+    s = pd.read_csv(f"{ROOT}/{res_path('explore_h4_interp_summary.csv')}").set_index(["model", "period"])
+    h4 = pd.read_csv(f"{ROOT}/{res_path('h4_summary.csv')}").set_index(["model", "period", "remedy"])
     f = lambda v: f"{v:.2f}".replace("-0.00", "0.00").replace(".", ",")
     rows = []
     for key, label in (("chronos_bolt_small", "Chronos-Bolt small"), ("chronos_bolt_base", "Chronos-Bolt base"),
@@ -542,7 +544,7 @@ para("Două lucruri reies din tabel. (1) Evenimentul unic e eliminat de interp a
      "de decizie.")
 
 # ---------------------------------------------------------------- 5.8 real-data pilot
-REAL = f"{ROOT}/results/real"          # pilot outputs (results/real/real_A_*.csv)
+REAL = f"{ROOT}/{RESULT_DIRS['real']}"          # pilot outputs (results/real/real_A_*.csv)
 # Verdict A order: high group, low group (docs/REAL_design.md, section 7), then T5 (reported only)
 REAL_ORDER = ("moirai_2_small", "chronos_bolt_base", "chronos_2", "chronos_bolt_small",
               "timesfm_2p5", "tirex", "chronos_t5_small")

@@ -5,6 +5,7 @@ import numpy as np
 from .data import inject, layout, make_series, make_twins, proportional_configs
 from .metrics import echo_ratio, mean_ci_table, split_q
 from .models import Forecaster
+from .paths import FIG_DIRS, fig_path, res_path  # noqa: F401  (FIG_DIRS, fig_path re-exported)
 from .plausibility import AMP_BINS, position_r2, upward_rows
 
 
@@ -15,23 +16,7 @@ C_CLEAN, C_ANOM = "#2a78d6", "#eb6834"
 
 C_INK, C_MUTED, C_GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
-# Where each kind of figure is saved (the only place that maps figures to folders).
-# 8 subfolders of figures/.
-FIG_DIRS = {
-    "grid": "figures/grid",                  # main_*, bylen_*, exceed_echo
-    "persistence": "figures/persistence",    # persist_dh*
-    "plausibility": "figures/plausibility",  # plaus_*
-    "examples": "figures/examples",          # one_* (--plot)
-    "explain": "figures/explain",            # explain_* (--explain)
-    "h3": "figures/h3",
-    "h4": "figures/h4",
-    "real": "figures/real",                  # real_* (real-data pilot)
-}
-
-
-def fig_path(kind, name):
-    """Path of a figure: fig_path("grid", "main_echo_k1.png") -> figures/grid/main_echo_k1.png."""
-    return f"{FIG_DIRS[kind]}/{name}"
+# Figure folders: echo/paths.py (FIG_DIRS, fig_path), with the results folders
 
 
 # Anomaly position in the cycle (label column of plausibility.csv): light -> dark blue
@@ -146,7 +131,7 @@ TSFM_STYLE = {
 H1_THRESHOLD = 0.3
 
 
-def plot_main(csv="results/grid.csv", k=1, metric="echo", out=None):
+def plot_main(csv=res_path("grid.csv"), k=1, metric="echo", out=None):
     """Mean echo (± 95% bootstrap CI) per model, by period × kind × amplitude.
 
     Rows = anomaly kind, columns = period, x axis = amplitude.
@@ -249,7 +234,7 @@ def plot_main(csv="results/grid.csv", k=1, metric="echo", out=None):
     return out, tab
 
 
-def plot_by_length(csv="results/grid2.csv", k=1, metric="echo", out=None):
+def plot_by_length(csv=res_path("grid2.csv"), k=1, metric="echo", out=None):
     """Figure for the proportional grid: the metric by anomaly length.
 
     Columns = period, rows = amplitude, x axis = kind/length of the anomaly.
@@ -639,7 +624,7 @@ def plot_exceed(df, out=fig_path("grid", "exceed_echo.png"), len_frac=0.5, k=1):
 
 # ---------------------------------------------------------------- explanatory figures (--explain)
 
-def typical_seed(csv="results/grid2.csv", model="chronos_bolt_small", period=24, len_frac=0.5,
+def typical_seed(csv=res_path("grid2.csv"), model="chronos_bolt_small", period=24, len_frac=0.5,
                  amp=5, k=1):
     """The series whose echo is closest to the model's mean (burst, len_frac·P, amp σ, k)."""
     import pandas as pd
@@ -649,8 +634,8 @@ def typical_seed(csv="results/grid2.csv", model="chronos_bolt_small", period=24,
     return int(g.loc[(g["echo"] - g["echo"].mean()).abs().idxmin(), "series"])
 
 
-def typical_seed_gap(period=24, models=(("chronos_bolt_small", "results/persist_series.csv"),
-                                        ("moirai_2_small", "results/persist_series_moirai.csv"))):
+def typical_seed_gap(period=24, models=(("chronos_bolt_small", res_path("persist_series.csv")),
+                                        ("moirai_2_small", res_path("persist_series_moirai.csv")))):
     """The series for the gap figure: one series for all models, the one that minimizes
     the sum of |echo_phase − mean over the 100 series| over the 4 gaps and the models."""
     import pandas as pd
@@ -795,7 +780,7 @@ def plot_explain_echo(data, seed, models=("chronos_bolt_small", "moirai_2_small"
         ax, ax2 = axes[0, c], axes[1, c]
         _explain_view(ax, clean, tw, fc_c, fc_a, P, x0)
         e = echo_ratio(fc_a, fc_c, tw.lo, tw.hi, tw.inj[0])[0]
-        mean = _mean_echo("results/grid2.csv", m, P, kind="burst", len_frac=0.5, amp=amp, k=1)
+        mean = _mean_echo(res_path("grid2.csv"), m, P, kind="burst", len_frac=0.5, amp=amp, k=1)
         title = TSFM_STYLE.get(m, (m,))[0] + f"\necho = {_f2(e)}"
         if mean is not None:
             title += f"  (mean of 100 series: {_f2(mean)})"
@@ -875,7 +860,7 @@ def plot_explain_gap(data, seed, models=("chronos_bolt_small", "moirai_2_small")
             d = (fc_a - fc_c) / tw.inj[0]
             e_phase, e_start = d[off:off + L].mean(), d[:L].mean()
             sfx = "" if m == "chronos_bolt_small" else "_moirai" if m == "moirai_2_small" else None
-            mean = None if sfx is None else _mean_echo(f"results/persist_series{sfx}.csv", m, P,
+            mean = None if sfx is None else _mean_echo(res_path(f"persist_series{sfx}.csv"), m, P,
                                                        test="distance", gap=gap)
             title = (f"{TSFM_STYLE.get(m, (m,))[0]}, gap = {gap}{names[gap]}\n"
                      f"echo in the phase window {_f2(e_phase)}")
@@ -1114,7 +1099,7 @@ def plot_real_vs_synth(real_summ, synth_summ, verdicts, group, out=fig_path("rea
     """Echo on real data next to the synthetic one, at the verdict cell of A (burst P/2, 5σ, k = 1).
 
     real_summ: results/real/real_A_summary.csv (cluster CIs, 35 ISO weeks); synth_summ:
-    results/summary2_ci.csv (P = 24, CIs over 100 series); verdicts: σ method -> verdict
+    results/grid/summary2_ci.csv (P = 24, CIs over 100 series); verdicts: σ method -> verdict
     table (real_A_verdict*.csv); group: real_A_group.csv (D per σ method). 2 panels: σ = std
     (the pre-registered verdict), σ = mad (robustness, same rule, reported only)."""
     import os

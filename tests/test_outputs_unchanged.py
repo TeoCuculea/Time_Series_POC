@@ -105,12 +105,12 @@ def test_cpu_rebuild_identical(copy, ref):
 def test_h4_gate_baselines(copy, ref):
     out = run(copy, "--h4")
     base = {"seasonal_naive", "seasonal_mean", "seasonal_median", "context_parrot", "parrot_fullP"}
-    assert lines_of(text(copy / "results/h4.csv"), base) == lines_of(ref["results/h4.csv"], base)
-    gate = pd.read_csv(copy / "results/h4_gate.csv")
+    assert lines_of(text(copy / "results/h4/h4.csv"), base) == lines_of(ref["results/h4/h4.csv"], base)
+    gate = pd.read_csv(copy / "results/h4/h4_gate.csv")
     assert gate.ok.all(), out
     # every check of this gate is also in the git gate, with the same detail
-    git_gate = set(ref["results/h4_gate.csv"].split("\n"))
-    assert set(text(copy / "results/h4_gate.csv").rstrip("\n").split("\n")) <= git_gate
+    git_gate = set(ref["results/h4/h4_gate.csv"].split("\n"))
+    assert set(text(copy / "results/h4/h4_gate.csv").rstrip("\n").split("\n")) <= git_gate
 
 
 @pytest.mark.skipif(not HAS_REAL, reason=NO_REAL)
@@ -133,7 +133,7 @@ def test_realB_gate_baselines(copy, ref):
 def test_grid2_baselines(copy, ref):
     """--grid2 on CPU (baselines only, 100 series): their rows of grid2.csv, text for text."""
     run(copy, "--grid2", "--n", "100")
-    assert lines_of(text(copy / "results/grid2.csv"), BASE) == lines_of(ref["results/grid2.csv"], BASE)
+    assert lines_of(text(copy / "results/grid/grid2.csv"), BASE) == lines_of(ref["results/grid/grid2.csv"], BASE)
 
 
 def fake_nan_model(batch_ctx, h):
@@ -155,11 +155,11 @@ def test_fake_model_full_paths(copy, monkeypatch):
     monkeypatch.chdir(copy)
     with pytest.raises(SystemExit):
         cli.main(["--h4", "--tsfm", "fake", "--suffix", "_fake", "--n", "10"])
-    rows = pd.read_csv("results/h4_fake.csv")
+    rows = pd.read_csv("results/h4/h4_fake.csv")
     assert set(rows.model) == {"fake_nan"} and rows.series.nunique() == 10
     assert not rows.echo.isna().any()
-    assert "fake_nan" in set(pd.read_csv("results/h4_summary.csv").model)
-    assert pd.read_csv("results/h4_gate.csv").ok.all()
+    assert "fake_nan" in set(pd.read_csv("results/h4/h4_summary.csv").model)
+    assert pd.read_csv("results/h4/h4_gate.csv").ok.all()
     if not HAS_REAL:
         pytest.skip(f"--realB part: {NO_REAL}")
     with pytest.raises(SystemExit):

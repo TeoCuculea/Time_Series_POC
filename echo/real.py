@@ -5,11 +5,12 @@ The data come from scripts/fetch_smard.py (data/real/smard_410_<region>.csv)."""
 
 import numpy as np
 
+from .paths import RESULT_DIRS
 from .data import proportional_configs
 from .metrics import group_seed, mean_ci_table
 
 TZ = "Europe/Berlin"
-RESULTS = "results/real"                      # all pilot outputs (real_windows, real_A*, later real_B*)
+RESULTS = RESULT_DIRS["real"]                # all pilot outputs (real_windows, real_A*, later real_B*)
 # 5 regions, in the fixed order used by the sample draw
 REGIONS = ("DE", "50Hertz", "Amprion", "TenneT", "TransnetBW")
 P, N_CTX_DAYS = 24, 8                        # period (1 local day), context = 8 days = 192 h
@@ -214,7 +215,7 @@ def real_A_summary(df):
     return pd.concat(tabs, ignore_index=True)
 
 
-# Synthetic class at P = 24, burst P/2, 5σ, k = 1 (results/grid2.csv, design section 7)
+# Synthetic class at P = 24, burst P/2, 5σ, k = 1 (results/grid/grid2.csv, design section 7)
 A_SYNTH = {"chronos_bolt_base": "above", "moirai_2_small": "above", "chronos_2": "above",
            "timesfm_2p5": "below", "tirex": "below", "chronos_bolt_small": "undecided"}
 A_HIGH = ("chronos_bolt_small", "chronos_bolt_base", "moirai_2_small", "chronos_2")

@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from .paths import res_path
 from .baselines import (batchify, context_parrot, context_parrot_fullP, fill_nan_seasonal,
                         seasonal_mean, seasonal_median, seasonal_naive)
 from .data import layout, make_series, make_twins_repeated, proportional_configs, repair
@@ -120,7 +121,7 @@ THEORY = {
 TOL_THEORY, TOL_MEDIAN = 0.02, 0.01
 
 
-def h4_gate(df, grid2_csv="results/grid2.csv", h3_csv=("results/h3.csv", "results/h3_moirai.csv", "results/h3_t5.csv"),
+def h4_gate(df, grid2_csv=res_path("grid2.csv"), h3_csv=(res_path("h3.csv"), res_path("h3_moirai.csv"), res_path("h3_t5.csv")),
             tol_same=1e-6):
     """The gate from the design. Returns a list of (check, ok, detail).
 

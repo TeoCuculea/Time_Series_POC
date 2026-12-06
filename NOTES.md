@@ -42,7 +42,7 @@ to be checked once more on the model card before the final citation.
   - Deterministic: two runs give identical numbers.
   - NaN segment (P/2) in the context: runs, finite output; but MAE rises to
     0.143 / 0.244 (+63% / +180%): like TimesFM, a false alarm is costly.
-    The full test (100 series, k = 1 and 2) is in `results/mask_cost_moirai.csv`
+    The full test (100 series, k = 1 and 2) is in `results/h3/mask_cost_moirai.csv`
     (run on CPU, 4 s): +59% / +176% at k = 1.
   - Context limit: 512 patches × 16 = 8192 steps; our 384 pass.
 
@@ -53,7 +53,7 @@ to be checked once more on the model card before the final citation.
   sequence (the noise partly cancels out in the difference).
 - 20 samples (default): across 3 sampling seeds the mean echo varies by at most
   ±0.01 (P = 24; ±0.001 at P = 48), a single series by ~0.03 (SD across seeds);
-  `--t5-seeds`, `results/t5_seed_variability.csv`.
+  `--t5-seeds`, `results/grid/t5_seed_variability.csv`.
 - Memory: series × samples generated at once ≤ 1500 (otherwise OOM on 16 GB).
 
 ## TiRex: NXAI Community License
