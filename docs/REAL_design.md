@@ -399,3 +399,4 @@ named in this document are now:
 | `results/grid2.csv` (synthetic classes, section 7) | `results/grid/grid2.csv` |
 | `results/h4_summary.csv` (synthetic H4 reference) | `results/h4/h4_summary.csv` |
 | `results/summary2_ci.csv` (figure `real_vs_synth.png`) | `results/grid/summary2_ci.csv` |
+| `docs/make_doc.py` (generator of the docx) | `scripts/make_doc.py` (moved the same day, step 2) |

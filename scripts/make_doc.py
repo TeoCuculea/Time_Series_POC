@@ -8,7 +8,7 @@ and 5.9 (results/real/real_B_*.csv; figure figures/real/real_B.png). The other n
 are written by hand (taken from results/<folder>/*.csv on 2 Dec 2026); after new runs, update them
 here, regenerate, then check with scripts/check_doc_numbers.py.
 Needs python-docx (in requirements-lock.txt). Run from the repo root:
-    python docs/make_doc.py [OUT.docx] [--date YYYY-MM-DD]
+    python scripts/make_doc.py [OUT.docx] [--date YYYY-MM-DD]
   OUT: output path (default docs/POC_ecoul_anomaliilor.docx); --date: the status date in the
   subtitle (default: today).
 """
@@ -873,7 +873,7 @@ bullet("explicarea mecanismului (scalarea intrării, capetele de atenție care c
 
 doc.add_heading("Reproducere", level=2)
 para("Cod: pachetul echo/ (punct de intrare echo_poc.py); comenzile și jurnalul pașilor sunt în "
-     "README.md, versiunile și licențele în NOTES.md. Exemple: "
+     "README.md, versiunile și licențele în docs/MODELS.md. Exemple: "
      "python echo_poc.py --grid2 --tsfm --n 100 (grila, GPU) și "
      "python echo_poc.py --main2 (figurile, fără GPU). Figurile sunt etichetate în engleză.",
      size=10, color=MUTED)

@@ -126,7 +126,7 @@ def make_moirai(model_id="Salesforce/moirai-2.0-R-small", device="cuda",
     """Moirai 2.0 (Salesforce), output (batch, horizon, 3) like the other models.
 
     WARNING: runs only in .venv-moirai (uni2ts requires numpy 1.26 / torch<2.5,
-    incompatible with the main environment; see NOTES.md). The weights are
+    incompatible with the main environment; see docs/MODELS.md). The weights are
     under CC BY-NC 4.0. NaN values are filled by uni2ts with the causal mean,
     and the model also receives the mask of observed values."""
     from uni2ts.model.moirai2 import Moirai2Forecast, Moirai2Module

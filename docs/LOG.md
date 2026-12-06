@@ -17,3 +17,9 @@ earlier entries are still in README.md and move here in step 3 of the reorganiza
 - Tests: 110 → 106, exactly the 4 tests of what was removed (the migration test, the `grid` and
   `main` entries of `tests/data/cli_calls.json`, the `--main` case of the raw-only test). 106
   is the new reference.
+- Moved: `docs/make_doc.py` → `scripts/make_doc.py` (the docx stays in `docs/`), `NOTES.md` →
+  `docs/MODELS.md`; new `requirements-lock-moirai.txt` (`pip freeze` of `.venv-moirai`, how to
+  install it in `docs/MODELS.md`). README: the hypotheses without numbers, one sentence each
+  and a pointer to the docx. `tests/test_sanity.py` split into `test_metrics.py`,
+  `test_baselines.py`, `test_h3_h4.py`, `test_real.py`, `test_cli.py` (the same 53 tests, code
+  moved verbatim), the shared fixture `fake_real` in `tests/conftest.py`.

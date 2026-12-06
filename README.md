@@ -27,14 +27,15 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `echo/paths.py` | where results and figures live: `RESULT_DIRS` + `RESULT_FILES` (file name → folder, `res_path`), `FIG_DIRS` (`fig_path`) |
 | `echo/plots.py` | all figures |
 | `echo/cli.py` | command-line options (`python echo_poc.py --help`) |
-| `tests/test_sanity.py` | sanity tests, no GPU: `python -m pytest -q` (`python -m pytest -q -rs` also shows why a test was skipped) |
+| `tests/test_metrics.py`, `test_baselines.py`, `test_h3_h4.py`, `test_real.py`, `test_cli.py` | unit tests, no GPU (until 6 Dec 2026 one file, `test_sanity.py`); shared fixtures in `tests/conftest.py`. Run: `python -m pytest -q` (`python -m pytest -q -rs` also shows why a test was skipped) |
 | `tests/test_docs.py` | the POC docx generated into a tmp folder and checked by `check_doc_numbers.py` (0 differences, 0 numbers not covered); a number changed on purpose must be caught (exit 1, that check named); skipped if a figure is missing |
 | `tests/test_cli_equivalence.py` | every command of the table below run with recorders instead of the experiment functions, models, figures and CSV reads / writes: the calls, their arguments and the CSV paths must equal `tests/data/cli_calls.json` (rewritten only on purpose: `ECHO_UPDATE_CLI_CALLS=1`) |
 | `tests/test_outputs_unchanged.py` | marked `slow` (~4.5 min; skip with `python -m pytest -m "not slow"`): in a tmp copy, the CPU commands (`--concat-grid2`, `--main`, `--main2`, `--exceed`, `--parrotcorr`, `--summaries` ×3) must give the CSVs of git; byte for byte; the gates of `--h4`, `--realA`, `--realB` and the rows of `--grid2` on the baselines; a fake NaN-aware model through `--h4` and `--realB`. The `--realA` / `--realB` parts are skipped without `data/real/` |
 | `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
-| `NOTES.md` | versions, licences, run settings that may matter |
+| `docs/MODELS.md` | models: versions, licences, the two environments (`.venv`, `.venv-moirai`) and their lock files `requirements-lock.txt`, `requirements-lock-moirai.txt` |
 | `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/<folder>/*.csv` (every result-like number: tables, 5.1–5.7 paragraphs, the hypothesis status table, T5 sampling noise); lists differences > max(0.005, half a printed digit) (exit code 1) and the result-like numbers no check covers |
-| `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`; `--date YYYY-MM-DD` sets the status date of the subtitle, default today); the H1, H3 and H4 tables, the false-alarm cost paragraph and the pilot sections 5.8 (experiment A) and 5.9 (experiment B, with its exploratory arm) (with their row in 6 and the limitation in 7) are read from `results/<folder>/*.csv` and `results/real/*.csv` |
+| `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian), the design documents (`H4_design.md`, `REAL_design.md`), `MODELS.md`, `LOG.md` |
+| `scripts/make_doc.py` | generates `docs/POC_ecoul_anomaliilor.docx` (needs `python-docx`; `--date YYYY-MM-DD` sets the status date of the subtitle, default today); the H1, H3 and H4 tables, the false-alarm cost paragraph and the pilot sections 5.8 (experiment A) and 5.9 (experiment B, with its exploratory arm) (with their row in 6 and the limitation in 7) are read from `results/<folder>/*.csv` and `results/real/*.csv` |
 
 Old imports still work: `from echo_poc import make_series`.
 
@@ -178,7 +179,7 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 13. **Moirai 2.0 small + Chronos T5 small on the proportional grid** (n = 100,
     separate files `results/grid/grid2_moirai.csv`, `results/grid/grid2_t5.csv`; their
     baseline rows equal those of `grid2.csv`). Moirai passed the pre-grid checks
-    (see `NOTES.md`). Burst P/2, 5σ, k = 1 (P = 24 / 48): Moirai 0.44 / 0.26,
+    (see `docs/MODELS.md`). Burst P/2, 5σ, k = 1 (P = 24 / 48): Moirai 0.44 / 0.26,
     T5 0.24 / 0.05; burst P: Moirai 0.57 / 0.05, T5 0.34 / 0.02. Moirai has an
     echo ≥ 0.2, so `--persist` and `--h3` were run too (`*_moirai.csv`): the
     effect follows the phase window and does not fade with distance
@@ -267,12 +268,17 @@ the CSVs in `results/`; the tags mark the code version that produced them.
 
 ## The hypotheses, where we stand
 
-- **H1** (echo ≥ 0.3 in ≥ 2 TSFMs): met in two families (Chronos-Bolt,
-  Moirai 2.0), for bursts of P/2 or longer. At P/2, 5σ, k=1 (P=24 / 48): Bolt
-  base 0.52 / 0.42, Bolt small 0.30 / 0.54 (at P=24 right at the threshold,
-  CI 0.26–0.33), Moirai 0.44 / 0.26, Chronos-2 0.44 / 0.01; T5 (0.24 / 0.05),
-  TimesFM and TiRex stay below 0.3.
-- **H2** (the echo differs by family): yes, qualitatively — Bolt copies the
-  phase on most series; Chronos-2, Moirai and T5 are bimodal and copy at P=24
-  but hardly at P=48 (to investigate); TimesFM / TiRex are much more robust.
+One sentence each; the numbers, with their confidence intervals, are in the docx
+(`docs/POC_ecoul_anomaliilor.docx`, sections 5 and 6), generated from `results/` by
+`scripts/make_doc.py` and checked by `scripts/check_doc_numbers.py`.
+
+- **H1** (echo ≥ 0.3 in at least 2 TSFMs): met in two families (Chronos-Bolt, Moirai 2.0),
+  for bursts of P/2 or longer.
+- **H2** (the echo differs by family): yes, qualitatively: Bolt copies the phase on most
+  series, Chronos-2, Moirai and T5 are bimodal, TimesFM and TiRex are the most robust.
 - **H3** (masking reduces the echo by ≥ 50%): yes, where there is an echo.
+- **H4** (a remedy removes the echo of single events without erasing recurring ones):
+  nan_mask passes the pre-registered rule; its failures are at the models that fill the gap
+  internally (TimesFM, Moirai).
+- **Real-data pilot** (German grid load, SMARD): experiments A and B replicate under their
+  pre-registered rules (`docs/REAL_design.md`).

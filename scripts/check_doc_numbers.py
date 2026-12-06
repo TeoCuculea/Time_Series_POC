@@ -5,7 +5,7 @@
 
 The numbers are read from the generated docx (paragraphs + table rows, in document order), so
 the check covers what the reader sees, whether make_doc.py wrote the number by hand or from a
-CSV; regenerate the docx first (python docs/make_doc.py). Each check finds a sentence or table
+CSV; regenerate the docx first (python scripts/make_doc.py). Each check finds a sentence or table
 row with a regex and compares every number in it with its CSV value:
   - 5.2 H1 table (mean + 95% CI)                      <- summary2_ci.csv
   - 5.2 bimodal models (Chronos-2, Moirai): echo ranges, frac_high, k = 2   <- grid2.csv

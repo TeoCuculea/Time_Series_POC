@@ -1,4 +1,6 @@
-# Lab notes: models, versions, licences
+# Models: versions, licences, environments
+
+(Until 6 Dec 2026 this file was `NOTES.md` at the repo root.)
 
 ## Models used
 
@@ -45,6 +47,14 @@ to be checked once more on the model card before the final citation.
     The full test (100 series, k = 1 and 2) is in `results/h3/mask_cost_moirai.csv`
     (run on CPU, 4 s): +59% / +176% at k = 1.
   - Context limit: 512 patches × 16 = 8192 steps; our 384 pass.
+- **Lock file:** `requirements-lock-moirai.txt` = `pip freeze` of `.venv-moirai` (6 Dec 2026;
+  the main venv: `requirements-lock.txt`). It cannot be installed in one go: torch
+  `2.11.0+cu128` comes from the PyTorch index (`--index-url https://download.pytorch.org/whl/cu128`),
+  and uni2ts 2.0.0 must be installed with `--no-deps` (its own pins, `numpy~=1.26`,
+  `torch<2.5`, contradict the versions listed). Order: torch from the PyTorch index, then
+  `pip install -r requirements-lock-moirai.txt --no-deps`.
+- From `.venv-moirai` the code writes only the raw Moirai CSVs; the summaries are rebuilt
+  with `python echo_poc.py --summaries` from `.venv` (README, rule).
 
 ## Chronos T5: sampling
 

@@ -13,7 +13,7 @@ import sys
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAKE_DOC = os.path.join(ROOT, "docs", "make_doc.py")
+MAKE_DOC = os.path.join(ROOT, "scripts", "make_doc.py")
 CHECK = os.path.join(ROOT, "scripts", "check_doc_numbers.py")
 ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}     # Romanian text on a cp1252 console
 

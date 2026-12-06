@@ -254,3 +254,4 @@ The result files moved to subfolders of `results/` (`git mv`, contents unchanged
 | `results/explore_h4_interp*.csv` | `results/h4/explore_h4_interp*.csv` |
 | `results/explore_h4_interp_summary.csv` | `results/h4/explore_h4_interp_summary.csv` |
 | `results/grid2.csv`, `results/h3*.csv` (references of the gate) | `results/grid/grid2.csv`, `results/h3/h3*.csv` |
+| `NOTES.md` | `docs/MODELS.md` (moved the same day, step 2) |
