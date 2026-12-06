@@ -23,7 +23,7 @@ OLD_TSFM_NAMES = {"small": "chronos_bolt_small", "base": "chronos_bolt_base", "c
                   "timesfm": "timesfm_2p5", "tirex": "tirex", "t5": "chronos_t5_small", "moirai": "moirai_2_small"}
 # echo/cli.py: --tsfm alone
 OLD_DEFAULT = ["small", "base", "c2", "timesfm", "tirex"]
-# echo/plots.py
+# echo/plots.py (since step 3b b: the package echo/plots/)
 OLD_TSFM_STYLE = {
     "chronos_bolt_small": ("Chronos-Bolt small", "#2a78d6", "o"),
     "chronos_bolt_base": ("Chronos-Bolt base", "#eb6834", "s"),

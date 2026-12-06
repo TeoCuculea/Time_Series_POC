@@ -225,3 +225,16 @@ the CSVs in `results/`; the tags mark the code version that produced them.
   zip entries = the status date (`--date`, 00:00 UTC); before, the zip stamps were the time of the run and
   core.xml kept the python-docx template dates (23 Dec 2013). The same content and the same `--date` give
   the same bytes (`tests/test_docs.py`), so `rebuild` on the same day leaves the docx unchanged in git.
+
+## 6 Dec 2026 — reorganization, step 3b (b): echo/plots/ by experiment (branch `refactor-models`)
+
+- `echo/plots.py` (1109 lines) → the package `echo/plots/`: `common.py` (save_fig, colours, model styles,
+  `H1_THRESHOLD`, two small helpers), `examples.py`, `grid.py`, `persistence.py`, `plausibility.py`, `h3.py`,
+  `h4.py`, `explain.py`, `real.py`. Pure code move: the 33 top-level statements have the same AST as before
+  (the relative imports gain one dot); the two section-header comments became module docstrings.
+- `echo/plots/__init__.py` re-exports the 49 public names of the old module (`__all__`), so
+  `from echo.plots import ...` and `from echo import *` give the same names; without `__all__`,
+  `from echo import *` would have replaced `echo.grid`, `echo.real`, ... by the figure submodules.
+- Figures: the 22 drawn on CPU (`main2`, `exceed`, `summaries`, `explain`) and 3 `plot_one` with baselines
+  are identical byte for byte to those drawn before the split (SHA-256); `tests/test_plots_package.py`
+  (the names, the module of each figure, the experiment modules not hidden).

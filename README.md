@@ -74,7 +74,8 @@ echo/                  the code
   plausibility.py      anomaly within / beyond the series' range
   real.py              real-data pilot (SMARD): windows, experiments A and B, gates, verdicts
   paths.py             where results and figures live (RESULT_DIRS, FIG_DIRS, res_path, fig_path)
-  plots.py             all figures (save_fig: fixed metadata, same data -> same bytes)
+  plots/               all figures, one module per experiment (common.py: save_fig with fixed metadata,
+                       same data -> same bytes; colours; model styles)
   cli.py               subcommands, old-flag aliases, rebuild
 results/<folder>/      per-series CSVs and summaries: grid, persistence, plausibility, h3, h4, explain, real
 figures/<folder>/      the same folders + examples; versioned: the 7 docx figures and examples/one_*.png
