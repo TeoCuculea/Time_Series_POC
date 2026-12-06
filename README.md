@@ -31,7 +31,7 @@ the anomaly would repeat (1 = full copy, like seasonal naive; 0 = no trace).
 | `scripts/fetch_smard.py` | downloads SMARD series 410 (German grid load, 5 regions, CC BY 4.0) to `data/real/` (not versioned; see `data/real/README.md`) |
 | `NOTES.md` | versions, licences, run settings that may matter |
 | `scripts/check_doc_numbers.py` | report only: compares the numbers of the generated docx with `results/*.csv` (every result-like number: tables, 5.1–5.7 paragraphs, the hypothesis status table, T5 sampling noise); lists differences > max(0.005, half a printed digit) (exit code 1) and the result-like numbers no check covers |
-| `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`); the H1, H3 and H4 tables and the false-alarm cost paragraph are read from `results/*.csv` |
+| `docs/` | `POC_ecoul_anomaliilor.docx` (POC status, in Romanian) and `make_doc.py`, which generates it (needs `python-docx`; `--date YYYY-MM-DD` sets the status date of the subtitle, default today); the H1, H3 and H4 tables, the false-alarm cost paragraph and the pilot section 5.8 (with its row in 6 and its limitation in 7) are read from `results/*.csv` and `results/real/*.csv` |
 
 Old imports still work: `from echo_poc import make_series`.
 
@@ -220,7 +220,10 @@ the CSVs in `results/`; the tags mark the code version that produced them.
     next to the real one at the verdict cell, with CIs, the 0.3 line, σ = std and σ = mad side
     by side; drawn from the CSVs by `--realA` and `--summaries`. The same rule on σ = mad is
     now saved too (`real_A_verdict_mad.csv`, D per σ in `real_A_group.csv`). New docx section
-    5.8, generated from these CSVs and checked by `scripts/check_doc_numbers.py`.
+    5.8, generated from these CSVs and checked by `scripts/check_doc_numbers.py`. The docx no
+    longer contradicts it: pilot row in 6, the real-data limitation in 7 (one set, one
+    configuration, the class depends on σ), the facts of "Date reale" in 8; the subtitle date is
+    generated (`--date`). Dated note in `docs/REAL_design.md` (paths, robustness files).
 
 ## The hypotheses, where we stand
 

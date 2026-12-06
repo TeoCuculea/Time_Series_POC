@@ -311,3 +311,17 @@ replaced by:
 - **B is inconclusive** if fewer than 3 models are applicable.
 
 Conditions (i) and (ii) themselves do not change.
+
+## Note — 6 Dec 2026 (organization only; does not change the design)
+
+- The files `results/real_*.csv` named above (`real_windows.csv`, `real_A*.csv`) were moved
+  to `results/real/` (with `git mv`, so their history is kept). Their content is unchanged.
+  Later outputs of the pilot (including experiment B, `real_B*`) go there too. The text
+  above is the pre-registered version and still gives the old paths.
+- `results/real/real_A_verdict_mad.csv` and `results/real/real_A_group.csv` were added after
+  the run of experiment A, as a robustness analysis:
+  - the first applies the rule of section 7 to the σ = mad rows;
+  - the second gives the group difference D for each σ method.
+
+  They are not part of the decision rule. The verdict for A is still the one on σ = std
+  (`real_A_verdict.csv`), as pre-registered.

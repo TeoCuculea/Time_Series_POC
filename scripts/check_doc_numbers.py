@@ -25,6 +25,7 @@ row with a regex and compares every number in it with its CSV value:
   - 5.8 real-data pilot: clusters, gate count, table (synthetic / real std / class / real mad),
     verdict counts and D, mad robustness, clean-MAE ratio, parroting   <- results/real/real_A_*.csv,
     summary2_ci.csv (classes recomputed from the CIs)
+  - 6 pilot row and 7 pilot limitation (counts, D, models changing class under σ = mad)  <- the same
   - 7 T5 sampling noise (±x on the mean, ~x on a series) <- t5_seed_variability.csv (--t5-seeds)
 Tolerance: |doc − csv| > max(0.005, half a unit of the last printed digit) is reported, so
 rounding to the printed digits never counts as a difference (0.005 for "0,30" or "97%", 0.05
@@ -524,6 +525,32 @@ def checks(c):
         c.value(f"5.8 context parroting, k = 1, {part}", m, 3 + j, rr("context_parrot")[part])
         c.value(f"5.8 context parroting, k = 2, {part}", m, 7 + j, rr("context_parrot", k=2)[part])
     c.value("5.8 context parroting, k = 1, control", m, 6, rr("context_parrot", metric="control")["mean"])
+
+    # [R2] 5.8 pilot in section 6 (status row) and section 7 (limitation): counts, D, the models
+    # that change class under σ = mad (names compared with real_A_verdict_mad.csv)
+    short_ro = {"chronos_bolt_base": "Bolt base", "chronos_bolt_small": "Bolt small", "chronos_2": "Chronos-2",
+                "timesfm_2p5": "TimesFM", "tirex": "TiRex", "moirai_2_small": "Moirai"}
+    flip = " și ".join(short_ro[k] for k in contra)
+    v = vd["std"]
+    m = c.find("status pilot A", rf"^Pilot A \| (replică|nu replică) pe date reale .*? \| Consumul din Germania "
+                                 rf"\({G} de ferestre, {G} de clustere\), .*?: {G} din {G} modele replică, {G} din {G} "
+                                 rf"contrazic; D = {ci3}\. Robustețe cu σ din MAD: {G} din {G} replică, (.+?) trec de")
+    if m:
+        c.rows.append(("status pilot A: verdict word (1 = as the rule gives)", int((m.group(1) == "replică")
+                       == (con_ == 0 and rep_ >= 5)), 1, 0, "#"))
+        c.rows.append((f"status pilot A: mad class changes '{m.group(13)}' (1 = as the CSV)", int(m.group(13) == flip),
+                       1, 0, "#"))
+    c.exact("status pilot A: windows", m, 2, int(rr("tirex")["n"]))
+    c.exact("status pilot A: clusters", m, 3, int(rs["n_clusters"].max()))
+    c.count("status pilot A: replicate", m, 4, 5, rep_, len(v))
+    c.count("status pilot A: contradict", m, 6, 7, con_, len(v))
+    for j, col in enumerate(("D", "ci_lo", "ci_hi")):
+        c.value(f"status pilot A: D, std, {col}", m, 8 + j, grp.loc["std", col])
+    c.count("status pilot A: mad replicate", m, 11, 12, int(vd["mad"]["replicates"].sum()), len(vd["mad"]))
+    m = c.find("7 limitation (pilot)", r"cu σ din MAD, (.+?) trec de partea cealaltă a pragului \(5\.8\)")
+    if m:
+        c.rows.append((f"7 limitation: mad class changes '{m.group(1)}' (1 = as the CSV)", int(m.group(1) == flip),
+                       1, 0, "#"))
 
     # [K] 6 "Stadiul ipotezelor" table
     short = [("Bolt base", "chronos_bolt_base"), ("Bolt small", "chronos_bolt_small"), ("Moirai", mo)]

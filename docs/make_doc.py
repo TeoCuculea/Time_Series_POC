@@ -7,8 +7,12 @@ section 5.8 (results/real/real_A_*.csv + summary2_ci.csv; figure figures/real/re
 are written by hand (taken from results/*.csv on 2 Dec 2026); after new runs, update them
 here, regenerate, then check with scripts/check_doc_numbers.py.
 Needs python-docx (in requirements-lock.txt). Run from the repo root:
-    python docs/make_doc.py
+    python docs/make_doc.py [OUT.docx] [--date YYYY-MM-DD]
+  OUT: output path (default docs/POC_ecoul_anomaliilor.docx); --date: the status date in the
+  subtitle (default: today).
 """
+import argparse
+import datetime
 import os
 import sys
 from docx import Document
@@ -19,7 +23,16 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "POC_ecoul_anomaliilor.docx")
+_ap = argparse.ArgumentParser(description="Generate the POC document.")
+_ap.add_argument("out", nargs="?", default=os.path.join(ROOT, "docs", "POC_ecoul_anomaliilor.docx"))
+_ap.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today(),
+                 help="status date in the subtitle, YYYY-MM-DD (default: today)")
+_args = _ap.parse_args()
+OUT = _args.out
+# Romanian month names, 12 values: ianuarie ... decembrie
+MONTHS_RO = ("ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august",
+             "septembrie", "octombrie", "noiembrie", "decembrie")
+STATUS_DATE = f"{_args.date.day} {MONTHS_RO[_args.date.month - 1]} {_args.date.year}"
 INK = RGBColor(0x1F, 0x2A, 0x37)
 MUTED = RGBColor(0x5B, 0x67, 0x74)
 ACCENT = "DCE8F5"
@@ -194,7 +207,7 @@ def cost_text():
 # ---------------------------------------------------------------- title
 para("Ce lasă o anomalie în urmă:", style="Title")
 para("ecoul anomaliilor în contextul TSFM", style="Title")
-para("Proof of concept: stadiul lucrării la 2 decembrie 2026 (predare: 15 decembrie 2026)",
+para(f"Proof of concept: stadiul lucrării la {STATUS_DATE} (predare: 15 decembrie 2026)",
      size=11, color=MUTED)
 
 # ---------------------------------------------------------------- 1
@@ -609,6 +622,27 @@ def real_texts():
     return intro, rule, lead, verdict, mad, other
 
 
+def real_status():
+    """Section 6 row and the section 7 limitation, from the pilot CSVs: (A replicates?, row text,
+    the models that change class under σ = mad)."""
+    s, v, g, _, _ = real_tables()
+    label = {"chronos_bolt_base": "Bolt base", "chronos_bolt_small": "Bolt small", "chronos_2": "Chronos-2",
+             "timesfm_2p5": "TimesFM", "tirex": "TiRex", "moirai_2_small": "Moirai"}
+    cnt = lambda sd, col: int(v[sd][col].sum())
+    ok = cnt("std", "contradicts") == 0 and cnt("std", "replicates") >= 5       # rule A, design section 7
+    flip = " și ".join(label[m] for m in v["mad"][v["mad"]["contradicts"]].index)
+    D = lambda sd: f"{f2(g.loc[sd, 'D'])} [{f2(g.loc[sd, 'ci_lo'])}; {f2(g.loc[sd, 'ci_hi'])}]"
+    n_win = int(real_echo(s, "tirex")["n"])
+    n_cl = int(real_echo(s, "tirex")["n_clusters"])
+    text = (f"Consumul din Germania ({n_win} de ferestre, {n_cl} de clustere), burst P/2, 5σ, k = 1: "
+            f"{cnt('std', 'replicates')} din 6 modele replică, {cnt('std', 'contradicts')} din 6 contrazic; "
+            f"D = {D('std')}. Robustețe cu σ din MAD: {cnt('mad', 'replicates')} din 6 replică, "
+            f"{flip} trec de partea cealaltă a pragului.")
+    return ok, text, flip
+
+
+_real_ok, _status_real, _mad_flip = real_status()
+
 doc.add_heading("5.8 Date reale: pilot pe consumul de electricitate din Germania", level=2)
 _intro, _rule, _lead, _verdict, _mad, _other = real_texts()
 para(_intro)
@@ -645,12 +679,17 @@ table(["", "Stadiu", "Pe scurt"],
         "unic peste tot și păstrează tiparul la modelele cu NaN nativ (raport 0,92–1,00); K pică în 4 din 14 "
         "celule, toate la modelele care umplu golul intern (TimesFM, Moirai). seasonal_med3 trece prin "
         "construcție pe sintetic. Exploratoriu: aceeași pierdere apare la orice model dacă golul e umplut "
-        "cu o linie dreaptă."]],
+        "cu o linie dreaptă."],
+       ["Pilot A", f"{'replică' if _real_ok else 'nu replică'} pe date reale (regula pre-înregistrată)",
+        _status_real]],
       [1.2, 4.2, 11.0], bold_first_col=True)
 
 # ---------------------------------------------------------------- 6
 doc.add_heading("7. Limitări", level=1)
-bullet("Doar date sintetice, cu o singură formă sezonieră și un singur nivel de zgomot.")
+bullet("Pe sintetic, o singură formă sezonieră și un singur nivel de zgomot. Pe date reale, un singur set "
+       "(consumul de electricitate din Germania) și verdictul pe o singură configurație (burst P/2, 5σ, "
+       "k = 1); clasa față de pragul 0,3 depinde de alegerea lui σ: cu σ din MAD, "
+       f"{_mad_flip} trec de partea cealaltă a pragului (5.8).")
 bullet("Context fix (8 perioade) și o singură origine de prognoză per serie.")
 bullet("Pentru anomaliile de lungime P nu există control în afara ferestrei.")
 bullet("H4: detectorul simulat marchează mereu ultima apariție, iar seasonal_med3 trece testul "
@@ -665,9 +704,10 @@ bullet("Chronos T5 este stocastic (20 de eșantioane): media ecoului variază cu
 
 # ---------------------------------------------------------------- 7
 doc.add_heading("8. Pași următori", level=1)
-bullet("anomalii injectate în serii reale curate, pe care modelele nu le-au văzut la antrenare "
-       "(partea fără suprapunere din GIFT-Eval sau date publicate după antrenarea modelelor), "
-       "apoi anomalii etichetate (UCR / TSB-AD).", "Date reale: ")
+bullet("pilotul A (anomalii injectate în consumul orar de electricitate din Germania, nevăzut de "
+       "modele la antrenare) e făcut (5.8). Rămân experimentul B (evenimente recurente, pe aceleași "
+       "ferestre), alte regiuni sau țări (partea fără suprapunere din GIFT-Eval sau date publicate după "
+       "antrenarea modelelor) și seturile cu anomalii etichetate (UCR / TSB-AD).", "Date reale: ")
 bullet("NaN, umplere sezonieră, curățare robustă clasică (tsclean) și „sanitizer”-ul din lucrarea "
        "ICLR 2027, evaluate pe trei axe: ecoul eliminat, tiparele păstrate, costul unei alarme false.",
        "Compararea remediilor: ")
