@@ -300,8 +300,8 @@ def test_new_form_gives_the_same_calls(cid, reference, monkeypatch, tmp_path, ca
 
 
 def test_every_command_is_documented_and_covered():
-    """docs/COMMANDS.md lists every subcommand with its old flag; every subcommand but rebuild is
-    covered by NEW_FORM, every old flag by COMMANDS."""
+    """docs/COMMANDS.md lists every subcommand with its old flag; every subcommand but rebuild and demo
+    (no old form; demo: tests/test_demo.py) is covered by NEW_FORM, every old flag by COMMANDS."""
     import re
     text = open(os.path.join(ROOT, "docs", "COMMANDS.md"), encoding="utf-8").read()
     rows = [line for line in text.splitlines() if re.match(r"\| `[a-z]", line)]
@@ -309,7 +309,7 @@ def test_every_command_is_documented_and_covered():
     assert documented == set(cli.SUBCOMMANDS), documented ^ set(cli.SUBCOMMANDS)
     for flag in cli.OLD_FLAGS.values():
         assert f"`{flag}" in text, f"old flag {flag} not in docs/COMMANDS.md"
-    assert {f[0] for f in NEW_FORM.values()} == set(cli.SUBCOMMANDS) - {"rebuild"}
+    assert {f[0] for f in NEW_FORM.values()} == set(cli.SUBCOMMANDS) - {"rebuild", "demo"}
     assert set(cli.OLD_FLAGS.values()) <= {a for _, argv in COMMANDS for a in argv}
 
 

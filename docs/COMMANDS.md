@@ -17,6 +17,7 @@ without a model work only on CSVs and need no GPU. Moirai runs only from `.venv-
 | new form | old form | what it does | output |
 |---|---|---|---|
 | `rebuild [--fast]` | (none) | runs in order `main2`, `summaries`, `scripts/make_doc.py`, `scripts/check_doc_numbers.py`, `pytest -q -rs`; stops at the first error and prints a summary (OK, or which step failed and which were not run); `--fast` = pytest without the slow tests. CPU only, from `.venv` | everything `main2` and `summaries` write, `docs/POC_ecoul_anomaliilor.docx` |
+| `demo [--seed N]` | (none) | for the presentation: one synthetic series through 3 steps, with a pause (Enter) between them: (1) one-off anomaly (m = 1), no remedy, Chronos-Bolt small; (2) the same with `nan_mask`; (3) m = 8, `nan_mask` on the most recent occurrence, Bolt small and TimesFM side by side. The H4 settings (P = 24, context 8 periods, burst P/2 at 5σ), so the echo printed for each step is shown next to the H4 row of the same series. Series 63 by default (`pick_demo_seed` in `echo/demo.py`: Bolt small m = 1 echo in the top quartile, then the TimesFM m = 8 `nan_mask` echo closest to its mean); `--seed` = another series. GPU if available, else CPU; with `MPLBACKEND=Agg` the figures are only saved (no window) | (screen), `figures/demo/demo_*.png` (versioned) |
 | `baselines [--period 24]` | no command flag (`python echo_poc.py`) | the baselines on the default grid, printed | (screen) |
 | `plot --tsfm small --kind burst --len 0.5 --period 48` | `--plot` | one series per model: forecasts, interval, `d(h)` | `figures/examples/one_*.png` |
 | `grid2 --tsfm --n 100` (and `grid2 --tsfm moirai` from `.venv-moirai`) | `--grid2` | anomalies proportional to P (P/4, P/2, P, level) + uncertainty | `results/grid/grid2/` (`baselines.csv` + one CSV per model) |
@@ -52,7 +53,7 @@ With several old command flags at once, the old form runs one command, in this o
 | `--n` | series per combination (default 100) |
 | `--seeds` | sampling seeds for `t5-seeds` (default `0,1,2`; 0 = the grid2 rows) |
 | `--period` | period for `plot` and `baselines` (default 24) |
-| `--seed` | series seed for `plot` (default 0) / `explain` (default: the typical series) |
+| `--seed` | series seed for `plot` (default 0) / `explain` (default: the typical series) / `demo` (default 63) |
 | `--kind`, `--amp`, `--len`, `--only` | `plot`: anomaly kind (spike / burst / level), amplitude in std devs, length as a fraction of P, only these model names |
 | `--suffix` | no longer used (since 6 Dec 2026, step 3b c): each model writes its own file (e.g. `results/h3/h3/moirai_2_small.csv`); ignored, with a message |
 

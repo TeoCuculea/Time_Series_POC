@@ -304,7 +304,7 @@ def add_options(p):
     opt.add_argument("--seeds", default="0,1,2", help="sampling seeds for --t5-seeds (default 0,1,2; 0 = the grid2 rows)")
     opt.add_argument("--period", type=int, default=24, help="period for --plot and the default run")
     opt.add_argument("--seed", type=int, help="series seed for --plot (default 0) / --explain "
-                     "(default: the typical series, echo closest to the Bolt small mean)")
+                     "(default: the typical series, echo closest to the Bolt small mean) / demo (default 63)")
     opt.add_argument("--kind", default="spike", help="anomaly kind for --plot (spike / burst / level)")
     opt.add_argument("--amp", type=float, default=5.0, help="anomaly amplitude for --plot, in std devs of the series")
     opt.add_argument("--len", type=float, help="--plot: anomaly length as a fraction of P (e.g. 0.5)")
@@ -320,7 +320,7 @@ SUBCOMMANDS = {
     "parrotcorr": "parrotcorr", "summaries": "summaries", "persist": "persist", "h3": "h3",
     "maskcost": "maskcost", "plaus": "plaus", "h4": "h4", "h4-interp": "h4_interp",
     "t5-seeds": "t5_seeds", "t5-samples": "t5_samples", "explain": "explain", "real-a": "realA",
-    "real-b": "realB", "plot": "plot", "baselines": None, "rebuild": None,
+    "real-b": "realB", "plot": "plot", "baselines": None, "rebuild": None, "demo": None,
 }
 # One line of help per subcommand (python echo_poc.py --help)
 SUB_HELP = {
@@ -343,6 +343,8 @@ SUB_HELP = {
     "plot": "one series per model: forecasts, interval, d(h) -> figures/examples/",
     "baselines": "the baselines on the default grid, printed (CPU; = the old run without a command)",
     "rebuild": "main2, summaries, scripts/make_doc.py, scripts/check_doc_numbers.py, pytest; stops at the first error",
+    "demo": "for the presentation: one series (H4 settings), 3 steps with a pause (Enter), Bolt small + TimesFM "
+            "-> figures/demo/",
 }
 # The order in which the old form picks a command when several flags are given
 PRECEDENCE = ("main2", "exceed", "parrotcorr", "summaries", "t5_samples", "t5_seeds",
@@ -406,6 +408,10 @@ def main(argv=None):
 
     if a.command == "rebuild":
         sys.exit(rebuild(fast=a.fast))
+    if a.command == "demo":
+        # the demo for the presentation (echo/demo.py): loads its own 2 models, --seed = another series
+        from .demo import main_demo
+        sys.exit(main_demo(seed=a.seed))
     if a.suffix:
         print(SUFFIX_MSG)
     if a.out:

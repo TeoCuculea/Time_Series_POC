@@ -32,7 +32,7 @@ RESULT_FILES = (
     ("real", r"real_.*"),
 )
 
-# 8 subfolders of figures/
+# 9 subfolders of figures/
 FIG_DIRS = {
     "grid": "figures/grid",                  # main_*, bylen_*, exceed_echo
     "persistence": "figures/persistence",    # persist_dh*
@@ -42,6 +42,7 @@ FIG_DIRS = {
     "h3": "figures/h3",
     "h4": "figures/h4",
     "real": "figures/real",                  # real_* (real-data pilot)
+    "demo": "figures/demo",                  # demo_* (demo, for the presentation)
 }
 
 

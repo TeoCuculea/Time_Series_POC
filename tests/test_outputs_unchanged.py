@@ -7,7 +7,8 @@ repo are never touched. No CSV holds a run date, so no column is left out of the
 
   - test_cpu_rebuild_identical: main2, exceed, parrotcorr and summaries (every group of models)
     -> every CSV of results/ equal to git;
-  - test_docx_figures_identical: the 7 versioned docx figures (6 embedded, 1 cited) redrawn by that rebuild equal git;
+  - test_docx_figures_identical: the 7 versioned docx figures (6 embedded, 1 cited) redrawn by that rebuild equal git
+    (the GPU-only figures/examples/ and figures/demo/ are left out);
   - test_*_gate_baselines: h4, real-a, real-b with the baselines only (the gates on CPU)
     -> the run does not stop (write_results stops if the new baseline rows differ from baselines.csv),
     baselines.csv equal to git, the pilot windows equal, every gate check passes;
@@ -106,10 +107,10 @@ def test_cpu_rebuild_identical(rebuilt, ref):
 
 def test_docx_figures_identical(rebuilt):
     """The versioned figures that the CPU rebuild draws (the 7 the docx embeds or cites) equal git, byte for
-    byte (save_fig writes fixed metadata); the GPU-only examples are not redrawn here."""
+    byte (save_fig writes fixed metadata); the GPU-only examples and demo figures are not redrawn here."""
     tracked = subprocess.run(["git", "ls-files", "figures"], cwd=ROOT, capture_output=True, text=True,
                              check=True).stdout.split()
-    docx = [f for f in tracked if not f.startswith("figures/examples/")]
+    docx = [f for f in tracked if not f.startswith(("figures/examples/", "figures/demo/"))]
     assert len(docx) == 7, docx
     diff = [f for f in docx if (rebuilt / f).read_bytes() != subprocess.run(
         ["git", "show", f":{f}"], cwd=ROOT, capture_output=True, check=True).stdout]
