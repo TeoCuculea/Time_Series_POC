@@ -67,3 +67,22 @@ the same as on 22 Nov; the CIs differ in the third decimal since the bootstrap s
 `67b0567`). The verdict at the level of the model does not change: no model meets the rule. The sentence
 of the docx (5.6, „îndeplinită într-un singur caz”) was replaced on 6 Dec 2026 by one generated from
 `plaus_rule.csv` and checked by `scripts/check_doc_numbers.py`.
+
+## 5. Note (9 Dec 2026): Chronos T5 and Moirai, before their run
+
+Written on 9 Dec 2026, before Chronos T5 small and Moirai 2.0 small were run on the plausibility test; the
+sections above are unchanged.
+
+- The same rule (section 1, read as in section 3) and the same contrasts (`plausibility_summary`: same
+  exclusion of series with a_in < 0.5σ, same paired bootstrap with one seed per group) are applied,
+  unchanged, to Chronos T5 small and Moirai 2.0 small.
+- The pre-registered verdict stays on the 5 models of `RULE_MODELS` (and the extension clause on Chronos-2,
+  TimesFM 2.5, TiRex). T5 and Moirai are reported separately, per cell and per model, in both readings
+  (rows `reported_cell` / `reported_model` of `plaus_rule.csv`); they enter neither the verdict nor the
+  extension clause.
+- Runs: T5 from `.venv`, Moirai from `.venv-moirai` (raw CSV only; the summaries are rebuilt from `.venv`).
+- T5 seed convention, as in grid2 / H3 / H4: seed 0, reset on every call; the clean contexts and the
+  anomalous contexts of each variant go in separate calls of the same size (100 series), so each twin pair
+  gets the same random draws. In the plausibility test this means 14 calls of 100 series per position for T5
+  instead of one call of 1400 (in one call the twins would fall in different chunks of 30 series and get
+  different draws). The 5 models and Moirai are called as before, one call per position.
