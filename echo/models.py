@@ -119,6 +119,7 @@ def make_chronos_t5(model_id="amazon/chronos-t5-small", device="cuda", num_sampl
         return np.concatenate(outs)
 
     forecast.samples = samples          # exploratory use only (echo/explore_t5.py)
+    forecast.sampling = True            # forecasts by sampling: twins go in separate calls of the same size
     return forecast
 
 

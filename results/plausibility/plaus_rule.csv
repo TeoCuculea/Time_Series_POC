@@ -25,3 +25,13 @@ model,chronos_2,,,,,,,,False,False,False,False,False,False,False
 model,timesfm_2p5,,,,,,,,True,False,False,False,False,False,False
 model,tirex,,,,,,,,True,False,False,False,False,False,False
 extension,chronos_2 / timesfm_2p5 / tirex,,,,,,,,,,,,,False,False
+reported_cell,chronos_t5_small,24,trough,-0.26135292068702826,-0.7837248433044867,-0.9145516382894594,-0.17616928881361724,-0.21721039667130163,False,False,False,False,False,False,False
+reported_cell,chronos_t5_small,24,slope,-0.06547288602487852,-0.3215281183107039,-0.44295302516637,-0.08633005932119941,-0.11927047557897255,False,False,False,False,False,False,False
+reported_cell,chronos_t5_small,48,trough,0.033343113812629666,-0.06549544974381996,-0.10334080833045366,-0.07817449488787505,-0.09890098311302559,True,False,False,False,False,False,False
+reported_cell,chronos_t5_small,48,slope,0.08747612800344844,0.012123954381490856,-0.03843402367335884,-0.041855763988766594,-0.055858508845626875,True,True,False,False,False,False,False
+reported_cell,moirai_2_small,24,trough,-0.028237862664850955,-0.5601665932249877,-0.5843356458717536,-0.018206378935717936,-0.021751230670834024,False,False,False,False,False,False,False
+reported_cell,moirai_2_small,24,slope,0.08091372016140662,-0.38121467391507635,-0.420177342736421,0.003317767791937881,-0.0004325627312028449,True,False,False,True,False,False,False
+reported_cell,moirai_2_small,48,trough,0.30499412181921537,-0.18528786046148762,-0.23840245235350804,0.07447824649219596,0.0680047442428482,True,False,False,True,True,False,False
+reported_cell,moirai_2_small,48,slope,0.27765266792883064,-0.10900473833323623,-0.14924067509141242,0.06764384150782699,0.056194049058838826,True,False,False,True,True,False,False
+reported_model,chronos_t5_small,,,,,,,,False,False,False,False,False,False,False
+reported_model,moirai_2_small,,,,,,,,False,False,False,False,False,False,False

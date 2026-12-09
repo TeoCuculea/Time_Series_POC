@@ -197,3 +197,31 @@ def test_real_B_verdict_rules():
     assert text.startswith("B does NOT replicate")
     res, text = real_B_verdict(summ([1, 1, 0.3, 0.2, 0.4], bad, [0.1] * 5))       # 2 applicable
     assert text.startswith("B is INCONCLUSIVE") and res["applicable"].sum() == 2
+
+
+# ---------------------------------------------------------------- exploratory: threshold sensitivity
+def test_threshold_table_reproduces_the_classes_at_0_3():
+    """threshold_sensitivity (exploratory) on the committed results: at 0.3 the pilot classes are those of
+    verdict A (std and mad, same means and CIs) and the synthetic classes at P = 24 are A_SYNTH; every count row
+    adds up its model rows; 3 thresholds; status exploratory everywhere."""
+    import os
+    import pandas as pd
+    from echo.paths import read_results
+    from echo.real import A_SYNTH, THRESHOLDS, threshold_sensitivity
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    t = threshold_sensitivity(read_results(os.path.join(root, "results", "real", "real_A")),
+                              pd.read_csv(os.path.join(root, "results", "grid", "summary2_ci.csv")))
+    assert (t.status == "exploratory").all() and set(t.threshold) == set(THRESHOLDS) == {0.2, 0.3, 0.4}
+    mod = t[t.level == "model"]
+    for sd, name in (("std", "real_A_verdict.csv"), ("mad", "real_A_verdict_mad.csv")):
+        v = pd.read_csv(os.path.join(root, "results", "real", name))
+        m = mod[(mod.source == f"real_{sd}") & (mod.threshold == 0.3)].merge(v, on="model")
+        assert len(m) == len(v) == 6
+        assert (m["class"] == m["real"]).all()
+        assert (m.mean_x - m.mean_y).abs().max() < 1e-12 and (m.ci_lo_x - m.ci_lo_y).abs().max() < 1e-12
+    syn = mod[(mod.source == "synthetic") & (mod.period == 24) & (mod.threshold == 0.3)].set_index("model")["class"]
+    assert {m: syn[m] for m in A_SYNTH} == A_SYNTH
+    for r in t[t.level == "count"].itertuples():
+        g = mod[(mod.source == r.source) & (mod.period == r.period) & (mod.threshold == r.threshold)]
+        assert (r.n_above, r.n_below, r.n_undecided, r.n_models) == (
+            (g["class"] == "above").sum(), (g["class"] == "below").sum(), (g["class"] == "undecided").sum(), len(g))

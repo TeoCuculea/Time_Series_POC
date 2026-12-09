@@ -50,7 +50,9 @@ def plausibility_test(forecasters: dict[str, Forecaster], periods=(24, 48), n_po
       drop_in     : downward burst that reaches the context minimum
       drop_out    : downward burst below the minimum by out_margin·σ
       drop_fixed  : downward burst of drop_fixed·σ ("power outage")
-    All variants of one point go through a single model call (one big batch)."""
+    All variants of one point go through a single model call (one big batch), except for a sampling model
+    (f.sampling, Chronos T5): the clean batch and each variant's batch go in separate calls of n_series, so
+    each twin pair gets the same random draws (the seed is reset on every call; docs/PLAUS_design.md, note 5)."""
     rows = []
     for P in periods:
         cfg = proportional_configs(P, [("burst", frac)])[0]
@@ -84,7 +86,11 @@ def plausibility_test(forecasters: dict[str, Forecaster], periods=(24, 48), n_po
                      for _, _, sign, amps in variants]
             big = np.concatenate([cleans] + [tw.anom for tw in twins])
             for name, f in forecasters.items():
-                med, q10, q90 = split_q(f(big, P))
+                if getattr(f, "sampling", False):
+                    parts = [split_q(f(b, P)) for b in [cleans] + [tw.anom for tw in twins]]
+                    med, q10, q90 = (np.concatenate([q[k] for q in parts]) for k in range(3))
+                else:
+                    med, q10, q90 = split_q(f(big, P))
                 for v, (vname, mult, sign, amps) in enumerate(variants):
                     b = (v + 1) * n_series            # the variant's block in the big batch
                     for i in range(n_series):
@@ -134,7 +140,10 @@ def plausibility_rule(summ):
       met_*     : cond1 and cond2_* and cond3_*   (2 readings: mean, ci)
     Model rows: met_* = met in all its 4 cells (P = 24, 48 × trough, slope); cond* = held in all 4.
     Extension row: met_* = the rule met for at least one of RULE_NEW. A missing contrast = not met.
-    Returns one table, level = cell / model / extension, in RULE_MODELS order."""
+    Other models of summ (e.g. Chronos T5, Moirai; docs/PLAUS_design.md, note 5): the same cells and model
+    rows, after the extension row, level = reported_cell / reported_model (not in the verdict).
+    Returns one table, level, 5 values: cell / model / extension / reported_cell / reported_model; the
+    RULE_MODELS rows first, in their order, then the other models in the order of the registry."""
     import pandas as pd
     s = summ.set_index(["model", "period", "label", "contrast"])
 
@@ -142,28 +151,45 @@ def plausibility_rule(summ):
         key = (m, P, lab, contrast)
         return float(s.loc[key, col]) if key in s.index else np.nan
 
-    cells = []
-    for m in RULE_MODELS:
-        for P in RULE_PERIODS:
-            for lab in RULE_LABELS:
-                r = dict(level="cell", model=m, period=P, label=lab,
-                         echo_ci_lo=get(m, P, lab, "in_out_echo", "ci_lo"),
-                         shift_mean=get(m, P, lab, "in_out_shift", "mean"),
-                         shift_ci_lo=get(m, P, lab, "in_out_shift", "ci_lo"),
-                         kink_mean=get(m, P, lab, "kink", "mean"),
-                         kink_ci_lo=get(m, P, lab, "kink", "ci_lo"))
-                r.update(cond1=r["echo_ci_lo"] > 0, cond2_mean=r["shift_mean"] >= 0, cond2_ci=r["shift_ci_lo"] > 0,
-                         cond3_mean=r["kink_mean"] > 0, cond3_ci=r["kink_ci_lo"] > 0)
-                for rd in ("mean", "ci"):
-                    r[f"met_{rd}"] = r["cond1"] and r[f"cond2_{rd}"] and r[f"cond3_{rd}"]
-                cells.append(r)
-    cells = pd.DataFrame(cells)
+    def cell(m, P, lab, level):
+        r = dict(level=level, model=m, period=P, label=lab,
+                 echo_ci_lo=get(m, P, lab, "in_out_echo", "ci_lo"),
+                 shift_mean=get(m, P, lab, "in_out_shift", "mean"),
+                 shift_ci_lo=get(m, P, lab, "in_out_shift", "ci_lo"),
+                 kink_mean=get(m, P, lab, "kink", "mean"),
+                 kink_ci_lo=get(m, P, lab, "kink", "ci_lo"))
+        r.update(cond1=r["echo_ci_lo"] > 0, cond2_mean=r["shift_mean"] >= 0, cond2_ci=r["shift_ci_lo"] > 0,
+                 cond3_mean=r["kink_mean"] > 0, cond3_ci=r["kink_ci_lo"] > 0)
+        for rd in ("mean", "ci"):
+            r[f"met_{rd}"] = r["cond1"] and r[f"cond2_{rd}"] and r[f"cond3_{rd}"]
+        return r
+
+    def cell_rows(names, level):
+        rows = []
+        for m in names:
+            for P in RULE_PERIODS:
+                for lab in RULE_LABELS:
+                    rows.append(cell(m, P, lab, level))
+        return pd.DataFrame(rows)
+
     flags = ["cond1", "cond2_mean", "cond2_ci", "cond3_mean", "cond3_ci", "met_mean", "met_ci"]
-    models = cells.groupby("model", sort=False)[flags].all().reset_index().assign(level="model")
+
+    def model_rows(cells, level):
+        return cells.groupby("model", sort=False)[flags].all().reset_index().assign(level=level)
+
+    cells = cell_rows(RULE_MODELS, "cell")
+    models = model_rows(cells, "model")
     ext = dict(level="extension", model=" / ".join(RULE_NEW))
     for rd in ("mean", "ci"):
         ext[f"met_{rd}"] = bool(models.loc[models["model"].isin(RULE_NEW), f"met_{rd}"].any())
-    out = pd.concat([cells, models, pd.DataFrame([ext])], ignore_index=True)
+    parts = [cells, models, pd.DataFrame([ext])]
+    from .models import MODELS
+    order = [m.name for m in MODELS]
+    other = sorted(set(summ["model"]) - set(RULE_MODELS), key=lambda m: (order.index(m) if m in order else len(order), m))
+    if other:
+        rep = cell_rows(other, "reported_cell")
+        parts += [rep, model_rows(rep, "reported_model")]
+    out = pd.concat(parts, ignore_index=True)
     return out[["level", "model", "period", "label", "echo_ci_lo", "shift_mean", "shift_ci_lo", "kink_mean",
                 "kink_ci_lo"] + flags].astype({"period": "Int64"})
 

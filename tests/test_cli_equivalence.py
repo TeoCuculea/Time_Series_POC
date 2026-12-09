@@ -169,6 +169,7 @@ RETURNS = {
     (real, "real_A_gate"): lambda *a, **k: [("c", True, "d")],
     (real, "real_A_summary"): lambda *a, **k: dummy(),
     (real, "real_A_verdict"): lambda *a, **k: (dummy(), "verdict", {"D": 0.0}),
+    (real, "threshold_sensitivity"): lambda *a, **k: dummy(),
     (real, "real_B_rows"): lambda *a, **k: [{"model": "m"}],
     (real, "real_B_gate"): lambda *a, **k: dummy(),
     (real, "real_B_nan_deviation"): lambda *a, **k: dummy(),
@@ -343,7 +344,8 @@ RAW_RUNS = [
 ]
 # a per-model file (never baselines.csv) or the pilot windows
 RAW_FILE = r"results/\w+/\w+/(?!baselines\.csv)\w+\.csv|results/real/real_windows\.csv"
-DERIVED = ("gate", "summary", "verdict", "explore", "report", "position_r2", "deviation", "plausibility_rule")
+DERIVED = ("gate", "summary", "verdict", "explore", "report", "position_r2", "deviation", "plausibility_rule",
+           "threshold")
 
 
 @pytest.mark.parametrize("argv", RAW_RUNS, ids=[" ".join(a[:3]) for a in RAW_RUNS])

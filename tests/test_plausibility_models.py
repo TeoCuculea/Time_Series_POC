@@ -1,7 +1,9 @@
 """Plausibility with more models (written before step 4: Chronos T5 and Moirai): the pre-registered rule and
 the 5.6 sentences use the 5 models listed in RULE_MODELS (echo/plausibility.py); a model added to the folder
 gets rows of its own and changes nothing for those 5 (summary, excluded series, ΔR² of position, the rule).
-The decision rule (docs/PLAUS_design.md, plausibility_rule): conditions, both readings, unit = the model.
+The decision rule (docs/PLAUS_design.md, plausibility_rule): conditions, both readings, unit = the model;
+models outside RULE_MODELS (T5, Moirai) only as reported_* rows. A sampling model (T5) gets its twins in
+separate calls of the same size, so each twin pair has the same random draws (note 5 of the design).
 
 Run from the repo root:  python -m pytest -q
 """
@@ -12,8 +14,8 @@ import numpy as np
 import pandas as pd
 
 from echo.paths import read_results
-from echo.plausibility import (RULE_MODELS, plausibility_rule, plausibility_summary, position_r2, rule_rows,
-                               upward_rows)
+from echo.plausibility import (RULE_MODELS, plausibility_rule, plausibility_summary, plausibility_test, position_r2,
+                               rule_rows, upward_rows)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,7 +29,7 @@ def test_an_added_model_changes_nothing_for_the_five(register_model):
     """The 5 models at P = 24 (results/plausibility/plausibility/) with and without a 6th model (TiRex's rows,
     echo shifted, under another name): the rows of the 5 are identical."""
     register_model("extra_model")
-    five = read_results("plausibility", root=ROOT)
+    five = read_results("plausibility", RULE_MODELS, root=ROOT)          # the 5 (the folder also holds T5, Moirai)
     five = five[five.period == 24].reset_index(drop=True)
     extra = five[five.model == "tirex"].assign(model="extra_model", echo=lambda d: d.echo * 0.5 + 0.1)
     six = pd.concat([five, extra], ignore_index=True)
@@ -91,7 +93,45 @@ def test_rule_on_the_results():
     assert key(cells[cells.met_mean]) == {("tirex", 48, "slope"), ("timesfm_2p5", 24, "trough"), ("tirex", 48, "trough")}
 
 
-def test_rule_ignores_an_added_model():
+def test_rule_reports_an_added_model_apart():
+    """A model outside RULE_MODELS (here T5, meeting every condition) changes no row of the 5 nor the extension
+    clause; it gets 4 reported_cell rows and 1 reported_model row after them, in the order of the registry."""
     summ = pd.read_csv(os.path.join(ROOT, "results", "plausibility", "plausibility_summary.csv"))
-    extra = summ[summ.model == "tirex"].assign(model="chronos_t5_small", mean=1.0, ci_lo=1.0)
-    pd.testing.assert_frame_equal(plausibility_rule(pd.concat([summ, extra])), plausibility_rule(summ))
+    summ = summ[summ.model.isin(RULE_MODELS)]
+    extra = [summ[summ.model == "tirex"].assign(model=m, mean=1.0, ci_lo=1.0) for m in ("moirai_2_small",
+                                                                                       "chronos_t5_small")]
+    base, rule = plausibility_rule(summ), plausibility_rule(pd.concat([summ, *extra]))
+    pd.testing.assert_frame_equal(rule.iloc[:len(base)], base)
+    rep = rule.iloc[len(base):]
+    assert list(rep.level) == ["reported_cell"] * 8 + ["reported_model"] * 2
+    assert list(rep.model.drop_duplicates()) == ["chronos_t5_small", "moirai_2_small"]
+    assert rep[rep.level == "reported_model"].met_ci.all() and rep[rep.level == "reported_model"].met_mean.all()
+
+
+def noisy_profile(sampling):
+    """A fake forecaster: per-phase mean of the context periods + noise from a seed reset on every call
+    (as T5); sampling=True marks it like make_chronos_t5."""
+    def f(batch_ctx, h):
+        rng = np.random.default_rng(0)
+        c = np.asarray(batch_ctx, float)
+        prof = c[:, -(c.shape[1] // h) * h:].reshape(len(c), -1, h).mean(axis=1)
+        prof = prof + rng.normal(0, 0.05, prof.shape)
+        return np.stack([prof - 1, prof, prof + 1], axis=-1)
+    if sampling:
+        f.sampling = True
+    return f
+
+
+def test_a_sampling_model_gets_the_same_draws_for_its_twins():
+    """With f.sampling the clean batch and each variant go in separate calls of n_series: the noise cancels in
+    every twin difference, so the echo equals that of the same model without noise; in one big call it does not."""
+    def exact(batch_ctx, h):
+        c = np.asarray(batch_ctx, float)
+        prof = c[:, -(c.shape[1] // h) * h:].reshape(len(c), -1, h).mean(axis=1)
+        return np.stack([prof - 1, prof, prof + 1], axis=-1)
+    kw = dict(periods=(24,), n_pos=2, n_series=4)
+    want = pd.DataFrame(plausibility_test({"m": exact}, **kw)).echo.values
+    got = pd.DataFrame(plausibility_test({"m": noisy_profile(True)}, **kw)).echo.values
+    one_call = pd.DataFrame(plausibility_test({"m": noisy_profile(False)}, **kw)).echo.values
+    assert np.allclose(got, want, atol=1e-12, equal_nan=True)
+    assert not np.allclose(one_call, want, atol=1e-3, equal_nan=True)

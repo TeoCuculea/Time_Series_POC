@@ -103,7 +103,8 @@ def model_of(header, line):
 @pytest.mark.parametrize("exp", list(OLD))
 def test_new_files_hold_the_old_rows(exp):
     """The new files, read in their fixed order, = the rows of the old files grouped by model (baselines once,
-    then the registry order), text for text; for grid2, read_grid2 gives back grid2.csv byte for byte."""
+    then the registry order), text for text; for grid2, read_grid2 gives back grid2.csv byte for byte. Files of
+    models run after the migration (e.g. the plausibility of T5 and Moirai, 9 Dec 2026) are left out."""
     old = [git_text(f).rstrip("\n").split("\n") for f in OLD[exp]]
     header = old[0][0]
     want, seen = [r for r in old[0][1:] if model_of(header, r) in BASELINE_NAMES], set()
@@ -113,8 +114,8 @@ def test_new_files_hold_the_old_rows(exp):
             if mine and m not in seen:
                 want += mine
                 seen.add(m)
-    got = []
-    for f in model_files(exp, root=ROOT):
+    got, old_models = [], {model_of(header, r) for lines in old for r in lines[1:]}
+    for f in model_files(exp, models=old_models, root=ROOT):
         lines = open(f, encoding="utf-8").read().rstrip("\n").split("\n")
         assert lines[0] == header, f
         got += lines[1:]

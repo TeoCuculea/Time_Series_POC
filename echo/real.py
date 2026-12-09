@@ -277,6 +277,56 @@ def real_A_verdict(df, n_boot=5000, sd_method="std"):
     return res, text, D
 
 
+# ---------------------------------------------------------------- exploratory: threshold sensitivity
+
+THRESHOLDS = (0.2, 0.3, 0.4)        # 3 thresholds of the class table; 0.3 = the pre-registered one
+
+
+def echo_class(lo, hi, t):
+    """Class of a CI vs. threshold t, as in verdict A, 3 values: above (lo > t), below (hi < t), undecided."""
+    return "above" if lo > t else "below" if hi < t else "undecided"
+
+
+def threshold_sensitivity(df, summary2_ci, thresholds=THRESHOLDS):
+    """EXPLORATORY (not pre-registered; the verdicts at 0.3 do not change): the class of each TSFM at every
+    threshold, burst P/2, 5σ, k = 1, echo, for 3 sources:
+      synthetic   : H1, the rows of summary2_ci (P = 24 and 48, plain bootstrap CIs);
+      real_std    : pilot A, σ = std of the context, cluster CIs computed as in real_A_verdict;
+      real_mad    : pilot A, σ = MAD (the robustness rows), the same.
+    df: the per-window rows of results/real/real_A/; summary2_ci: results/grid/summary2_ci.csv. TSFMs only
+    (the registry, in its order; the pilot models that have rows). Rows with level, 2 values: model (mean,
+    CI, class) / count (per source × P × threshold: n_above, n_below, n_undecided, n_models); status =
+    exploratory on every row."""
+    import pandas as pd
+    from .models import MODELS
+    order = [m.name for m in MODELS]
+    s = summary2_ci[(summary2_ci.metric == "echo") & (summary2_ci.cfg == "burst_0.5") & (summary2_ci.amp == 5)
+                    & (summary2_ci.k == 1) & summary2_ci.model.isin(order)]
+    tabs = [s.assign(source="synthetic")[["source", "period", "model", "mean", "ci_lo", "ci_hi"]]]
+    for sd in ("std", "mad"):
+        cell = df[(df["sd_method"] == sd) & (df["len_frac"] == 0.5) & (df["amp"] == 5) & (df["k"] == 1)
+                  & df["model"].isin(order)]
+        t = mean_ci_table(cell, ["model"], "echo", cluster="week")       # the seeds of real_A_verdict
+        tabs.append(t.assign(source=f"real_{sd}", period=P)[["source", "period", "model", "mean", "ci_lo", "ci_hi"]])
+    base = pd.concat(tabs, ignore_index=True)
+    src_order = ["synthetic", "real_std", "real_mad"]
+    base = base.assign(so=base.source.map(src_order.index), o=base.model.map(order.index))
+    base = base.sort_values(["so", "period", "o"], kind="stable").drop(columns=["so", "o"])
+    rows = []
+    for (src, per), g in base.groupby(["source", "period"], sort=False):
+        for t in thresholds:
+            cls = [echo_class(r.ci_lo, r.ci_hi, t) for r in g.itertuples()]
+            rows += [dict(level="model", source=src, period=per, threshold=t, model=r.model, mean=r.mean,
+                          ci_lo=r.ci_lo, ci_hi=r.ci_hi, cls=c) for r, c in zip(g.itertuples(), cls)]
+            rows.append(dict(level="count", source=src, period=per, threshold=t, n_above=cls.count("above"),
+                             n_below=cls.count("below"), n_undecided=cls.count("undecided"), n_models=len(cls)))
+    out = pd.DataFrame(rows).rename(columns={"cls": "class"}).assign(status="exploratory")
+    for c in ("n_above", "n_below", "n_undecided", "n_models"):
+        out[c] = out[c].astype("Int64")
+    return out[["status", "level", "source", "period", "threshold", "model", "mean", "ci_lo", "ci_hi", "class",
+                "n_above", "n_below", "n_undecided", "n_models"]]
+
+
 # ---------------------------------------------------------------- experiment B (design section 8)
 
 # One-off (1) vs. every day of the 8-day context (8); 3 remedies on the most recent occurrence

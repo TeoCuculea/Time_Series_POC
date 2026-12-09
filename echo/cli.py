@@ -121,12 +121,13 @@ def real_windows_ctx():
 
 
 def real_A_report():
-    """Gate, summary (cluster CIs), verdict (+ the same rule on σ = mad, reported only) and the
-    figure of experiment A, from the per-window rows results/real/real_A/ (one CSV per model)."""
+    """Gate, summary (cluster CIs), verdict (+ the same rule on σ = mad, reported only), the figure of
+    experiment A and the exploratory threshold table (threshold_sensitivity.csv), from the per-window rows
+    results/real/real_A/ (one CSV per model)."""
     import os
     import pandas as pd
     from .plots import plot_real_vs_synth
-    from .real import RESULTS, real_A_gate, real_A_summary, real_A_verdict
+    from .real import RESULTS, real_A_gate, real_A_summary, real_A_verdict, threshold_sensitivity
     files = model_files("real_A")
     df = read_results("real_A")
     gate = pd.DataFrame(real_A_gate(df), columns=["check", "ok", "detail"])
@@ -152,6 +153,11 @@ def real_A_report():
     if verdicts and os.path.exists(res_path("summary2_ci.csv")):
         print("saved:", plot_real_vs_synth(summ, pd.read_csv(res_path("summary2_ci.csv")), verdicts,
                                            pd.DataFrame(group)))
+    if os.path.exists(res_path("summary2_ci.csv")):
+        # exploratory, not pre-registered: the classes at 0.2 / 0.3 / 0.4 (the verdicts stay at 0.3)
+        threshold_sensitivity(df, pd.read_csv(res_path("summary2_ci.csv"))).to_csv(
+            f"{RESULTS}/threshold_sensitivity.csv", index=False)
+        print(f"saved: {RESULTS}/threshold_sensitivity.csv (exploratory)")
     return gate, summ
 
 
