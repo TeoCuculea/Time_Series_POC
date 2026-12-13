@@ -110,7 +110,7 @@ def test_docx_figures_identical(rebuilt):
     byte (save_fig writes fixed metadata); the GPU-only examples and demo figures are not redrawn here."""
     tracked = subprocess.run(["git", "ls-files", "figures"], cwd=ROOT, capture_output=True, text=True,
                              check=True).stdout.split()
-    docx = [f for f in tracked if not f.startswith(("figures/examples/", "figures/demo/"))]
+    docx = [f for f in tracked if not f.startswith(("figures/examples/", "figures/demo/", "figures/real/b1_"))]
     assert len(docx) == 7, docx
     diff = [f for f in docx if (rebuilt / f).read_bytes() != subprocess.run(
         ["git", "show", f":{f}"], cwd=ROOT, capture_output=True, check=True).stdout]

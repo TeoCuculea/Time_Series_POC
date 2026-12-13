@@ -11,6 +11,13 @@ exact,seasonal_naive: forecast outside 05-16 unchanged,True,max |mae_out(remedy)
 exact,seasonal_median: forecast outside 05-16 unchanged,True,max |mae_out(remedy) - mae_out(untreated)| = 0.00e+00
 exact,untreated mae == real_A mae_clean: seasonal_naive,True,max |dev| = 0.00e+00 over 100 of 100 windows
 exact,untreated mae == real_A mae_clean: seasonal_median,True,max |dev| = 0.00e+00 over 100 of 100 windows
+exact,untreated mae == real_A mae_clean: chronos_bolt_small,True,max |dev| = 0.00e+00 over 100 of 100 windows
+exact,untreated mae == real_A mae_clean: chronos_bolt_base,True,max |dev| = 0.00e+00 over 100 of 100 windows
+exact,untreated mae == real_A mae_clean: chronos_2,True,max |dev| = 0.00e+00 over 100 of 100 windows
+exact,untreated mae == real_A mae_clean: timesfm_2p5,True,max |dev| = 0.00e+00 over 100 of 100 windows
+exact,untreated mae == real_A mae_clean: tirex,True,max |dev| = 0.00e+00 over 100 of 100 windows
+exact,untreated mae == real_A mae_clean: chronos_t5_small,True,max |dev| = 0.00e+00 over 100 of 100 windows
+exact,untreated mae == real_A mae_clean: moirai_2_small,True,max |dev| = 0.00e+00 over 100 of 100 windows
 expected,"|cost seasonal_median| < |cost seasonal_naive|, nan_mask",True,"median 0.0622, naive 0.0800"
 expected,"|cost seasonal_median| < |cost seasonal_naive|, interp",True,"median 0.0614, naive 1.2245"
 expected,"|cost seasonal_median| < |cost seasonal_naive|, seasonal_med3",True,"median 0.0625, naive 0.1676"

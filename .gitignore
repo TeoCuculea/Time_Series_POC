@@ -20,6 +20,7 @@ __pycache__/
 !/figures/examples/one_*.png
 !/figures/examples/real_monitoring_example.png
 !/figures/demo/demo_*.png
+!/figures/real/b1_false_alarm_cost.png
 
 # model weights and caches (never in the repo: licences, e.g. Moirai CC BY-NC)
 *.ckpt
