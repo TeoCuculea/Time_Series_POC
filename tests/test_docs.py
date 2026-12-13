@@ -70,13 +70,13 @@ def test_changed_number_is_caught(docx_path, tmp_path):
 
 def test_versioned_figures_are_the_docx_ones_and_the_examples():
     """The .gitignore exceptions under figures/ = the figures the docx embeds (6) or cites by path
-    in its text (t5_samples.png) + the GPU-only examples (figures/examples/one_*.png) and demo figures
-    (figures/demo/demo_*.png); every docx figure is tracked by git."""
+    in its text (t5_samples.png) + the GPU-only examples (figures/examples/one_*.png, the SMARD example of
+    scripts/plot_real_example.py) and demo figures (figures/demo/demo_*.png); every docx figure is tracked by git."""
     src = open(MAKE_DOC, encoding="utf-8").read()
     docx_figs = set(re.findall(r'(figures/[\w/]+\.png)', src))
     ignore = open(os.path.join(ROOT, ".gitignore"), encoding="utf-8").read()
     kept = {line[2:] for line in ignore.splitlines() if line.startswith("!/figures/") and not line.endswith("/")}
-    gpu = {"figures/examples/one_*.png", "figures/demo/demo_*.png"}
+    gpu = {"figures/examples/one_*.png", "figures/examples/real_monitoring_example.png", "figures/demo/demo_*.png"}
     assert kept == docx_figs | gpu, kept ^ (docx_figs | gpu)
     tracked = set(subprocess.run(["git", "ls-files", "figures"], cwd=ROOT, capture_output=True, text=True,
                                  check=True).stdout.split())

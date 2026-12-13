@@ -80,8 +80,10 @@ echo/                  the code
   cli.py               subcommands, old-flag aliases, rebuild
 results/<folder>/      summaries + per-experiment folders with one CSV per model (+ baselines.csv):
                        grid, persistence, plausibility, h3, h4, explain, real
-figures/<folder>/      the same folders + examples; versioned: the 7 docx figures and examples/one_*.png
-scripts/               make_doc.py (the docx), check_doc_numbers.py (docx numbers vs. CSVs), fetch_smard.py
+figures/<folder>/      the same folders + examples, demo; versioned: the 7 docx figures, examples/one_*.png,
+                       examples/real_monitoring_example.png and demo/demo_*.png
+scripts/               make_doc.py (the docx), check_doc_numbers.py (docx numbers vs. CSVs), fetch_smard.py,
+                       plot_real_example.py (SMARD figure for the presentation, not in the docx)
 docs/                  the docx (Romanian), design documents, COMMANDS.md, MODELS.md, LOG.md
 tests/                 unit tests (no GPU), CLI equivalence, docx checks, slow byte-for-byte output tests
 data/real/             SMARD downloads (local only; data/real/README.md: source and licence)
