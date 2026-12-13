@@ -66,7 +66,7 @@ def fig_path(kind, name):
 
 
 # ---------------------------------------------------------------- one CSV per model
-# 10 experiments whose per-series rows are one CSV per model: name -> subfolder (the old file name)
+# 11 experiments whose per-series rows are one CSV per model: name -> subfolder (the old file name)
 MODEL_DIRS = {
     "grid2": "results/grid/grid2",
     "h3": "results/h3/h3",
@@ -78,6 +78,7 @@ MODEL_DIRS = {
     "plausibility": "results/plausibility/plausibility",
     "real_A": "results/real/real_A",
     "real_B": "results/real/real_B",
+    "b1_false_alarm": "results/real/b1_false_alarm",     # B1, exploratory (branch explore-b1-false-alarm)
 }
 BASELINES_FILE = "baselines.csv"      # the 5 baselines of an experiment, one file
 CRLF, LF = chr(13) + chr(10), chr(10)  # line endings: compare texts with LF only
