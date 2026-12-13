@@ -447,6 +447,22 @@ def plaus_rule_text():
             f"inițială, făcută de mână, omisese al doilea caz (erată, 6 dec.). ")
 
 
+def plaus_reported_text():
+    """7: the plausibility rule on the 5 base models; T5 and Moirai, run later, reported apart (reported_* rows
+    of plaus_rule.csv). Neither may meet the rule in any cell, in either reading (other results need new
+    wording)."""
+    r = read_csvs("plaus_rule")
+    yes = lambda col: r[col].astype(str) == "True"
+    rep_m, rep_c = r["level"] == "reported_model", r["level"] == "reported_cell"
+    assert set(r[rep_m].model) == {"chronos_t5_small", "moirai_2_small"}, set(r[rep_m].model)
+    met = lambda sel: int((sel & (yes("met_mean") | yes("met_ci"))).sum())
+    assert met(rep_m) == 0 and met(rep_c) == 0, "T5 / Moirai meet the plausibility rule: section 7 needs new wording"
+    n_base = int((r["level"] == "model").sum())
+    return (f"Regula de plauzibilitate a fost fixată și evaluată pe cele {n_base} modele de bază; Chronos T5 și Moirai "
+            "au fost rulate ulterior (9 dec.) și raportate separat, în afara verdictului: nici ele nu îndeplinesc "
+            "regula, în nicio celulă (docs/PLAUS_design.md, secțiunea 5).")
+
+
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
 para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalul normal al seriei "
      "și le ignoră pe cele care ies din el. " + plaus_rule_text() +
@@ -475,6 +491,9 @@ para("Aceeași anomalie (burst P/2, 5σ, la aceeași fază) apare în ultimele m
      "care corectează valorile teoretice ale medianelor). Toate verificările de dinainte au trecut: "
      "baseline-urile dau valorile teoretice, iar la m = 1 rezultatele coincid serie cu serie cu "
      "grila și cu H3.")
+para("E_m = ecoul mediu pe 100 de serii când aceeași anomalie apare în ultimele m perioade ale contextului, "
+     "la aceeași fază (m = 1: eveniment unic; m = 8: în fiecare perioadă, deci tipar); remedierea se aplică "
+     "doar ultimei apariții.")
 para("Regula de decizie: F (filtrează evenimentul unic) = intervalul de încredere al ecoului la "
      "m = 1 cu remediere stă în [−0,15; 0,15]; K (păstrează tiparul) = limita de jos a intervalului "
      "pentru raportul E8(cu remediere) / E8(fără remediere) e cel puțin 0,8. O remediere „distruge "
@@ -689,6 +708,8 @@ _real_ok, _status_real, _mad_flip = real_status()
 
 doc.add_heading("5.8 Date reale: pilot pe consumul de electricitate din Germania", level=2)
 _intro, _rule, _lead, _verdict, _mad, _other = real_texts()
+para("Experimentul A repetă H1 pe date reale (o anomalie unică: o copiază modelele și aici?); experimentul B "
+     "repetă pe scurt H4 (eveniment unic vs. tipar zilnic, cu remediile nan_mask și interp).")
 para(_intro)
 para(_rule)
 para("Ecoul la burst P/2, 5σ, k = 1 (media și IC 95%; pe sintetic peste 100 de serii, pe real "
@@ -873,7 +894,7 @@ bullet("Pentru anomaliile de lungime P nu există control în afara ferestrei.")
 bullet("H4: detectorul simulat marchează mereu ultima apariție, iar seasonal_med3 trece testul "
        "tiparului prin construcție pe date sintetice; pe date reale, perioadele dinaintea unui "
        "eveniment unic pot fi și ele perturbate.")
-bullet("Plauzibilitatea (5.6) a fost rulată doar pe cele 5 modele de bază, fără Chronos T5 și Moirai.")
+bullet(plaus_reported_text())
 bullet("Moirai rulează într-un mediu separat, cu versiuni de pachete netestate de autori; "
        "verificările de dinainte de grilă au trecut (eroare sub seasonal naive, cuantile "
        "ordonate, rezultat determinist).")

@@ -33,6 +33,7 @@ row with a regex and compares every number in it with its CSV value:
     exploratory table and paragraph   <- results/real/real_B_*.csv
   - 6 pilot row (A and B) and 7 pilot limitation (counts, D, models changing class under σ = mad)  <- the same
   - 7 T5 sampling noise (±x on the mean, ~x on a series) <- t5_seed_variability.csv (--t5-seeds)
+  - 7 plausibility limitation: base models of the rule, T5 / Moirai meeting it (models, cells)  <- plaus_rule.csv
 Tolerance: |doc − csv| > max(0.005, half a unit of the last printed digit) is reported, so
 rounding to the printed digits never counts as a difference (0.005 for "0,30" or "97%", 0.05
 for "0,3"); percentages are compared as fractions. Claims written "≈ 0" / "≈ 1" (no decimals)
@@ -496,6 +497,18 @@ def checks(c):
     m = c.find("Moirai > 100%", rf"masca NaN \(nan_mask\) reduce ecoul cu mai mult de {G}%")
     c.bound("H3 Moirai nan_mask reduction, both P (smallest)", m, 1,
             h3.loc[(mo, slice(None), "nan_mask"), "reduction"], False, scale=100, above=True)
+
+    # [H1b] 7 plausibility limitation: plaus_rule.csv, the reported_* rows (T5, Moirai; docs/PLAUS_design.md, note 5)
+    m = c.find("7 plausibility limitation", rf"Regula de plauzibilitate a fost fixată și evaluată pe cele {G} modele de "
+                                            r"bază; Chronos T5 și Moirai au fost rulate ulterior \(9 dec\.\) și raportate "
+                                            r"separat, în afara verdictului: nici ele nu îndeplinesc regula, în nicio celulă")
+    c.exact("7 plausibility: base models of the rule", m, 1, int((pr["level"] == "model").sum()))
+    if m:
+        met = lambda lev: int(((pr["level"] == lev) & (yes("met_mean") | yes("met_ci"))).sum())
+        c.rows.append(("7 plausibility: T5 / Moirai meeting the rule, either reading (doc: nici ele = 0)", 0,
+                       met("reported_model"), 0, "#"))
+        c.rows.append(("7 plausibility: T5 / Moirai cells meeting all 3 conditions, either reading (doc: în nicio "
+                       "celulă = 0)", 0, met("reported_cell"), 0, "#"))
 
     # [Q] 7 T5 sampling noise: definitions in echo.grid.seed_spread
     sys.path.insert(0, ROOT)
