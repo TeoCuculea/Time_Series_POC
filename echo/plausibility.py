@@ -7,6 +7,12 @@ from .metrics import echo_ratio, exceedance, group_seed, split_q, width_change
 from .models import Forecaster
 
 
+def level_label(level):
+    """Position label of a level of the clean shape (0 = trough .. 1 = peak), 3 values: trough (< 1/3),
+    slope, peak (> 2/3)."""
+    return "trough" if level < 1 / 3 else ("peak" if level > 2 / 3 else "slope")
+
+
 def position_shift(period, seed, center, j, n_pos=8):
     """The shift that puts the anomaly's center at point j (out of n_pos) of the cycle.
 
@@ -19,8 +25,7 @@ def position_shift(period, seed, center, j, n_pos=8):
     p = (v0 + j * period // n_pos) % period
     shift = (p - center) % period
     level = (shape[p] - shape.min()) / (shape.max() - shape.min())
-    label = "trough" if level < 1 / 3 else ("peak" if level > 2 / 3 else "slope")
-    return shift, level, label
+    return shift, level, level_label(level)
 
 
 def amp_to_reach(clean, start, L, target, direction=+1):

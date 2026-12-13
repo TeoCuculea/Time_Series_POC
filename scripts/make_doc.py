@@ -463,9 +463,33 @@ def plaus_reported_text():
             "regula, în nicio celulă (docs/PLAUS_design.md, secțiunea 5).")
 
 
+def plaus_excluded():
+    """The series excluded before the 5.6 contrasts (a_in < min_amp σ, the same for every model), from
+    plausibility_excluded.csv: per position, labelled by its mean level as in position_shift. Returns
+    (min_amp, n series, (min, max) excluded at the trough positions, (min, max) at the slope positions)."""
+    import inspect
+    from echo.plausibility import level_label, plausibility_summary
+    x = read_csvs("plausibility_excluded")
+    lab = x["level"].map(level_label)
+    assert x["n"].nunique() == 1, "positions with different numbers of series"
+    rng = lambda l: (int(x.loc[lab == l, "up_excluded"].min()), int(x.loc[lab == l, "up_excluded"].max()))
+    return (inspect.signature(plausibility_summary).parameters["min_amp"].default, int(x["n"].iloc[0]),
+            rng("trough"), rng("slope"))
+
+
+def plaus_excluded_text():
+    """5.6, after the decision rule: the series excluded before the contrasts (plaus_excluded)."""
+    amp, n, (t0, t1), (s0, s1) = plaus_excluded()
+    a = f"{amp:g}".replace(".", ",")
+    return (f"Seriile în care anomalia „în interval” ar fi sub {a}σ (a_in < {a}σ) sunt excluse înainte de calcul, "
+            "aceleași pentru toate modelele, pentru că ecoul unei anomalii atât de mici e dominat de zgomot; "
+            f"excluderea a fost fixată odată cu regula. Se pierd {t0}–{t1} din {n} de serii în vale și {s0}–{s1} "
+            "pe pantă (docs/PLAUS_design.md). ")
+
+
 doc.add_heading("5.6 Plauzibilitatea anomaliei", level=2)
 para("Ipoteză testată: modelele copiază anomaliile care rămân în intervalul normal al seriei "
-     "și le ignoră pe cele care ies din el. " + plaus_rule_text() +
+     "și le ignoră pe cele care ies din el. " + plaus_rule_text() + plaus_excluded_text() +
      "După ce se ține cont de amplitudine, poziția în ciclu "
      "explică foarte puțin (ΔR² = 0,004–0,07): ecoul depinde de mărimea anomaliei, "
      "nu de faptul că iese din interval.")
@@ -902,6 +926,26 @@ bullet("Chronos T5 este stocastic (20 de eșantioane): media ecoului variază cu
        "seed-uri (P = 24; ±0,001 la P = 48), iar o serie individuală cu ~0,03.")
 
 # ---------------------------------------------------------------- 7
+def p24_48_text():
+    """8: the P = 24 / P = 48 difference, H1 cell of summary2_ci.csv (burst P/2, 5σ, k = 1). The wording needs:
+    Chronos-2 and T5 below 0.1 at P = 48 ("aproape deloc") and lower than at P = 24; Moirai lower at P = 48 but
+    not below 0.1 ("doar scade"); Bolt small higher at P = 48 ("crește"). Chronos-2: patches of 16 steps
+    (input_patch_size in its config), so a day at P = 48 is exactly 3 patches."""
+    s = read_csvs("summary2_ci")
+    s = s[(s.cfg == "burst_0.5") & (s.amp == 5) & (s.k == 1) & (s.metric == "echo")].set_index(["model", "period"])["mean"]
+    e = {m: (s[m, 24], s[m, 48]) for m in ("chronos_2", "chronos_t5_small", "moirai_2_small", "chronos_bolt_small")}
+    for m in ("chronos_2", "chronos_t5_small"):
+        assert e[m][1] < 0.1 < e[m][0], f"{m}: {e[m]}, 'aproape deloc la P = 48' needs new wording"
+    assert 0.1 <= e["moirai_2_small"][1] < e["moirai_2_small"][0], f"Moirai {e['moirai_2_small']}: 'doar scade'"
+    assert e["chronos_bolt_small"][1] > e["chronos_bolt_small"][0], f"Bolt small {e['chronos_bolt_small']}: 'crește'"
+    arrow = lambda m: f"{f2(e[m][0])} → {f2(e[m][1])}"
+    return (f"Chronos-2 și T5 copiază anomalia la P = 24, dar aproape deloc la P = 48 (Chronos-2: {arrow('chronos_2')}; "
+            f"T5: {arrow('chronos_t5_small')}). La Moirai ecoul doar scade ({arrow('moirai_2_small')}), iar la Bolt "
+            f"small crește ({arrow('chronos_bolt_small')}), deci efectul depinde de model, nu doar de perioadă. De "
+            "investigat de ce: alinierea perioadei cu patch-urile (la P = 48 o zi are exact 3 patch-uri de 16), "
+            "scalarea intrării sau modul în care modelul recunoaște perioada.")
+
+
 doc.add_heading("8. Pași următori", level=1)
 bullet("pilotul (anomalii injectate în consumul orar de electricitate din Germania, nevăzut de "
        "modele la antrenare) e făcut: experimentul A (5.8) și experimentul B (5.9). Rămân alte regiuni "
@@ -910,9 +954,7 @@ bullet("pilotul (anomalii injectate în consumul orar de electricitate din Germa
 bullet("NaN, umplere sezonieră, curățare robustă clasică (tsclean) și „sanitizer”-ul din lucrarea "
        "ICLR 2027, evaluate pe trei axe: ecoul eliminat, tiparele păstrate, costul unei alarme false.",
        "Compararea remediilor: ")
-bullet("Chronos-2, T5 și Moirai copiază anomalia la P = 24, dar aproape deloc la P = 48. "
-       "De investigat de ce: lungimea contextului în patch-uri, scalarea intrării sau modul "
-       "în care modelul recunoaște perioada.", "Diferența P = 24 / P = 48: ")
+bullet(p24_48_text(), "Diferența P = 24 / P = 48: ")
 bullet("explicarea mecanismului (scalarea intrării, capetele de atenție care copiază) și "
        "testarea unui remediu pe date live, în TS-Arena.", "După POC: ")
 

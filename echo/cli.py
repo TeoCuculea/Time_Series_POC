@@ -185,14 +185,11 @@ def real_B_report():
     print(f"saved: {RESULTS}/real_B_gate.csv, real_B_nan_deviation.csv, real_B_summary.csv")
     res, text = real_B_verdict(summ)
     if res is not None:
-        import re
-        import textwrap
         from .plots import plot_real_B
+        from .real import real_B_caption
         res.to_csv(f"{RESULTS}/real_B_verdict.csv", index=False)
         print(res.round(3).to_string(index=False))
-        # the verdict without its "(E8 untreated >= 0.5)" part; the old split on "), " also cut at "(ii), "
-        caption = re.sub(r" \(E8 [^)]*\)", "", text)
-        print("saved:", plot_real_B(summ, textwrap.fill(caption, 46)))
+        print("saved:", plot_real_B(summ, real_B_caption(text)))
     print(text)
     ex = real_B_explore(df)
     ex.to_csv(f"{RESULTS}/real_B_explore.csv", index=False)

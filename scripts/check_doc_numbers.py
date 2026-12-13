@@ -34,6 +34,8 @@ row with a regex and compares every number in it with its CSV value:
   - 6 pilot row (A and B) and 7 pilot limitation (counts, D, models changing class under σ = mad)  <- the same
   - 7 T5 sampling noise (±x on the mean, ~x on a series) <- t5_seed_variability.csv (--t5-seeds)
   - 7 plausibility limitation: base models of the rule, T5 / Moirai meeting it (models, cells)  <- plaus_rule.csv
+  - 5.6 series excluded before the contrasts (a_in threshold, trough / slope ranges)  <- plausibility_excluded.csv
+  - 8 the P = 24 / P = 48 difference (Chronos-2, T5, Moirai, Bolt small)   <- summary2_ci.csv
 Tolerance: |doc − csv| > max(0.005, half a unit of the last printed digit) is reported, so
 rounding to the printed digits never counts as a difference (0.005 for "0,30" or "97%", 0.05
 for "0,3"); percentages are compared as fractions. Claims written "≈ 0" / "≈ 1" (no decimals)
@@ -509,6 +511,30 @@ def checks(c):
                        met("reported_model"), 0, "#"))
         c.rows.append(("7 plausibility: T5 / Moirai cells meeting all 3 conditions, either reading (doc: în nicio "
                        "celulă = 0)", 0, met("reported_cell"), 0, "#"))
+
+    # [H1c] 5.6 series excluded before the contrasts: plausibility_excluded.csv, positions labelled by their mean
+    # level (level_label, as position_shift); the threshold = the min_amp default of plausibility_summary
+    import inspect
+    from echo.plausibility import level_label, plausibility_summary
+    px = read("plausibility_excluded")
+    plab = px["level"].map(level_label)
+    min_amp = inspect.signature(plausibility_summary).parameters["min_amp"].default
+    m = c.find("5.6 excluded series", rf"ar fi sub {G}σ \(a_in < {G}σ\) sunt excluse înainte de calcul, aceleași pentru "
+                                      rf"toate modelele.*?Se pierd {G}–{G} din {G} de serii în vale și {G}–{G} pe pantă")
+    c.value("5.6 excluded: a_in threshold (σ)", m, 1, min_amp)
+    c.value("5.6 excluded: a_in threshold (σ), again", m, 2, min_amp)
+    c.range_("5.6 excluded at the trough positions", m, 3, 4, px.loc[plab == "trough", "up_excluded"])
+    c.exact("5.6 excluded: series per position", m, 5, int(px["n"].max()))
+    c.range_("5.6 excluded at the slope positions", m, 6, 7, px.loc[plab == "slope", "up_excluded"])
+
+    # [S] 8 the P = 24 / P = 48 difference: summary2_ci.csv, burst P/2, 5σ, k = 1
+    s8 = read("summary2_ci")
+    s8 = s8[(s8.cfg == "burst_0.5") & (s8.amp == 5) & (s8.k == 1) & (s8.metric == "echo")].set_index(["model", "period"])["mean"]
+    m = c.find("8 P = 24 / 48", rf"\(Chronos-2: {G} → {G}; T5: {G} → {G}\)\. La Moirai ecoul doar scade \({G} → {G}\), "
+                                rf"iar la Bolt small crește \({G} → {G}\)")
+    for j, key in enumerate(("chronos_2", "chronos_t5_small", "moirai_2_small", "chronos_bolt_small")):
+        for g, P in ((2 * j + 1, 24), (2 * j + 2, 48)):
+            c.value(f"8 P = 24 / 48: {key}, P = {P}", m, g, s8[key, P])
 
     # [Q] 7 T5 sampling noise: definitions in echo.grid.seed_spread
     sys.path.insert(0, ROOT)

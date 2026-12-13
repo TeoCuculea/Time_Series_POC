@@ -558,6 +558,15 @@ def real_B_verdict(summ):
     return res, text
 
 
+def real_B_caption(text, width=46):
+    """The verdict box of figures/real/real_B.png: the verdict text of real_B_verdict without its
+    "(E8 untreated >= ...)" part, wrapped at `width` characters. (Until 13 Dec 2026 it was cut with
+    text.split("), ")[1], which also matched "(ii), " and dropped ")" and ", 0 fail".)"""
+    import re
+    import textwrap
+    return textwrap.fill(re.sub(r" \(E8 [^)]*\)", "", text), width)
+
+
 def real_B_explore(df, n_boot=5000):
     """Exploratory arm (Amendment 2), no role in the verdict. Rows (kind, model, cell, mean,
     ci_lo, ci_hi, n, n_clusters):
