@@ -1,10 +1,10 @@
 # Mesaje pentru Claude Code (de copiat pe rând)
 
-Ordinea: **T3** (detector oracol + rularea completă) → **T4** (monitorizare) → **T3b** (sărbători, dacă rămâne timp) → **T5** (figuri). Codul se îngheață pe **6 ianuarie**. După fiecare sarcină, trimite raportul în chat ca să-l verific din CSV-uri înainte de următorul pas.
+Ordinea: **T3** (detector oracol + rularea completă; gata, 28 dec.) → **T4** (monitorizare) → **T3b** (sărbători, dacă rămâne timp) → **T5** (figuri). Codul se îngheață pe **6 ianuarie**. După fiecare sarcină, trimite raportul în chat ca să-l verific din CSV-uri înainte de următorul pas.
 
 ---
 
-## T3: oracol + rularea completă (următorul de trimis)
+## T3: oracol + rularea completă — gata (28 dec.)
 
 > Am verificat T1b și proba T2 din CSV-urile per fereastră; cifrele se potrivesc. Proiectul a fost mutat înapoi pe E:. Înainte de orice:
 > - verifică `git status`;

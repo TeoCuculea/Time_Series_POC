@@ -1,6 +1,6 @@
 # Notițele din poze, transcrise
 
-Sursa: cele 17 poze din `Downloads/TSFM Theory` (6 dec. 2026), în ordinea fotografiilor. Textul e transcris fidel, cu ortografia îndreptată. Pasajele marcate **⚠** diferă de docx sau de cod, sau sunt imprecise; explicația e în `04_consistenta.md`.
+Sursa: cele 17 poze din `Downloads/TSFM Theory` (6 dec. 2026), în ordinea fotografiilor. Textul e transcris fidel, cu ortografia îndreptată. Pasajele marcate **⚠** diferă de docx sau de cod, sau sunt imprecise; explicația e în `verificari_consistenta.md`.
 
 ---
 

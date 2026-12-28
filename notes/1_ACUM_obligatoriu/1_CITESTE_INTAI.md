@@ -12,7 +12,8 @@ notes/
 │   ├── 1_CITESTE_INTAI.md                     (acest fișier)
 │   ├── 2_povestea_proiectului_si_termenii.md  ← cel mai important
 │   ├── 3_lucrari_aplicabilitate_prezentare.md
-│   └── 4_mesaje_pentru_Claude_Code.md         ← când dai sarcini
+│   ├── 4_mesaje_pentru_Claude_Code.md         ← când dai sarcini
+│   └── 5_rezultate_T3_comparatia_cu_Anchor.md ← rezultatele T3
 ├── 2_pentru_intelegere/       ← când ai timp liber (1–3 ian.)
 │   ├── teorie_transformer_TSFM.md
 │   └── analiza_completa_a_lucrarilor.md
@@ -32,14 +33,15 @@ Unde materialul din arhivă (decembrie) contrazice folderul `1_ACUM_obligatoriu`
 |---|---|
 | `2_povestea_proiectului_si_termenii.md` | povestea proiectului (de la POC la T1–T5), toți termenii explicați simplu (MAE, CRPS, GIFT-Eval, oracol, recall), concluziile și schița prezentării |
 | `3_lucrari_aplicabilitate_prezentare.md` | lucrările de citit, cu linkuri; răspunsul la „anomaliile sunt rare” (sărbătorile); legătura cu Zhu et al.; ce intră în prezentare |
-| `4_mesaje_pentru_Claude_Code.md` | mesajele T3, T4, T3b și T5, gata de copiat; **următorul de trimis e T3** |
+| `4_mesaje_pentru_Claude_Code.md` | mesajele T3, T4, T3b și T5, gata de copiat; T3 e gata (28 dec.), **următorul e T4** |
+| `5_rezultate_T3_comparatia_cu_Anchor.md` | rezultatele comparației cu Anchor, pe înțeles |
 
 ## Calendarul
 
 | Zi | Tu | Claude Code |
 |---|---|---|
-| 28–30 dec. (lucrezi) | seara: fișierele 2 și 3 de mai sus | **T3** (oracol + rularea completă) |
-| 31 dec. | trimiți raportul T3 în chat și îl verificăm | **T4** (monitorizarea) |
+| 28–30 dec. (lucrezi) | seara: fișierele 2 și 3 de mai sus | **T3** (oracol + rularea completă): **gata (28 dec.)**; urmează **T4** |
+| 31 dec. | citești fișierul 5 (rezultatele T3, deja verificate) | **T4** (monitorizarea) |
 | 1–2 ian. | liber, sau `2_pentru_intelegere/` | T4 continuă; verificăm T4 |
 | 3 ian. | alegi cele 3 concluzii principale | **T3b** (sărbătorile), dacă e timp |
 | 4–5 ian. | **scrii documentul de o pagină** (tu) | **T5** (figurile) |
