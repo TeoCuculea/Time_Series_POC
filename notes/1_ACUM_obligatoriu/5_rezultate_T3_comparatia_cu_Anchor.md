@@ -72,7 +72,7 @@ Cu oracol, remediile merg bine. Cu detectorul realist, aproape nu mai merg. Dete
 
 Ecoul e mai mic decât pe SMARD (0,04–0,32 în medie), dar ordinea modelelor e asemănătoare: Moirai copiază cel mai mult, TiRex și T5 cel mai puțin la anomalii mari.
 
-**Întrebare deschisă:** T5 are ecou 0,05 aici (5σ), față de 0,47 pe SMARD. Testul cu setările SMARD (context 192, orizont 24) dă tot 0,11, deci cauza nu e protocolul. Nu știm încă de ce. O pistă: T5 normalizează împărțind la media contextului, nu ca celelalte modele.
+**Întrebare deschisă:** T5 are ecou 0,06 aici (5σ), față de 0,47 pe SMARD. Testul cu setările SMARD (context 192, orizont 24) dă tot 0,11, deci cauza nu e protocolul. Nu știm încă de ce. O pistă: T5 normalizează împărțind la media contextului, nu ca celelalte modele.
 
 ## Fraze pentru prezentare
 

@@ -1,6 +1,6 @@
 # Povestea proiectului, pe înțelesul tuturor
 
-Actualizat pe 28 decembrie 2026. Partea 1 e povestea, partea 2 sunt termenii, partea 3 concluziile, partea 4 prezentarea.
+Actualizat pe 2 ianuarie 2027. Partea 1 e povestea, partea 2 sunt termenii, partea 3 concluziile, partea 4 prezentarea.
 
 ---
 
@@ -27,9 +27,9 @@ Planul nou are trei părți. Folosim măsurile pe care le folosește toată lume
 |---|---|---|
 | **T1** | Pe aceleași 100 de ferestre SMARD, măsoară cât de proastă devine prognoza față de realitate când anomalia e în context (MAE, MASE, CRPS), cu și fără remediu | gata și verificată |
 | **T1b** | Același lucru pentru anomalii mai mici: 1σ și 3σ, pe lângă 5σ | gata și verificată |
-| **T2** | Implementează protocolul din „Anchor” pe seturile standard (ETTh1, electricity, traffic, exchange-rate) și face o probă pe 10 ferestre | probă gata; a găsit o problemă la detector |
-| **T3** | Rularea completă T2: 4 seturi × 100 de ferestre × 7 modele | urmează (~40 min) |
-| **T4** | Monitorizarea: o alarmă pornește când consumul real iese din intervalul prognozei. Câte incidente repetate prinde și câte alarme false dă, cu și fără remediu | urmează |
+| **T2** | Implementează protocolul din „Anchor” pe seturile standard (ETTh1, electricity, traffic, exchange-rate) și face o probă pe 10 ferestre | gata și verificată; a găsit o problemă la detector |
+| **T3** | Rularea completă T2: 4 seturi × 100 de ferestre × 7 modele, cu oracol și cu detectorul MAD | gata și verificată; vezi fișierul 5 |
+| **T4** | Monitorizarea: o alarmă pornește când consumul real iese din intervalul prognozei. Câte incidente repetate prinde și câte alarme false dă, cu și fără remediu | gata și verificată |
 | **T5** | Figurile și tabelul final pentru prezentare | urmează |
 
 ### Cum s-au verificat rezultatele
@@ -37,7 +37,7 @@ Planul nou are trei părți. Folosim măsurile pe care le folosește toată lume
 Fiecare rezultat a trecut prin trei verificări:
 1. **Claude Code își verifică singur munca.** Rulările noi trebuie să reproducă exact rezultatele vechi pe aceleași date (de exemplu, 119 din 119 potriviri la T1). Are și teste automate pentru fiecare formulă: peste 180 de teste trec.
 2. **Predicțiile sunt scrise înainte de rulare.** Când o predicție iese greșită, o scrie deschis. Asta împiedică „ajustarea” poveștii după rezultate.
-3. **Eu recalculez independent** cifrele din fișierele CSV, fereastră cu fereastră. Până acum, la T1, T1b și proba T2, toate s-au potrivit exact.
+3. **Eu recalculez independent** cifrele din fișierele CSV, fereastră cu fereastră. La T1, T1b, T2, T3 și T4 s-au potrivit. O singură abatere, fără efect asupra concluziilor: la T4, corelația dintre ecou și alarmele pierdute la 1σ îmi iese 0,67, nu 0,71, din cauza unei egalități între două modele.
 
 ---
 
@@ -66,11 +66,11 @@ Siguranța e însă **cinstită** doar dacă se confirmă în timp. Dacă modelu
 | D | 110 | 110 | 110 | un singur număr, greșit cu 10 | 10 (= MAE) |
 | C | 115 | 120 | 125 | sigură pe ea și greșită | 17,33 (cel mai rău) |
 
-A și B au aceeași mediană, deci același MAE, dar CRPS-ul lui B e de 8 ori mai mare: CRPS vede că intervalul e degeaba de lat. La o prognoză cu un singur număr (D), CRPS e chiar MAE-ul. CRPS e deci „MAE-ul pentru prognoze cu interval”.
+A și B au aceeași mediană, deci același MAE, dar CRPS-ul lui B e de 8 ori mai mare: CRPS vede că intervalul e degeaba de lat. La o prognoză cu un singur număr (D), CRPS e chiar MAE-ul. CRPS e deci „MAE-ul pentru prognoze cu interval”. Calculul pas cu pas, inclusiv de unde vine ponderea 0,1, e în `2_pentru_intelegere/teorie_transformer_TSFM.md`, secțiunea 5.1.
 
 **De ce contează la noi:** la TiRex, după anomalie, MAE-ul abia crește (1,10×), dar CRPS-ul crește cu 23% pe zi și cu 35% la orele anomaliei. Mediana stă pe loc, dar intervalul se lărgește: modelul devine nesigur fără motiv. MAE nu vede asta, CRPS da.
 
-> **Pentru prezentare:** „MAE măsoară dacă prognoza e în locul bun. CRPS măsoară și cât de bine își estimează modelul nesiguranța. La TiRex mediana nu se mișcă, dar intervalul devine inutil de lat, și asta se vede doar în CRPS.”
+> **Pentru prezentare:** „MAE măsoară dacă prognoza e în locul bun. CRPS măsoară și cât de bine își estimează modelul nesiguranța. La TiRex mediana aproape nu se mișcă, dar intervalul devine de două ori mai lat. MAE nu vede asta, CRPS da.”
 
 **GIFT-Eval: „examenul național” al modelelor de prognoză.** Gândește-te la bacalaureat: toți elevii primesc aceleași subiecte, cu același barem, ca notele să fie comparabile. GIFT-Eval face asta pentru TSFM-uri:
 - **subiectele:** 97 de sarcini de prognoză, din 55 de seturi de date (energie, trafic, vreme, vânzări), adunate de Salesforce în 2024;
@@ -96,7 +96,11 @@ Remediul șterge ziua marcată și pune altceva în loc: NaN, o linie sau median
 
 De aici, două consecințe:
 1. **Costul pe zi normală se poate calcula și din ziua cu anomalie.** Când l-am recalculat așa, am obținut exact cifrele vechi din B1 (NaN: Moirai +121%, TimesFM +51%, Chronos-2 +1%). Asta confirmă că raționamentul e corect.
-2. **Recovery nu aduce informație nouă:** recovery = 1 − cost / (degradare − 1). Când anomalia e mică, degradarea e aproape de 1, deci împărți la ceva aproape de 0 și rezultatul explodează: Bolt base −5,0 cu interp, TiRex −9,8. De aceea regula e: **recovery se raportează doar unde degradarea e clar peste 1, iar altfel scriem „n/a”.** Măsura care separă cu adevărat remediile e **costul pe o zi normală**.
+2. **Recovery nu aduce informație nouă:** recovery = 1 − cost / (degradare − 1). Când degradarea e aproape de 1, împarți la ceva aproape de 0 și rezultatul explodează. Se întâmplă în două situații:
+   - **anomalia e mică.** La 1σ, anomalia crește eroarea lui Bolt base cu doar 9%, iar interp, aplicat pe o zi normală, o crește cu 55%. Recovery = 1 − 0,547 / 0,091 ≈ −5,0;
+   - **modelul ignoră anomalia, oricât de mare e ea.** La TiRex degradarea e 1,10–1,12 la toate mărimile, iar recovery cu interp iese −9,8 la 1σ, −9,4 la 3σ și −11,6 la 5σ.
+
+   Un „−9,8” spune că paguba făcută de remediu e de aproape 11 ori mai mare decât cea făcută de anomalie. Dar anomalia nu strica aproape nimic, deci comparația nu descrie cât de rău e remediul. De aceea regula e: **recovery se raportează doar unde degradarea e clar peste 1, iar altfel scriem „n/a”.** Măsura care separă cu adevărat remediile e **costul pe o zi normală**.
 
 ### Detectorul, recall și oracolul
 
@@ -132,10 +136,31 @@ Asta răspunde și la limita pe care o aveam: „detectorul e simulat”. Acum a
 ## Partea 3. Concluziile de până acum
 
 1. **Ecoul explică eroarea.** Cu cât un model copiază mai mult anomalia, cu atât îi crește mai mult eroarea. Ordinea ecoului coincide exact cu ordinea degradării la cele 7 modele (ρ = 1,00). Pe SMARD, cu anomalie de 5σ, degradarea pe toată ziua merge de la 1,10× (TiRex) la 4,80× (Moirai).
-2. **Media pe zi ascunde o parte din efect.** La orele în care reapare anomalia, eroarea e mai mare decât arată media pe zi, la toate cele 6 modele cu ecou. Exemplu: Bolt small are 4,71× la orele de fază și 3,25× pe toată ziua. Pe ETTh1, cu orizontul de 96 de pași al lucrării „Anchor”, diferența e și mai mare, deși aici avem doar proba de 10 ferestre. Asta e diferența față de lucrările care raportează doar media.
-3. **Mărimea anomaliei contează.** Anomaliile mai mici strică mai puțin, dar nu dispar. TiRex filtrează anomaliile mari, dar copiază parțial una mică (ecou 0,14 la 1σ).
+2. **Media ascunde o parte din efect.** La orele în care reapare anomalia, eroarea e mai mare decât arată media. Pe SMARD, Bolt small are 4,71× la orele de fază și 3,25× pe toată ziua. Pe protocolul „Anchor” (T3, 96 de ore), la 5σ, Moirai are 1,37× pe tot orizontul și 2,51× la orele de fază.
+3. **Mărimea anomaliei contează, dar diferit de la un model la altul.** Ecoul (ce parte din anomalie e copiată) pe datele reale SMARD și, în paranteză, media pe seturile standard din T3:
+
+   | Model | 1σ | 3σ | 5σ | Pe SMARD |
+   |---|---|---|---|---|
+   | TiRex | 0,14 (0,25) | 0,00 (0,10) | 0,01 (0,04) | copiază puțin anomaliile mici, le ignoră pe cele mari |
+   | TimesFM | 0,37 (0,25) | 0,34 (0,16) | 0,18 (0,10) | la 5σ ecoul e jumătate din cel de la 1σ |
+   | Chronos-2 | 0,43 (0,24) | 0,33 (0,19) | 0,31 (0,20) | scade puțin |
+   | Bolt small | 0,38 (0,28) | 0,32 (0,23) | 0,32 (0,21) | scade puțin |
+   | Chronos T5 | 0,53 (0,21) | 0,47 (0,11) | 0,47 (0,06) | scade puțin |
+   | Bolt base | 0,24 (0,27) | 0,29 (0,20) | 0,36 (0,19) | crește |
+   | Moirai | 0,47 (0,32) | 0,50 (0,27) | 0,55 (0,25) | crește |
+
+   **Nu spune „modelele noi filtrează anomaliile mari”.** Pe SMARD filtrează clar TiRex și TimesFM. Moirai 2.0, tot din 2025, copiază chiar mai mult. Pe seturile standard ecoul la 5σ e mai mic decât la 1σ la toate modelele, cel mai mult la TiRex, T5 și TimesFM.
 4. **Remediul trebuie ales după model.** Mediana pe 3 zile e ieftină la toate modelele (+5% până la +11% pe o zi normală). NaN e foarte bun doar la modelele care îl înțeleg nativ (+1% la Chronos-2), dar scump la Moirai (+121%) și TimesFM (+51%). Interpolarea e scumpă peste tot.
-5. **Detecția e veriga slabă.** Un detector simplu ratează majoritatea anomaliilor care contează. Cât costă asta aflăm în T3, din comparația oracol vs MAD.
+5. **Detecția e veriga slabă (T3).** Pe seturile standard, la clopotul de 3σ, mediana pe 3 zile repară 0,91–1,00 din pagubă dacă știe exact unde e anomalia (la modelele unde paguba e destul de mare ca să fie măsurată). Cu detectorul MAD repară doar între −0,31 și 0,24.
+6. **O anomalie care a fost și ieri scapă de alarmă (T4).** O oră dă alarmă dacă valoarea reală iese din intervalul q10–q90. La 5σ, pe SMARD:
+
+   | Situația | Ore din anomalie prinse |
+   |---|---|
+   | anomalia apare prima dată | 87–91% |
+   | a fost și ieri, fără remediu | 22–34% (Bolt, Chronos-2, T5, Moirai); 71% TimesFM; 79% TiRex |
+   | a fost și ieri, context reparat cu mediana pe 3 zile | 89–92% |
+
+   Cauzele sunt două: modelul copiază anomalia, iar intervalul lui devine de 2,2–5,7 ori mai lat. Dacă în loc de interval folosești eroarea la pătrat (ca Zhu et al.), pierderea e mică: cel mult 0,13 AUC-PR la 1σ și 0,07 la 3σ și 5σ. Limite: a doua apariție e identică cu prima, iar remediul știe exact unde a fost anomalia.
 
 ---
 
@@ -148,7 +173,7 @@ Conceptul, apoi câteva concluzii, fiecare cu o cifră:
 3. **Concluzia 1:** ecoul explică eroarea (ρ = 1,00; degradare de la 1,1× la 4,8×).
 4. **Concluzia 2:** la orele anomaliei eroarea e mult mai mare decât arată media, inclusiv pe protocolul „Anchor” (T3).
 5. **Concluzia 3:** remediul se alege după model; mediana pe 3 zile e ieftină peste tot; prețul detecției (oracol față de MAD).
-6. **Aplicabilitate și pași următori:** sărbătorile și monitorizarea (T4), mecanismul, TS-Arena.
+6. **Aplicabilitate și pași următori:** alarma ratată din T4, sărbătorile, mecanismul, TS-Arena.
 
 ---
 

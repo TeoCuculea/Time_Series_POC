@@ -115,6 +115,58 @@ Așa q90 învață să stea sus, în partea de sus a distribuției.
 
 Excepție: **Chronos T5** se antrenează cu cross-entropy pe „cuvinte”, ca un LLM, iar cuantilele vin din 20 de eșantioane. De aceea dă rezultate ușor diferite la fiecare rulare.
 
+### 5.1 CRPS, pas cu pas
+
+**CRPS** dă o notă întregului interval, nu doar medianei. Mai mic înseamnă mai bine. Se face din aceeași pierdere pinball de mai sus.
+
+**De unde vine 0,1.** Fiecare cuantilă face o promisiune. q10 promite: „realitatea cade sub mine doar în 10% din cazuri”.
+- Dacă realitatea e **deasupra** lui q10, e situația obișnuită (90% din cazuri). Penalizarea e mică: **0,1** × distanța.
+- Dacă realitatea e **sub** q10, e o surpriză. Penalizarea e mare: **0,9** × distanța.
+
+La q90 e invers, iar la q50 cele două părți sunt egale:
+
+| Cuantila | realitatea e deasupra ei | realitatea e sub ea |
+|---|---|---|
+| q10 | 0,1 × distanța | 0,9 × distanța |
+| q50 | 0,5 × distanța | 0,5 × distanța |
+| q90 | 0,9 × distanța | 0,1 × distanța |
+
+De ce exact 0,1 și 0,9: cu aceste ponderi, locul cel mai ieftin pentru q10 e chiar valoarea sub care cad 10% din cazuri. Cu alte ponderi, modelul ar învăța altă cuantilă.
+
+**Exemplu complet.** Realitatea e 100, iar modelul dă trei cuantile:
+
+| Prognoză | q10 | q50 | q90 |
+|---|---|---|---|
+| A: corectă și strânsă | 95 | 100 | 105 |
+| B: corectă, dar prea lată | 60 | 100 | 140 |
+| C: sigură pe ea și greșită | 115 | 120 | 125 |
+| D: o singură valoare | 110 | 110 | 110 |
+
+Pentru fiecare cuantilă înmulțești ponderea cu distanța până la 100:
+
+| Prognoză | la q10 | la q50 | la q90 | suma | CRPS = 2 × suma ÷ 3 |
+|---|---|---|---|---|---|
+| A | 0,1 × 5 = 0,5 | 0 | 0,1 × 5 = 0,5 | 1 | **0,67** |
+| B | 0,1 × 40 = 4 | 0 | 0,1 × 40 = 4 | 8 | **5,33** |
+| C | 0,9 × 15 = 13,5 | 0,5 × 20 = 10 | 0,1 × 25 = 2,5 | 26 | **17,33** |
+| D | 0,9 × 10 = 9 | 0,5 × 10 = 5 | 0,1 × 10 = 1 | 15 | **10** |
+
+Ce se vede:
+- **A și B** au aceeași mediană, deci același MAE (0). CRPS-ul lui B e de 8 ori mai mare, pentru că intervalul e degeaba de lat.
+- **La C**, q10 e 115, dar realitatea e 100, adică **sub** q10. De aceea ponderea e 0,9, nu 0,1. Realitatea iese din tot intervalul, deci nota e cea mai proastă.
+- **La D**, CRPS = 10, exact cât MAE. CRPS e deci MAE-ul extins la prognoze cu interval.
+
+**De ce „2 × suma ÷ 3”.** Împarți la 3 pentru că faci media pe trei cuantile. Înmulțești cu 2 ca o prognoză cu o singură valoare să dea exact MAE-ul: la D ponderile sunt 0,9 + 0,5 + 0,1 = 1,5, media lor e 0,5, iar 2 × 0,5 = 1.
+
+**În proiect:**
+- se folosesc 9 cuantile (q10, q20 … q90), nu 3; regula e aceeași;
+- ca în GIFT-Eval, se adună pierderile peste toate orele și ferestrele și se împarte la suma |y|. Rezultatul e o mărime relativă, pe care o poți compara între seturi;
+- în CSV-uri e `crps_num / crps_den`. Pe datele curate SMARD iese aproximativ 0,02, adică cam 2% din nivelul consumului.
+
+**De ce contează: TiRex e cazul B.** La anomalia de 5σ, MAE-ul crește doar de 1,10 ori, pentru că mediana stă aproape pe loc. CRPS-ul crește cu 23% pe toată ziua și cu 35% la orele anomaliei, pentru că intervalul de la acele ore devine de 2,2 ori mai lat.
+
+> **Pentru prezentare:** „MAE măsoară dacă prognoza e în locul bun. CRPS măsoară și cât de bine își estimează modelul nesiguranța. La TiRex mediana aproape nu se mișcă, dar intervalul devine de două ori mai lat. MAE nu vede asta, CRPS da.”
+
 ## 6. Preantrenarea și zero-shot
 
 Toate greutățile se învață o singură dată, pe milioane de serii: reale (energie, trafic, vreme, vânzări) și sintetice (generate artificial). După aceea modelul se folosește **zero-shot**, fără antrenare pe datele tale.
@@ -137,7 +189,7 @@ Riscul e **scurgerea datelor de test**: dacă seturile de test au fost în datel
 1. **Atenția la aceeași fază** copiază anomalia. Test: să vezi ce capete se uită la patch-ul de acum 24 h.
 2. **Mărimea patch-ului:** anomaliile mai scurte decât un patch sunt netezite. Test: anomalia mutată peste granițele patch-urilor (deja făcut: nu e artefact de patch) și variații de durată.
 3. **Scalarea:** anomaliile mari umflă σ, iar arcsinh-ul de la Chronos-2 le comprimă.
-4. **TiRex, fără atenție, are cel mai mic ecou.** Se potrivește cu ipoteza 1, dar un singur model nu e dovadă.
+4. **TiRex, fără atenție, are cel mai mic ecou la anomalii mari.** La 1σ însă copiază parțial anomalia (ecou 0,14 pe SMARD, 0,25 pe seturile standard). Deci nu doar modelele cu atenție copiază, iar ipoteza 1 e mai slabă decât părea.
 
 ## 9. Glosar scurt
 
@@ -148,6 +200,8 @@ Riscul e **scurgerea datelor de test**: dacă seturile de test au fost în datel
 - **FFN:** rețeaua mică aplicată fiecărui token după atenție.
 - **Rezidual:** ieșirea = intrarea + modificarea.
 - **Cuantilă:** valoarea sub care cade realitatea cu o anumită probabilitate.
+- **Pinball loss:** penalizarea unei cuantile; asimetrică, cu ponderile q și 1 − q.
+- **CRPS:** media penalizărilor pinball pe toate cuantilele, × 2; notează tot intervalul, nu doar mediana (secțiunea 5.1).
 - **Zero-shot:** folosire fără antrenare pe datele tale.
 - **Context parroting:** copierea din context a continuării celui mai asemănător segment.
 

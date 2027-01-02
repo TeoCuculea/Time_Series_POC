@@ -1,6 +1,6 @@
 # Mesaje pentru Claude Code (de copiat pe rând)
 
-Ordinea: **T3** (detector oracol + rularea completă; gata, 28 dec.) → **T4** (monitorizare) → **T3b** (sărbători, dacă rămâne timp) → **T5** (figuri). Codul se îngheață pe **6 ianuarie**. După fiecare sarcină, trimite raportul în chat ca să-l verific din CSV-uri înainte de următorul pas.
+Ordinea: **T3** (detector oracol + rularea completă; gata, 28 dec.) → **T4** (monitorizare; gata, 28 dec.) → **T3b** (sărbători, dacă rămâne timp) → **T5** (figuri). Codul se îngheață pe **6 ianuarie**. După fiecare sarcină, trimite raportul în chat ca să-l verific din CSV-uri înainte de următorul pas.
 
 ---
 
@@ -28,9 +28,9 @@ Ordinea: **T3** (detector oracol + rularea completă; gata, 28 dec.) → **T4** 
 
 ---
 
-## T4: monitorizarea și legătura cu Zhu et al. (după T3)
+## T4: monitorizarea și legătura cu Zhu et al. — gata (28 dec.)
 
-Context pentru tine, nu pentru Claude Code: Zhu et al. (ICLR 2026) arată că detecția prin eroarea de prognoză eșuează. Cu orizont de 1 pas, modelul continuă anomalia pe care o vede deja. Ca soluție propun orizonturi lungi. T4 arată că, la o anomalie care se repetă zilnic, nici orizontul lung nu ajută, pentru că modelul o copiază din ziua de ieri.
+Context pentru tine, nu pentru Claude Code: Zhu et al. (ICLR 2026) arată că detecția prin eroarea de prognoză eșuează. Cu orizont de 1 pas, modelul continuă anomalia pe care o vede deja. Ca soluție propun orizonturi lungi. T4 a arătat că, la o anomalie care a fost și ieri, alarma pe interval o ratează în mare parte și cu orizont lung. Cu scorul lor (eroarea la pătrat) pierderea e mică.
 
 > **T4.** Pe un branch nou `monitoring`, pornit din `eval-standard`. Lucrezi pe cele 100 de ferestre SMARD, cu cele 7 modele și orizont de 24 h.
 >

@@ -33,16 +33,16 @@ Unde materialul din arhivă (decembrie) contrazice folderul `1_ACUM_obligatoriu`
 |---|---|
 | `2_povestea_proiectului_si_termenii.md` | povestea proiectului (de la POC la T1–T5), toți termenii explicați simplu (MAE, CRPS, GIFT-Eval, oracol, recall), concluziile și schița prezentării |
 | `3_lucrari_aplicabilitate_prezentare.md` | lucrările de citit, cu linkuri; răspunsul la „anomaliile sunt rare” (sărbătorile); legătura cu Zhu et al.; ce intră în prezentare |
-| `4_mesaje_pentru_Claude_Code.md` | mesajele T3, T4, T3b și T5, gata de copiat; T3 e gata (28 dec.), **următorul e T4** |
+| `4_mesaje_pentru_Claude_Code.md` | mesajele T3, T4, T3b și T5, gata de copiat; T3 și T4 sunt gata (28 dec.); urmează T3b (opțional) și T5 |
 | `5_rezultate_T3_comparatia_cu_Anchor.md` | rezultatele comparației cu Anchor, pe înțeles |
 
 ## Calendarul
 
 | Zi | Tu | Claude Code |
 |---|---|---|
-| 28–30 dec. (lucrezi) | seara: fișierele 2 și 3 de mai sus | **T3** (oracol + rularea completă): **gata (28 dec.)**; urmează **T4** |
-| 31 dec. | citești fișierul 5 (rezultatele T3, deja verificate) | **T4** (monitorizarea) |
-| 1–2 ian. | liber, sau `2_pentru_intelegere/` | T4 continuă; verificăm T4 |
+| 28–30 dec. (lucrezi) | seara: fișierele 2 și 3 de mai sus | **T3** (oracol + rularea completă): **gata (28 dec.)** |
+| 31 dec. | citești fișierul 5 (rezultatele T3, deja verificate) | **T4** (monitorizarea): **gata (28 dec.)** |
+| 1–2 ian. | liber, sau `2_pentru_intelegere/` | T4 verificat (2 ian.) |
 | 3 ian. | alegi cele 3 concluzii principale | **T3b** (sărbătorile), dacă e timp |
 | 4–5 ian. | **scrii documentul de o pagină** (tu) | **T5** (figurile) |
 | 6 ian. | îmi trimiți documentul și îl corectăm | **se îngheață codul** |
@@ -50,7 +50,7 @@ Unde materialul din arhivă (decembrie) contrazice folderul `1_ACUM_obligatoriu`
 | 10–12 ian. | 2–3 repetiții, cu cronometru | — |
 | 13 ian. | 19:15, pe Discord | — |
 
-Dacă ceva întârzie: renunți întâi la T3b, apoi la scorul AUC-PR din T4. T3 (comparația cu „Anchor”) rămâne obligatoriu.
+Dacă ceva întârzie, renunți la T3b.
 
 ## Documentul de o pagină: schelet
 

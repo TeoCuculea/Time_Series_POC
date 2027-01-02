@@ -82,15 +82,17 @@ Răspunsul are trei părți.
 
 **Explicația lor (secțiunea 5.2, figura 6):** cu orizont de 1 pas, fereastra glisantă conține deja începutul anomaliei, iar modelul „continuă” ce vede, deci anomalia nu mai pare neașteptată. Cu orizont lung (64 de pași), prognoza nu mai depinde de valorile anormale și anomalia lungă e detectată. Propun deci combinarea orizonturilor scurte și lungi.
 
-**Legătura cu tine:** ei descriu copierea **în interiorul aceleiași anomalii**, pe termen scurt. Tu arăți copierea **de la o perioadă la alta**: anomalia de ieri e repetată azi, la aceeași oră. Asta lovește chiar remediul propus de ei. Cu orizont de 24 h, prognoza pentru ziua de mâine e făcută înainte să înceapă anomalia de mâine, dar o conține deja, copiată din ziua de ieri. Orizontul lung nu salvează deci detecția unei anomalii care se repetă zilnic. T4 măsoară exact asta.
+**Legătura cu tine:** ei descriu copierea **în interiorul aceleiași anomalii**, pe termen scurt. Tu arăți copierea **de la o perioadă la alta**: anomalia de ieri e repetată azi, la aceeași oră. Am testat dacă soluția lor, orizontul lung, rezistă în cazul acesta. Cu orizont de 24 h, prognoza pentru ziua de mâine e făcută înainte să înceapă anomalia de mâine, dar o conține deja, copiată din ziua de ieri. T4 a măsurat ce se întâmplă cu detecția, iar răspunsul depinde de cum o faci:
+- **cu alarmă pe interval** (valoarea reală iese din q10–q90), orizontul de o zi nu te salvează: la 5σ, la Bolt, Chronos-2, T5 și Moirai, orele prinse scad de la 87–91% la 22–34%;
+- **cu scorul lor** (eroarea la pătrat), pierderea e mică: cel mult 0,13 AUC-PR la 1σ și 0,07 la 3σ și 5σ.
 
-**Fraza pentru prezentare:** *„Zhu et al. arată că detecția prin prognoză eșuează pentru că modelul continuă anomalia pe care o vede, și propun orizonturi lungi. Eu arăt că și cu orizont de o zi modelul repetă anomalia de ieri la aceeași oră, deci o anomalie care se repetă zilnic tot e ratată.”*
+**Fraza pentru prezentare:** *„Zhu et al. arată că detecția prin prognoză eșuează pentru că modelul continuă anomalia pe care o vede, și propun orizonturi lungi. Eu arăt că și cu orizont de o zi, dacă aceeași anomalie a fost și ieri, alarma bazată pe intervalul prognozei o ratează în mare parte. Dacă repar ziua de ieri în context, alarma o prinde din nou.”*
 
 Ei arată că detecția prin eroarea de prognoză funcționează slab și spun că anomaliile nu sunt mai greu de prognozat. **Experimentul T4 (monitorizarea) testează direct o explicație pentru asta:**
 - predicție: dacă anomalia de ieri se repetă azi, modelele cu ecou mare (Moirai, T5, Bolt) o prind mai rar decât TiRex, pentru că au prognozat-o deja;
 - remediul aplicat pe apariția din context ar trebui să readucă recall-ul.
 
-Dacă predicția se confirmă: *„Ecoul explică o parte din motivul pentru care detecția prin prognoză ratează anomaliile repetate.”* Dacă nu se confirmă, e tot un rezultat, și îl raportezi.
+**Rezultatul (28 dec.): confirmat în mare parte.** Remediul cu mediana pe 3 zile readuce detecția la nivelul inițial. La eroarea la pătrat, pierderea urmează aproape exact ordinea ecoului (ρ = 0,96–1,00). La alarma pe interval nu o urmează sigur, pentru că acolo contează și lărgirea intervalului: TiRex pierde 11–28 de puncte procentuale, deși ecoul lui e aproape 0 la 3σ și 5σ.
 
 ## 8. Mecanismul (induction heads): după 13 ianuarie
 
